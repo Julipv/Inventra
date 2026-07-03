@@ -1,30 +1,29 @@
+// src/modules/inventory/inventory.controller.js
+
 const inventoryService = require('./inventory.service');
 
-const createMovement = async (req, res) => {
+const createMovement = async (req, res, next) => {
   try {
     const movement = await inventoryService.createMovement(req.body);
-
-    res.status(201).json(movement);
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: error.message,
+    res.status(201).json({
+      status: 'success',
+      data: movement
     });
+  } catch (error) {
+    // next envía el error directamente al manejador global sin colgar Express
+    next(error);
   }
 };
 
-const getStock = async (req, res) => {
+const getStock = async (req, res, next) => {
   try {
     const stock = await inventoryService.getStock();
-
-    res.json(stock);
-  } catch (error) {
-    console.error(error);
-
-    res.status(500).json({
-      message: error.message,
+    res.json({
+      status: 'success',
+      data: stock
     });
+  } catch (error) {
+    next(error);
   }
 };
 

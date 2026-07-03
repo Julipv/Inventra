@@ -1,3 +1,7 @@
+// src/modules/inventory/inventory.validators.js
+
+const AppError = require('../../core/errors/AppError');
+
 const allowedMovementTypes = [
   'PURCHASE',
   'SALE',
@@ -10,7 +14,6 @@ const allowedMovementTypes = [
 ];
 
 const validateMovement = (data) => {
-
   const {
     company_id,
     product_id,
@@ -21,44 +24,43 @@ const validateMovement = (data) => {
   } = data;
 
   if (!company_id) {
-    throw new Error('company_id es obligatorio');
+    throw new AppError('El campo company_id es obligatorio', 400);
   }
 
   if (!product_id) {
-    throw new Error('product_id es obligatorio');
+    throw new AppError('El campo product_id es obligatorio', 400);
   }
 
   if (!created_by) {
-    throw new Error('created_by es obligatorio');
+    throw new AppError('El campo created_by es obligatorio', 400);
   }
 
   if (!type) {
-    throw new Error('type es obligatorio');
+    throw new AppError('El tipo de movimiento es obligatorio', 400);
   }
 
   if (!allowedMovementTypes.includes(type)) {
-    throw new Error('Tipo de movimiento inválido');
+    throw new AppError('Tipo de movimiento inválido o no soportado en el sistema', 400);
   }
 
   if (quantity === undefined || quantity === null) {
-    throw new Error('quantity es obligatorio');
+    throw new AppError('La cantidad (quantity) es obligatoria', 400);
   }
 
   if (isNaN(quantity)) {
-    throw new Error('quantity debe ser numérico');
+    throw new AppError('La cantidad debe ser un valor numérico', 400);
   }
 
   if (Number(quantity) <= 0) {
-    throw new Error('quantity debe ser mayor a 0');
+    throw new AppError('La cantidad debe ser un valor estrictamente mayor a 0', 400);
   }
 
-  // límite de seguridad
   if (Number(quantity) > 100000) {
-    throw new Error('quantity demasiado grande');
+    throw new AppError('La cantidad supera el límite de seguridad permitido por operación', 400);
   }
 
-  if (unit_price !== undefined && Number(unit_price) < 0) {
-    throw new Error('unit_price inválido');
+  if (unit_price !== undefined && unit_price !== null && Number(unit_price) < 0) {
+    throw new AppError('El precio unitario no puede ser un valor negativo', 400);
   }
 };
 

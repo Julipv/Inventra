@@ -1,4 +1,5 @@
-const pool = require('../../database/db');
+// src/modules/inventory/inventory.repository.js
+const prisma = require('../../core/database/prisma');
 
 const createMovement = async ({
   company_id,
@@ -9,151 +10,86 @@ const createMovement = async ({
   unit_price,
   notes,
 }) => {
+  const qtyNumber = parseFloat(quantity);
+  const priceNumber = unit_price ? parseFloat(unit_price) : null;
 
-  const client = await pool.connect();
+  // Ejecutamos una transacción interactiva y atómica
+  return await prisma.$transaction(async (tx) => {
+    
+    // 1. Registrar el movimiento de inventario en el historial
+    const movement = await tx.inventoryMovement.create({
+      data: {
+        companyId: company_id,
+        productId: product_id,
+        createdById: created_by,
+        type: type,
+        quantity: qtyNumber,
+        unitPrice: priceNumber,
+        status: 'APPROVED',
+        notes: notes || null,
+      },
+    });
 
-  try {
+    // 2. Obtener el stock actual de forma aislada para la combinación única de empresa y producto
+    const currentStockRecord = await tx.inventoryStock.findUnique({
+      where: {
+        companyId_productId: {
+          companyId: company_id,
+          productId: product_id,
+        },
+      },
+    });
 
-    await client.query('BEGIN');
+    let currentQty = currentStockRecord ? parseFloat(currentStockRecord.quantity) : 0;
+    let newQty = currentQty;
 
-    // 1. crear movimiento
-    const movementQuery = `
-      INSERT INTO inventory_movements (
-        company_id,
-        product_id,
-        created_by,
-        type,
-        quantity,
-        unit_price,
-        status,
-        notes
-      )
-      VALUES ($1,$2,$3,$4,$5,$6,'APPROVED',$7)
-      RETURNING *
-    `;
-
-    const movementValues = [
-      company_id,
-      product_id,
-      created_by,
-      type,
-      quantity,
-      unit_price,
-      notes,
-    ];
-
-    const movementResult = await client.query(
-      movementQuery,
-      movementValues
-    );
-
-    // 2. buscar stock actual
-    const stockQuery = `
-      SELECT *
-      FROM inventory_stock
-      WHERE company_id = $1
-        AND product_id = $2
-      FOR UPDATE
-    `;
-
-    const stockResult = await client.query(
-      stockQuery,
-      [company_id, product_id]
-    );
-
-    let currentStock = 0;
-
-    if (stockResult.rows.length > 0) {
-      currentStock = Number(stockResult.rows[0].quantity);
+    // 3. Lógica algorítmica para la alteración de existencias
+    if (type === 'PURCHASE' || type === 'RETURN') {
+      newQty += qtyNumber;
+    } else if (['SALE', 'LOSS', 'DAMAGE', 'ADJUSTMENT'].includes(type)) {
+      newQty -= qtyNumber;
     }
 
-    // 3. calcular nuevo stock
-    let newStock = currentStock;
-
-    if (type === 'PURCHASE') {
-        newStock += Number(quantity);
+    // Regla de Oro Comercial: Validación estricta contra stock negativo
+    if (newQty < 0) {
+      throw new Error(`Operación rechazada por el sistema: Stock insuficiente. Existencias disponibles: ${currentQty}`);
     }
 
-    if (
-        type === 'SALE' ||
-        type === 'LOSS' ||
-        type === 'DAMAGE'
-    )    {
-    newStock -= Number(quantity);
-}
+    // 4. Operación Upsert (Actualiza si existe la combinación, inserta si es el primer registro)
+    await tx.inventoryStock.upsert({
+      where: {
+        companyId_productId: {
+          companyId: company_id,
+          productId: product_id,
+        },
+      },
+      update: {
+        quantity: newQty,
+        updatedAt: new Date(),
+      },
+      create: {
+        companyId: company_id,
+        productId: product_id,
+        quantity: newQty,
+      },
+    });
 
-    if (newStock < 0) {
-        throw new Error('Stock insuficiente');
-}
-
-    // 4. insertar o actualizar stock
-    if (stockResult.rows.length === 0) {
-
-      const insertStockQuery = `
-        INSERT INTO inventory_stock (
-          company_id,
-          product_id,
-          quantity
-        )
-        VALUES ($1,$2,$3)
-      `;
-
-      await client.query(insertStockQuery, [
-        company_id,
-        product_id,
-        newStock,
-      ]);
-
-    } else {
-
-      const updateStockQuery = `
-        UPDATE inventory_stock
-        SET quantity = $1,
-            updated_at = now()
-        WHERE company_id = $2
-          AND product_id = $3
-      `;
-
-      await client.query(updateStockQuery, [
-        newStock,
-        company_id,
-        product_id,
-      ]);
-    }
-
-    await client.query('COMMIT');
-
-    return movementResult.rows[0];
-
-  } catch (error) {
-
-    await client.query('ROLLBACK');
-
-    throw error;
-
-  } finally {
-
-    client.release();
-
-  }
+    return movement;
+  });
 };
 
 const getStock = async () => {
-  const query = `
-    SELECT
-      p.name,
-      p.code,
-      s.quantity,
-      p.unit
-    FROM inventory_stock s
-    JOIN products p
-      ON p.id = s.product_id
-    ORDER BY p.name
-  `;
-
-  const result = await pool.query(query);
-
-  return result.rows;
+  return await prisma.inventoryStock.findMany({
+    include: {
+      product: {
+        select: {
+          name: true,
+          code: true,
+          unit: true,
+        },
+      },
+    },
+  });
 };
 
 module.exports = {

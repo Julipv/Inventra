@@ -1,36 +1,28 @@
+// src/modules/products/products.service.js
+
 const productsRepository = require('./products.repository');
+const { validateProduct } = require('./products.validators');
+const AppError = require('../../core/errors/AppError');
 
-const {
-  validateProduct,
-} = require('./products.validators');
-
-const getAllProducts = async () => {
-  return await productsRepository.getAllProducts();
+const getAllProducts = async (companyId) => {
+  if (!companyId) {
+    throw new AppError('El identificador de la empresa es requerido para listar productos', 400);
+  }
+  return await productsRepository.getAllProducts(companyId);
 };
 
 const createProduct = async (data) => {
-  const {
-    company_id,
-    name,
-    code,
-    category,
-    unit,
-    price,
-  } = data;
-
-  if (!name || !code || !unit) {
-    throw new Error('Faltan campos obligatorios');
-  }
-
-    validateProduct(data);
+  // Ejecuta las validaciones del formato de datos
+  validateProduct(data);
 
   return await productsRepository.createProduct({
-    company_id,
-    name,
-    code,
-    category,
-    unit,
-    price,
+    companyId: data.company_id,
+    providerId: data.provider_id, // Captura el enlace opcional al proveedor
+    name: data.name,
+    code: data.code,
+    category: data.category,
+    unit: data.unit,
+    price: data.price ? Number(data.price) : 0
   });
 };
 
