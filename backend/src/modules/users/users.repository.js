@@ -1,22 +1,25 @@
 // src/modules/users/users.repository.js
+// Consultas de usuarios. Se usan principalmente desde autenticacion.
 
-const { PrismaClient } = require('@prisma/client');
-const prisma = new PrismaClient();
+const prisma = require('../../core/database/prisma');
+const { ROLES } = require('../../shared/constants/roles.constants');
 
 const findUserByEmail = async (email) => {
-  return await prisma.user.findUnique({
+  // Busca por email porque el esquema garantiza que este campo es unico.
+  return prisma.user.findUnique({
     where: { email }
   });
 };
 
 const createUser = async ({ companyId, name, email, passwordHash, role }) => {
-  return await prisma.user.create({
+  // Nunca se devuelve passwordHash para no exponer credenciales en respuestas HTTP.
+  return prisma.user.create({
     data: {
       companyId,
       name,
       email,
       passwordHash,
-      role: role || 'WORKER'
+      role: role || ROLES.WORKER
     },
     select: {
       id: true,
@@ -29,7 +32,58 @@ const createUser = async ({ companyId, name, email, passwordHash, role }) => {
   });
 };
 
+const listUsersByCompany = async (companyId) => {
+  return prisma.user.findMany({
+    where: { companyId },
+    select: userSafeSelect,
+    orderBy: { createdAt: 'desc' },
+  });
+};
+
+const findUserByIdAndCompany = async ({ id, companyId }) => {
+  return prisma.user.findFirst({
+    where: {
+      id,
+      companyId,
+    },
+    select: userSafeSelect,
+  });
+};
+
+const updateUser = async ({ id, companyId, data }) => {
+  return prisma.user.update({
+    where: { id },
+    data,
+    select: userSafeSelect,
+  });
+};
+
+const countActiveAdmins = async ({ companyId, excludeUserId }) => {
+  return prisma.user.count({
+    where: {
+      companyId,
+      role: ROLES.ADMIN,
+      isActive: true,
+      ...(excludeUserId ? { id: { not: excludeUserId } } : {}),
+    },
+  });
+};
+
+const userSafeSelect = {
+  id: true,
+  companyId: true,
+  name: true,
+  email: true,
+  role: true,
+  isActive: true,
+  createdAt: true,
+};
+
 module.exports = {
   findUserByEmail,
-  createUser
+  createUser,
+  listUsersByCompany,
+  findUserByIdAndCompany,
+  updateUser,
+  countActiveAdmins,
 };

@@ -1,18 +1,19 @@
 // src/core/database/prisma.js
+// Exporta una unica instancia de PrismaClient para evitar abrir conexiones repetidas.
+
 const { PrismaClient } = require('@prisma/client');
 
-// Inicializamos el cliente. En desarrollo muestra alertas y consultas; en producción solo errores críticos.
 const prisma = new PrismaClient({
   log: process.env.NODE_ENV === 'development' ? ['query', 'info', 'warn', 'error'] : ['error'],
 });
 
-// Verificación activa del estado de la conexión al arrancar el backend
+// Verifica la conexion temprano y deja el error visible durante el arranque.
 prisma.$connect()
   .then(() => {
-    console.log('Prisma ORM: Conexión segura establecida con PostgreSQL de forma exitosa.');
+    console.log('Prisma ORM: conexion establecida con PostgreSQL.');
   })
   .catch((err) => {
-    console.error('Prisma ORM: Error crítico en la conexión de la base de datos:', err);
+    console.error('Prisma ORM: error critico en la conexion de la base de datos:', err);
   });
 
 module.exports = prisma;

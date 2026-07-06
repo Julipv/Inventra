@@ -1,16 +1,16 @@
 // src/modules/inventory/inventory.validators.js
+// Validaciones de entrada para movimientos de inventario.
 
 const AppError = require('../../core/errors/AppError');
 
+// Debe coincidir con el enum InventoryMovementType definido en prisma/schema.prisma.
 const allowedMovementTypes = [
   'PURCHASE',
   'SALE',
   'LOSS',
   'DAMAGE',
   'RETURN',
-  'TRANSFER',
   'ADJUSTMENT',
-  'COUNT',
 ];
 
 const validateMovement = (data) => {
@@ -47,7 +47,7 @@ const validateMovement = (data) => {
     throw new AppError('La cantidad (quantity) es obligatoria', 400);
   }
 
-  if (isNaN(quantity)) {
+  if (Number.isNaN(Number(quantity))) {
     throw new AppError('La cantidad debe ser un valor numérico', 400);
   }
 
@@ -61,6 +61,10 @@ const validateMovement = (data) => {
 
   if (unit_price !== undefined && unit_price !== null && Number(unit_price) < 0) {
     throw new AppError('El precio unitario no puede ser un valor negativo', 400);
+  }
+
+  if (unit_price !== undefined && unit_price !== null && Number.isNaN(Number(unit_price))) {
+    throw new AppError('El precio unitario debe ser un valor numerico', 400);
   }
 };
 

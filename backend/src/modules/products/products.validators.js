@@ -1,7 +1,9 @@
 // src/modules/products/products.validators.js
+// Validaciones de entrada para mantener datos de productos coherentes con Prisma.
 
 const AppError = require('../../core/errors/AppError');
 
+// Debe coincidir con el enum ProductUnit definido en prisma/schema.prisma.
 const allowedUnits = [
   'UNIT',
   'KG',
@@ -41,6 +43,10 @@ const validateProduct = (data) => {
 
   if (price !== undefined && price !== null && Number(price) < 0) {
     throw new AppError('El precio del producto no puede ser inferior a 0', 400);
+  }
+
+  if (price !== undefined && price !== null && Number.isNaN(Number(price))) {
+    throw new AppError('El precio del producto debe ser un valor numerico', 400);
   }
 };
 

@@ -1,14 +1,11 @@
 // src/modules/products/products.controller.js
+// Controladores HTTP para consultas y creacion de productos.
 
 const productsService = require('./products.service');
 
 const getAllProducts = async (req, res, next) => {
   try {
-    // Nota: Temporalmente tomamos el companyId de los headers de la petición
-    // hasta que implementemos el sistema de autenticación por tokens JWT.
-    const companyId = req.headers['x-company-id'];
-    
-    const products = await productsService.getAllProducts(companyId);
+    const products = await productsService.getAllProducts(req.user.companyId);
     
     res.json({
       status: 'success',
@@ -21,7 +18,10 @@ const getAllProducts = async (req, res, next) => {
 
 const createProduct = async (req, res, next) => {
   try {
-    const product = await productsService.createProduct(req.body);
+    const product = await productsService.createProduct({
+      ...req.body,
+      company_id: req.user.companyId,
+    }, req.user.id);
     
     res.status(201).json({
       status: 'success',

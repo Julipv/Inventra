@@ -1,35 +1,27 @@
 // src/server.js
+// Punto de entrada del backend. Carga variables de entorno e inicia el servidor HTTP.
 
 require('dotenv').config();
-const express = require('express');
-const cors = require('cors');
 
-const productsRoutes = require('./modules/products/products.routes');
-const inventoryRoutes = require('./modules/inventory/inventory.routes');
-const globalErrorHandler = require('./core/middlewares/errorHandler');
-
-const app = express();
-
-app.use(cors());
-app.use(express.json());
-
-// Declaración de Rutas Operativas
-app.use('/products', productsRoutes);
-app.use('/inventory', inventoryRoutes);
-
-app.get('/health', (req, res) => {
-  res.json({ status: 'ok' });
-});
-
-// El manejador global de errores se ubica AL FINAL de toda la cadena
-app.use(globalErrorHandler);
+const app = require('./app');
+const prisma = require('./core/database/prisma');
 
 const PORT = process.env.PORT || 3000;
-app.listen(PORT, () => {
-  console.log(`Servidor corriendo de forma segura en el puerto ${PORT}`);
+const HOST = process.env.HOST || '0.0.0.0';
+
+const server = app.listen(PORT, HOST, () => {
+  console.log(`INVENTRA API escuchando en http://${HOST}:${PORT}`);
 });
 
-const authRoutes = require('./modules/auth/auth.routes');
+// Cierra conexiones de forma ordenada cuando el proceso recibe una senal de apagado.
+const shutdown = async (signal) => {
+  console.log(`Senal ${signal} recibida. Cerrando servidor de Inventra...`);
 
-// Bajo tus app.use anteriores
-app.use('/auth', authRoutes);
+  server.close(async () => {
+    await prisma.$disconnect();
+    process.exit(0);
+  });
+};
+
+process.on('SIGINT', shutdown);
+process.on('SIGTERM', shutdown);
