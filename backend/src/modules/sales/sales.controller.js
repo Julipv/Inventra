@@ -7,7 +7,7 @@ const createSale = async (req, res, next) => {
   try {
     const sale = await salesService.createSale({
       ...req.body,
-      company_id: req.user.companyId,
+      companyId: req.user.companyId,
     }, req.user.id);
 
     res.status(201).json({

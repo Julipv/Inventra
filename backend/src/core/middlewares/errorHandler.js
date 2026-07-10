@@ -27,34 +27,29 @@ const globalErrorHandler = (err, req, res, next) => {
   error.message = err.message;
   error.statusCode = err.statusCode || 500;
 
-  // Detectar si el error fue lanzado por Prisma ORM
   if (err.constructor && err.constructor.name.startsWith('Prisma')) {
     error = handlePrismaError(err);
   }
 
-  // En entorno de desarrollo nos interesa ver el stack trace completo para depurar
   if (process.env.NODE_ENV === 'development') {
     return res.status(error.statusCode).json({
       status: 'error',
       message: error.message,
       stack: err.stack,
-      error: err
     });
   }
 
-  // En producción protegemos el sistema y ocultamos detalles internos si no es operacional
   if (error.isOperational) {
     return res.status(error.statusCode).json({
       status: 'fail',
-      message: error.message
+      message: error.message,
     });
   }
 
-  // Si no es un error controlado (ej. error de sintaxis en el código), enviamos un mensaje genérico
   console.error('ERROR CRÍTICO NO CONTROLADO:', err);
   return res.status(500).json({
     status: 'error',
-    message: 'Algo salió muy mal en el servidor'
+    message: 'Algo salió muy mal en el servidor',
   });
 };
 

@@ -4,11 +4,17 @@ const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 
 const getJwtSecret = () => {
-  if (!process.env.JWT_SECRET) {
-    throw new AppError('JWT_SECRET no esta configurado en el servidor', 500);
+  const configuredSecret = process.env.JWT_SECRET;
+
+  if (configuredSecret) {
+    return configuredSecret;
   }
 
-  return process.env.JWT_SECRET;
+  if (process.env.NODE_ENV !== 'production') {
+    return 'inventra-dev-secret-change-me';
+  }
+
+  throw new AppError('JWT_SECRET no esta configurado en el servidor', 500);
 };
 
 const signAccessToken = (user) => {

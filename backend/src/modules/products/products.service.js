@@ -5,6 +5,7 @@ const productsRepository = require('./products.repository');
 const { validateProduct } = require('./products.validators');
 const AppError = require('../../core/errors/AppError');
 const { PRODUCT_MANAGER_ROLES } = require('../../shared/constants/roles.constants');
+const networkService = require('../network/network.service');
 
 const getAllProducts = async (companyId) => {
   if (!companyId) {
@@ -21,8 +22,8 @@ const createProduct = async (data, userId) => {
     throw new AppError('El usuario que crea el producto es obligatorio', 400);
   }
 
-  return productsRepository.createProduct({
-    companyId: data.company_id,
+  const product = await productsRepository.createProduct({
+    companyId: data.companyId,
     userId,
     allowedRoles: PRODUCT_MANAGER_ROLES,
     providerId: data.provider_id,
@@ -32,6 +33,23 @@ const createProduct = async (data, userId) => {
     unit: data.unit,
     price: data.price ? Number(data.price) : 0
   });
+
+  await networkService.queueSyncEvent({
+    companyId: data.companyId,
+    eventType: 'CREATE',
+    entityType: 'PRODUCT',
+    entityId: product.id,
+    payload: {
+      productId: product.id,
+      companyId: data.companyId,
+      name: product.name,
+      code: product.code,
+      unit: product.unit,
+      price: product.price,
+    },
+  });
+
+  return product;
 };
 
 module.exports = {

@@ -15,25 +15,10 @@ const allowedMovementTypes = [
 
 const validateMovement = (data) => {
   const {
-    company_id,
-    product_id,
-    created_by,
     type,
     quantity,
     unit_price,
   } = data;
-
-  if (!company_id) {
-    throw new AppError('El campo company_id es obligatorio', 400);
-  }
-
-  if (!product_id) {
-    throw new AppError('El campo product_id es obligatorio', 400);
-  }
-
-  if (!created_by) {
-    throw new AppError('El campo created_by es obligatorio', 400);
-  }
 
   if (!type) {
     throw new AppError('El tipo de movimiento es obligatorio', 400);

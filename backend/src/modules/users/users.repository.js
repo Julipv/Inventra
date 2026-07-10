@@ -51,11 +51,16 @@ const findUserByIdAndCompany = async ({ id, companyId }) => {
 };
 
 const updateUser = async ({ id, companyId, data }) => {
-  return prisma.user.update({
-    where: { id },
+  const { count } = await prisma.user.updateMany({
+    where: { id, companyId },
     data,
-    select: userSafeSelect,
   });
+
+  if (count === 0) {
+    return null;
+  }
+
+  return findUserByIdAndCompany({ id, companyId });
 };
 
 const countActiveAdmins = async ({ companyId, excludeUserId }) => {

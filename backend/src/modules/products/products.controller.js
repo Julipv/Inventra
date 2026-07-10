@@ -20,7 +20,7 @@ const createProduct = async (req, res, next) => {
   try {
     const product = await productsService.createProduct({
       ...req.body,
-      company_id: req.user.companyId,
+      companyId: req.user.companyId,
     }, req.user.id);
     
     res.status(201).json({

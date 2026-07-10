@@ -3,6 +3,8 @@
 
 const express = require('express');
 const cors = require('cors');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
 
 const companiesRoutes = require('./modules/companies/companies.routes');
 const authRoutes = require('./modules/auth/auth.routes');
@@ -10,16 +12,44 @@ const usersRoutes = require('./modules/users/users.routes');
 const productsRoutes = require('./modules/products/products.routes');
 const inventoryRoutes = require('./modules/inventory/inventory.routes');
 const salesRoutes = require('./modules/sales/sales.routes');
+const networkRoutes = require('./modules/network/network.routes');
 const globalErrorHandler = require('./core/middlewares/errorHandler');
 
 const app = express();
 
+const isProduction = process.env.NODE_ENV === 'production';
+
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 200,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'fail',
+    message: 'Demasiadas peticiones desde esta IP, intenta de nuevo más tarde.',
+  },
+});
+
 // Permite peticiones desde clientes externos como Bruno, SvelteKit o Tauri.
-app.use(cors());
+app.use(helmet());
+app.use(limiter);
+app.use(cors({
+  origin: isProduction ? process.env.CORS_ORIGIN || false : true,
+  credentials: true,
+}));
+
+app.disable('x-powered-by');
+app.use((req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-XSS-Protection', '0');
+  next();
+});
 
 // Convierte cuerpos JSON y formularios en objetos disponibles en req.body.
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 
 // Ruta simple para verificar que la API esta levantada.
 app.get('/health', async (req, res) => {
@@ -60,6 +90,7 @@ app.use('/users', usersRoutes);
 app.use('/products', productsRoutes);
 app.use('/inventory', inventoryRoutes);
 app.use('/sales', salesRoutes);
+app.use('/network', networkRoutes);
 
 // Respuesta clara para rutas que no existen.
 app.use((req, res) => {

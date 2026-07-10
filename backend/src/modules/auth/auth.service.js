@@ -21,21 +21,27 @@ const sanitizeUser = (user) => ({
   createdAt: user.createdAt,
 });
 
+const isValidEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+
 const setupInitialAdmin = async ({ company_name, admin_name, email, password }) => {
   if (!company_name || !admin_name || !email || !password) {
     throw new AppError('Empresa, nombre del administrador, correo y contraseña son obligatorios', 400);
   }
 
-  if (company_name.trim().length < 2) {
-    throw new AppError('El nombre de la empresa debe contener al menos 2 caracteres', 400);
+  if (company_name.trim().length < 2 || company_name.trim().length > 120) {
+    throw new AppError('El nombre de la empresa debe contener entre 2 y 120 caracteres', 400);
   }
 
-  if (admin_name.trim().length < 2) {
-    throw new AppError('El nombre del administrador debe contener al menos 2 caracteres', 400);
+  if (admin_name.trim().length < 2 || admin_name.trim().length > 120) {
+    throw new AppError('El nombre del administrador debe contener entre 2 y 120 caracteres', 400);
   }
 
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new AppError('La contraseña debe contener al menos 8 caracteres', 400);
+  if (!isValidEmail(email)) {
+    throw new AppError('El correo electrónico tiene un formato inválido', 400);
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > 128) {
+    throw new AppError('La contraseña debe contener entre 8 y 128 caracteres', 400);
   }
 
   const normalizedEmail = email.trim().toLowerCase();
@@ -96,12 +102,16 @@ const register = async ({ company_id, name, email, password, role }) => {
     throw new AppError('Todos los campos son obligatorios para el registro', 400);
   }
 
-  if (name.trim().length < 2) {
-    throw new AppError('El nombre del usuario debe contener al menos 2 caracteres', 400);
+  if (name.trim().length < 2 || name.trim().length > 120) {
+    throw new AppError('El nombre del usuario debe contener entre 2 y 120 caracteres', 400);
   }
 
-  if (password.length < MIN_PASSWORD_LENGTH) {
-    throw new AppError('La contraseña debe contener al menos 8 caracteres', 400);
+  if (!isValidEmail(email)) {
+    throw new AppError('El correo electrónico tiene un formato inválido', 400);
+  }
+
+  if (password.length < MIN_PASSWORD_LENGTH || password.length > 128) {
+    throw new AppError('La contraseña debe contener entre 8 y 128 caracteres', 400);
   }
 
   if (role && !ALLOWED_ROLES.includes(role)) {
@@ -131,6 +141,10 @@ const register = async ({ company_id, name, email, password, role }) => {
 const login = async ({ email, password }) => {
   if (!email || !password) {
     throw new AppError('Correo y contraseña son obligatorios', 400);
+  }
+
+  if (!isValidEmail(email)) {
+    throw new AppError('El correo electrónico tiene un formato inválido', 400);
   }
 
   const normalizedEmail = email.trim().toLowerCase();

@@ -200,7 +200,7 @@ const validateSaleReferences = async (tx, { companyId, userId, customerId, items
   });
 
   if (!user) {
-    throw new AppError('El usuario no existe o no pertenece a la empresa indicada', 404);
+    throw new AppError('El usuario no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
   }
 
   if (customerId) {
@@ -212,7 +212,7 @@ const validateSaleReferences = async (tx, { companyId, userId, customerId, items
     });
 
     if (!customer) {
-      throw new AppError('El cliente no existe o no pertenece a la empresa indicada', 404);
+      throw new AppError('El cliente no existe o no pertenece a la empresa indicada', 404, 'INVALID_CUSTOMER');
     }
   }
 
@@ -226,7 +226,7 @@ const validateSaleReferences = async (tx, { companyId, userId, customerId, items
     });
 
     if (!product) {
-      throw new AppError('Uno de los productos no existe o no está disponible para esta empresa', 404);
+      throw new AppError('Uno de los productos no existe o no está disponible para esta empresa', 404, 'INVALID_PRODUCT');
     }
 
     if (item.quantity <= 0) {
@@ -244,7 +244,7 @@ const validateSaleReferences = async (tx, { companyId, userId, customerId, items
 
     const currentQty = stockRecord ? Number(stockRecord.quantity) : 0;
     if (currentQty < item.quantity) {
-      throw new AppError(`Stock insuficiente para ${product.name}. Disponible: ${currentQty}`, 400);
+      throw new AppError(`Stock insuficiente para ${product.name}. Disponible: ${currentQty}`, 400, 'INSUFFICIENT_STOCK');
     }
   }
 };
@@ -263,7 +263,7 @@ const applyStockChange = async (tx, { companyId, productId, quantity }) => {
   const newQty = currentQty - quantity;
 
   if (newQty < 0) {
-    throw new AppError('No hay stock suficiente para completar la venta', 400);
+    throw new AppError('No hay stock suficiente para completar la venta', 400, 'INSUFFICIENT_STOCK');
   }
 
   return tx.inventoryStock.upsert({

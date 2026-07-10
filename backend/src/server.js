@@ -1,7 +1,8 @@
 // src/server.js
 // Punto de entrada del backend. Carga variables de entorno e inicia el servidor HTTP.
 
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
 const app = require('./app');
 const prisma = require('./core/database/prisma');
