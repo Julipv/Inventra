@@ -1,0 +1,28 @@
+Frontend
+──────────────
+Tauri
+SvelteKit
+TypeScript
+Tailwind CSS
+shadcn-svelte
+TanStack Query
+TanStack Table
+
+Backend
+──────────────
+Node.js
+Express
+JavaScript
+Prisma
+PostgreSQL
+
+Base de datos
+──────────────
+PostgreSQL
+
+Herramientas
+──────────────
+Git
+GitHub
+VS Code
+pnpm
