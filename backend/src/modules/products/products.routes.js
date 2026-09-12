@@ -5,14 +5,15 @@ const express = require('express');
 const router = express.Router();
 
 const productsController = require('./products.controller');
-const { requireAuth } = require('../../core/middlewares/authenticate');
+const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
+const { PRODUCT_MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
 router.use(requireAuth);
 
-// Lista productos activos de la empresa del usuario autenticado.
 router.get('/', productsController.getAllProducts);
-
-// Crea un producto nuevo para la empresa del usuario autenticado.
+router.get('/:id', productsController.getProductById);
 router.post('/', productsController.createProduct);
+router.patch('/:id', requireRoles(...PRODUCT_MANAGER_ROLES), productsController.updateProduct);
+router.delete('/:id', requireRoles(...PRODUCT_MANAGER_ROLES), productsController.deleteProduct);
 
 module.exports = router;

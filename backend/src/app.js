@@ -5,7 +5,11 @@ const express = require('express');
 const cors = require('cors');
 const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
+const pinoHttp = require('pino-http');
+const swaggerUi = require('swagger-ui-express');
+const { buildSpec } = require('./core/swagger');
 
+const logger = require('./core/logger');
 const companiesRoutes = require('./modules/companies/companies.routes');
 const authRoutes = require('./modules/auth/auth.routes');
 const usersRoutes = require('./modules/users/users.routes');
@@ -13,6 +17,11 @@ const productsRoutes = require('./modules/products/products.routes');
 const inventoryRoutes = require('./modules/inventory/inventory.routes');
 const salesRoutes = require('./modules/sales/sales.routes');
 const networkRoutes = require('./modules/network/network.routes');
+const countsRoutes = require('./modules/counts/counts.routes');
+const customersRoutes = require('./modules/customers/customers.routes');
+const providersRoutes = require('./modules/providers/providers.routes');
+const reportsRoutes = require('./modules/reports/reports.routes');
+const auditRoutes = require('./modules/audit/audit.routes');
 const globalErrorHandler = require('./core/middlewares/errorHandler');
 
 const app = express();
@@ -30,11 +39,34 @@ const limiter = rateLimit({
   },
 });
 
-// Permite peticiones desde clientes externos como Bruno, SvelteKit o Tauri.
+const authLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 20,
+  standardHeaders: true,
+  legacyHeaders: false,
+  message: {
+    status: 'fail',
+    message: 'Demasiados intentos de autenticación. Intenta más tarde.',
+  },
+});
+
 app.use(helmet());
 app.use(limiter);
+app.use(pinoHttp({ logger, autoLogging: { ignore: (req) => req.url === '/health' } }));
+
+const allowedOrigins = (process.env.CORS_ORIGIN || '')
+  .split(',')
+  .map((s) => s.trim())
+  .filter(Boolean);
+
 app.use(cors({
-  origin: isProduction ? process.env.CORS_ORIGIN || false : true,
+  origin: isProduction
+    ? (origin, cb) => {
+        if (!origin) return cb(null, true);
+        if (allowedOrigins.includes(origin)) return cb(null, true);
+        return cb(new Error('Origen no permitido por CORS'));
+      }
+    : true,
   credentials: true,
 }));
 
@@ -85,12 +117,17 @@ app.get('/health', async (req, res) => {
 
 // Rutas funcionales del backend.
 app.use('/companies', companiesRoutes);
-app.use('/auth', authRoutes);
+app.use('/auth', authLimiter, authRoutes);
 app.use('/users', usersRoutes);
 app.use('/products', productsRoutes);
 app.use('/inventory', inventoryRoutes);
 app.use('/sales', salesRoutes);
 app.use('/network', networkRoutes);
+app.use('/counts', countsRoutes);
+app.use('/customers', customersRoutes);
+app.use('/providers', providersRoutes);
+app.use('/reports', reportsRoutes);
+app.use('/audit', auditRoutes);
 
 // Respuesta clara para rutas que no existen.
 app.use((req, res) => {
@@ -99,6 +136,14 @@ app.use((req, res) => {
     message: 'Ruta no encontrada',
   });
 });
+
+// Documentacion OpenAPI / Swagger UI (solo en desarrollo y para diagnostico).
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
+  app.get('/docs.json', (req, res) => res.json(buildSpec()));
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(buildSpec(), {
+    customSiteTitle: 'Inventra API Docs',
+  }));
+}
 
 // El manejador global debe quedar al final para capturar errores de todos los modulos.
 app.use(globalErrorHandler);

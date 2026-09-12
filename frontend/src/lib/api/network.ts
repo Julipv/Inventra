@@ -1,0 +1,72 @@
+import { api, unwrap } from "./client";
+
+export type NodeRole = "MASTER" | "SECONDARY";
+export type NodeStatus = "ONLINE" | "OFFLINE" | "PAUSED";
+
+export interface Node {
+  id: string;
+  companyId: string;
+  name: string;
+  role: NodeRole;
+  endpoint: string | null;
+  syncMode: string;
+  status: NodeStatus;
+  metadata: Record<string, unknown> | null;
+  lastSeenAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  tokenLastRotatedAt: string | null;
+}
+
+export interface NodeWithToken extends Node {
+  token: string;
+}
+
+export interface SyncQueueEntry {
+  id: string;
+  nodeId: string | null;
+  eventType: string;
+  entityType: string;
+  entityId: string;
+  payload: Record<string, unknown>;
+  status: "PENDING" | "PROCESSING" | "COMPLETED" | "FAILED";
+  attempts: number;
+  lastError: string | null;
+  createdAt: string;
+  processedAt: string | null;
+}
+
+export const networkApi = {
+  listNodes: async (): Promise<Node[]> => {
+    const res = await api.get("/network/nodes");
+    return unwrap<Node[]>(res);
+  },
+  registerNode: async (data: { name: string; role: NodeRole; endpoint?: string }): Promise<NodeWithToken> => {
+    const res = await api.post("/network/nodes", data);
+    return unwrap<NodeWithToken>(res);
+  },
+  rotateToken: async (id: string): Promise<NodeWithToken> => {
+    const res = await api.post(`/network/nodes/${id}/rotate-token`);
+    return unwrap<NodeWithToken>(res);
+  },
+  heartbeat: async (
+    id: string,
+    data: { status?: NodeStatus; metadata?: Record<string, unknown> },
+  ): Promise<Node> => {
+    const res = await api.patch(`/network/nodes/${id}/heartbeat`, data);
+    return unwrap<Node>(res);
+  },
+  pendingSync: async (): Promise<SyncQueueEntry[]> => {
+    const res = await api.get("/network/sync/queue");
+    return unwrap<SyncQueueEntry[]>(res);
+  },
+  processSync: async (nodeId?: string): Promise<SyncQueueEntry[]> => {
+    const url = nodeId ? `/network/sync/queue/process/${nodeId}` : "/network/sync/queue/process";
+    const res = await api.post(url);
+    return unwrap<SyncQueueEntry[]>(res);
+  },
+  submitSync: async (operations: unknown[]): Promise<unknown> => {
+    const res = await api.post("/network/sync/submit", { operations });
+    return unwrap(res);
+  },
+};

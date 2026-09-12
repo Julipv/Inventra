@@ -60,9 +60,21 @@ const me = async (req, res, next) => {
   }
 };
 
+const logout = async (req, res, next) => {
+  try {
+    res.json({
+      status: 'success',
+      data: { message: 'Sesion finalizada. Descarta el token localmente.' },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   setupInitialAdmin,
   register,
   login,
   me,
+  logout,
 };

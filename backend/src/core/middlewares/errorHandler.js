@@ -1,20 +1,18 @@
 // src/core/middlewares/errorHandler.js
 
 const AppError = require('../errors/AppError');
+const logger = require('../logger');
 
 const handlePrismaError = (err) => {
-  // P2002: Código de Prisma para violación de restricción única (ej. email duplicado)
   if (err.code === 'P2002') {
     const fields = err.meta ? err.meta.target : 'campos';
     return new AppError(`Valor duplicado en el sistema para: ${fields}`, 400);
   }
 
-  // P2025: Código de Prisma para registro no encontrado
   if (err.code === 'P2025') {
     return new AppError('El registro solicitado no existe en la base de datos', 404);
   }
 
-  // P2003: Violación de llave foránea (ej. asociar un producto a una empresa que no existe)
   if (err.code === 'P2003') {
     return new AppError('Error de relación en los datos. Verifique los identificadores enviados', 400);
   }
@@ -31,6 +29,25 @@ const globalErrorHandler = (err, req, res, next) => {
     error = handlePrismaError(err);
   }
 
+  const context = {
+    method: req.method,
+    url: req.originalUrl,
+    statusCode: error.statusCode,
+    userId: req.user?.id,
+    companyId: req.user?.companyId,
+  };
+
+  if (error.isOperational && error.statusCode < 500) {
+    logger.warn({ ...context, err: { message: error.message, code: error.code } }, 'Peticion fallida');
+    return res.status(error.statusCode).json({
+      status: error.statusCode >= 500 ? 'error' : 'fail',
+      message: error.message,
+      ...(error.code ? { code: error.code } : {}),
+    });
+  }
+
+  logger.error({ ...context, err: { message: err.message, stack: err.stack } }, 'Error no controlado');
+
   if (process.env.NODE_ENV === 'development') {
     return res.status(error.statusCode).json({
       status: 'error',
@@ -39,14 +56,6 @@ const globalErrorHandler = (err, req, res, next) => {
     });
   }
 
-  if (error.isOperational) {
-    return res.status(error.statusCode).json({
-      status: 'fail',
-      message: error.message,
-    });
-  }
-
-  console.error('ERROR CRÍTICO NO CONTROLADO:', err);
   return res.status(500).json({
     status: 'error',
     message: 'Algo salió muy mal en el servidor',

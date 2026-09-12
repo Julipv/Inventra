@@ -1,0 +1,57 @@
+import { api, unwrap } from "./client";
+
+export interface SalesByDayPoint {
+  day: string;
+  total: number;
+  count: number;
+}
+
+export interface TopProduct {
+  productId: string;
+  name: string;
+  code: string;
+  unit: string;
+  quantity: number;
+  revenue: number;
+}
+
+export interface InventorySummary {
+  totalSkus: number;
+  outOfStock: number;
+  totalValue: number;
+  items: Array<{
+    productId: string;
+    name: string;
+    code: string;
+    quantity: number;
+    price: number;
+    value: number;
+  }>;
+}
+
+export interface LowStockItem {
+  id: string;
+  name: string;
+  code: string;
+  unit: string;
+  quantity: number;
+}
+
+export const reportsApi = {
+  salesByDay: async (params?: { from?: string; to?: string }): Promise<SalesByDayPoint[]> => {
+    const res = await api.get("/reports/sales-by-day", { params });
+    return unwrap<SalesByDayPoint[]>(res);
+  },
+  topProducts: async (params?: { from?: string; to?: string; limit?: number }): Promise<TopProduct[]> => {
+    const res = await api.get("/reports/top-products", { params });
+    return unwrap<TopProduct[]>(res);
+  },
+  inventorySummary: async (): Promise<InventorySummary> => {
+    const res = await api.get("/reports/inventory-summary");
+    return unwrap<InventorySummary>(res);
+  },
+  lowStock: async (threshold = 5): Promise<LowStockItem[]> => {
+    const res = await api.get("/reports/low-stock", { params: { threshold } });
+    return unwrap<LowStockItem[]>(res);
+  },
+};
