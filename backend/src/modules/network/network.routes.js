@@ -13,6 +13,7 @@ router.get('/nodes', ...requireAdminSession, networkController.listNodes);
 router.post('/nodes/:nodeId/rotate-token', ...requireAdminSession, networkController.rotateNodeToken);
 router.post('/sync/queue', ...requireAdminSession, networkController.queueSyncEvent);
 router.get('/sync/queue', ...requireAdminSession, networkController.listPendingSyncQueue);
+router.post('/sync/queue/process', ...requireAdminSession, networkController.processSyncQueue);
 router.post('/sync/queue/process/:nodeId', ...requireAdminSession, networkController.processSyncQueue);
 
 // Estas dos rutas las llaman cajas sin sesión (X-Node-Token) o, como respaldo, un

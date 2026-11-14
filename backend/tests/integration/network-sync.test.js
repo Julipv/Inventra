@@ -159,3 +159,93 @@ test('heartbeat accepts node-token auth without a user session', async () => {
   const body = await res.json();
   assert.equal(body.data.status, 'ONLINE');
 });
+
+const heartbeat = (nodeId, nodeToken, body) =>
+  fetch(`${baseUrl}/network/nodes/${nodeId}/heartbeat`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', 'X-Node-Token': nodeToken },
+    body: JSON.stringify(body),
+  });
+
+test('a paused node is rejected with NODE_PAUSED', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeId, nodeToken } = await registerNode(adminToken);
+  await prisma.node.update({ where: { id: nodeId }, data: { status: 'PAUSED' } });
+
+  const { status, body } = await submitSync(nodeToken, []);
+
+  assert.equal(status, 403);
+  assert.equal(body.code, 'NODE_PAUSED');
+});
+
+test('a MASTER node token is rejected with NODE_NOT_SECONDARY', async () => {
+  const { adminToken } = await setupCompany();
+  const res = await api(baseUrl, adminToken).post('/network/nodes', { name: 'Master', role: 'MASTER' });
+
+  const { status, body } = await submitSync(res.body.data.token, []);
+
+  assert.equal(status, 403);
+  assert.equal(body.code, 'NODE_NOT_SECONDARY');
+});
+
+test('a node cannot send heartbeats for another node', async () => {
+  const { adminToken } = await setupCompany();
+  const a = await registerNode(adminToken);
+  const b = await registerNode(adminToken);
+
+  const res = await heartbeat(b.nodeId, a.nodeToken, { status: 'ONLINE' });
+
+  assert.equal(res.status, 403);
+  assert.equal((await res.json()).code, 'NODE_MISMATCH');
+});
+
+test('a node cannot pause itself through heartbeat', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeId, nodeToken } = await registerNode(adminToken);
+
+  const res = await heartbeat(nodeId, nodeToken, { status: 'PAUSED' });
+
+  assert.equal(res.status, 200);
+  assert.notEqual((await res.json()).data.status, 'PAUSED');
+});
+
+test('heartbeat rejects an invalid status with 400', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeId, nodeToken } = await registerNode(adminToken);
+
+  const res = await heartbeat(nodeId, nodeToken, { status: 'HACKED' });
+
+  assert.equal(res.status, 400);
+});
+
+test('synced sale records the node and uses the database price', async () => {
+  const { cashier, product, adminToken } = await setupCompany({ stockQuantity: 50 });
+  const { nodeId, nodeToken } = await registerNode(adminToken);
+  const idempotencyKey = `op-${randomUUID()}`;
+
+  await submitSync(nodeToken, [
+    { idempotencyKey, type: 'SALE', user: cashier.id, data: { items: [{ productId: product.id, quantity: 2, unitPrice: 1 }] } },
+  ]);
+
+  const sale = await prisma.sale.findFirst({ where: { idempotencyKey } });
+  assert.equal(sale.nodeId, nodeId);
+  assert.equal(Number(sale.total), 20);
+});
+
+test('sync/submit rejects more than 200 operations with 400', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeToken } = await registerNode(adminToken);
+  const operations = Array.from({ length: 201 }, () => ({ type: 'SALE' }));
+
+  const { status } = await submitSync(nodeToken, operations);
+
+  assert.equal(status, 400);
+});
+
+test('POST /network/sync/queue/process works without a nodeId', async () => {
+  const { adminToken } = await setupCompany();
+
+  const res = await api(baseUrl, adminToken).post('/network/sync/queue/process', {});
+
+  assert.equal(res.status, 200);
+});

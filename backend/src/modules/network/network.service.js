@@ -1,4 +1,6 @@
+const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
+const validate = require('../../core/validation/validate');
 const networkRepository = require('./network.repository');
 const usersRepository = require('../users/users.repository');
 const { SALE_ROLES } = require('../../shared/constants/roles.constants');
@@ -14,25 +16,31 @@ const CONFLICT_CODES = new Set([
   'FORBIDDEN_ROLE',
 ]);
 
+const registerNodeSchema = z.object({
+  name: z.string().trim().min(2).max(80),
+  role: z.enum(['MASTER', 'SECONDARY']),
+  endpoint: z.url().nullish(),
+});
+
+const operationsSchema = z.array(z.any()).max(200);
+
 const sanitizeNode = (node) => {
   if (!node) return node;
   const { tokenHash, ...safeNode } = node;
   return safeNode;
 };
 
-const registerNode = async ({ companyId, name, role, endpoint, syncMode, status, metadata }) => {
-  if (!companyId || !name || !role) {
-    throw new AppError('La empresa, el nombre y el rol del nodo son obligatorios', 400);
-  }
+const registerNode = async ({ companyId, ...body }) => {
+  const { name, role, endpoint } = validate(registerNodeSchema, body);
 
   const node = await networkRepository.createNode({
     companyId,
-    name: name.trim(),
+    name,
     role,
     endpoint: endpoint || null,
-    syncMode: syncMode || 'BOTH',
-    status: status || 'OFFLINE',
-    metadata: metadata || {},
+    syncMode: 'BOTH',
+    status: 'OFFLINE',
+    metadata: {},
   });
 
   const { token, tokenHash } = generateNodeToken();
@@ -59,6 +67,14 @@ const authenticateNode = async (token) => {
 
   if (!node) {
     throw new AppError('Token de nodo inválido', 401);
+  }
+
+  if (node.status === 'PAUSED') {
+    throw new AppError('El nodo está pausado', 403, 'NODE_PAUSED');
+  }
+
+  if (node.role === 'MASTER') {
+    throw new AppError('Un nodo maestro no puede autenticarse con token', 403, 'NODE_NOT_SECONDARY');
   }
 
   return sanitizeNode(node);
@@ -150,10 +166,12 @@ const resolveOperationUserId = (op, data) => {
   return op.user || op.userId || (data && data.userId) || (data && data.createdById) || null;
 };
 
-const submitSyncOperations = async (companyId, nodeId, operations = []) => {
+const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
   if (!companyId) {
     throw new AppError('El identificador de la empresa es obligatorio', 400);
   }
+
+  const operations = validate(operationsSchema, rawOperations ?? []);
 
   const salesService = require('../sales/sales.service');
   const results = [];

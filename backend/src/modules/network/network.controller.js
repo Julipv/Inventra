@@ -1,4 +1,12 @@
+const { z } = require('zod');
+const AppError = require('../../core/errors/AppError');
+const validate = require('../../core/validation/validate');
 const networkService = require('./network.service');
+
+const heartbeatSchema = z.object({
+  status: z.enum(['ONLINE', 'OFFLINE', 'PAUSED']).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
 
 const registerNode = async (req, res, next) => {
   try {
@@ -33,10 +41,16 @@ const rotateNodeToken = async (req, res, next) => {
 
 const heartbeatNode = async (req, res, next) => {
   try {
-    // El nodo puede reportar su propio estado (X-Node-Token) o un admin/supervisor puede
-    // actualizarlo manualmente desde el panel (sesión de usuario).
+    const { status, metadata } = validate(heartbeatSchema, req.body ?? {});
+
+    if (req.node && req.node.id !== req.params.nodeId) {
+      throw new AppError('Un nodo solo puede reportar su propio estado', 403, 'NODE_MISMATCH');
+    }
+
+    // Solo un admin/supervisor puede pausar un nodo; el propio nodo no.
+    const reportedStatus = req.node && status === 'PAUSED' ? undefined : status;
     const companyId = req.node ? req.node.companyId : req.user.companyId;
-    const node = await networkService.heartbeatNode(companyId, req.params.nodeId, req.body?.status, req.body?.metadata);
+    const node = await networkService.heartbeatNode(companyId, req.params.nodeId, reportedStatus, metadata);
     res.json({ status: 'success', data: node });
   } catch (error) {
     next(error);
@@ -80,9 +94,7 @@ const submitSyncOperations = async (req, res, next) => {
     // se ignora cualquier nodeId enviado en el cuerpo para evitar suplantación.
     const companyId = req.node ? req.node.companyId : req.user.companyId;
     const nodeId = req.node ? req.node.id : (req.body.nodeId || null);
-    const operations = req.body.operations || [];
-
-    const result = await networkService.submitSyncOperations(companyId, nodeId, operations);
+    const result = await networkService.submitSyncOperations(companyId, nodeId, req.body.operations);
 
     res.status(200).json({ status: 'success', data: result });
   } catch (error) {
