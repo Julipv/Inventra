@@ -8,31 +8,22 @@ const {
   MOVEMENT_TYPES_REQUIRING_APPROVAL,
 } = require('../../shared/constants/roles.constants');
 
-const {
-  validateMovement,
-} = require('./inventory.validators');
+const validate = require('../../core/validation/validate');
+const { movementSchema } = require('./inventory.validators');
 
 const createMovement = async (data) => {
-  const {
-    company_id,
-    product_id,
-    created_by,
-    type,
-    quantity,
-    unit_price,
-    notes,
-  } = data;
+  const { product_id, type, quantity, unit_price, notes } = validate(movementSchema, data);
 
-  // Centraliza la validacion para responder errores HTTP claros y consistentes.
-  validateMovement(data);
+  if (type === 'SALE') {
+    throw new AppError('Las ventas se registran desde el POS', 400, 'SALE_VIA_POS');
+  }
 
-  // Compras, ventas y devoluciones se aprueban automaticamente; los casos sensibles pasan a revision.
   const status = MOVEMENT_TYPES_REQUIRING_APPROVAL.includes(type) ? 'PENDING' : 'APPROVED';
 
   return inventoryRepository.createMovement({
-    company_id,
+    company_id: data.company_id,
     product_id,
-    created_by,
+    created_by: data.created_by,
     type,
     quantity,
     unit_price,

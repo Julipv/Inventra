@@ -2,28 +2,41 @@
 // Acceso a datos de PhysicalCount y PhysicalCountItem.
 
 const prisma = require('../../core/database/prisma');
+const { runSerializable } = require('../../core/database/serializable');
+const AppError = require('../../core/errors/AppError');
 
-const createCount = async ({ companyId, createdById, notes, items }) => {
-  return prisma.$transaction(async (tx) => {
-    const count = await tx.physicalCount.create({
-      data: { companyId, createdById, notes: notes || null },
+const createCount = ({ companyId, createdById, notes, items }) =>
+  runSerializable(async (tx) => {
+    const productIds = items.map((item) => item.productId);
+    const products = await tx.product.findMany({
+      where: { id: { in: productIds }, companyId },
+      select: { id: true },
     });
-
-    for (const item of items) {
-      await tx.physicalCountItem.create({
-        data: {
-          physicalCountId: count.id,
-          productId: item.productId,
-          systemQuantity: item.systemQuantity,
-          physicalQuantity: item.physicalQuantity,
-          difference: Number(item.physicalQuantity) - Number(item.systemQuantity),
-        },
-      });
+    if (products.length !== productIds.length) {
+      throw new AppError('Uno de los productos no pertenece a la empresa', 400, 'INVALID_PRODUCT');
     }
+
+    const stocks = await tx.inventoryStock.findMany({
+      where: { companyId, productId: { in: productIds } },
+    });
+    const systemQuantities = new Map(stocks.map((stock) => [stock.productId, Number(stock.quantity)]));
+
+    const count = await tx.physicalCount.create({
+      data: {
+        companyId,
+        createdById,
+        notes: notes || null,
+        items: {
+          create: items.map(({ productId, physicalQuantity }) => {
+            const systemQuantity = systemQuantities.get(productId) ?? 0;
+            return { productId, systemQuantity, physicalQuantity, difference: physicalQuantity - systemQuantity };
+          }),
+        },
+      },
+    });
 
     return getCountById(tx, companyId, count.id);
   });
-};
 
 const getCountById = (client, companyId, id) =>
   client.physicalCount.findFirst({
@@ -50,49 +63,50 @@ const listCounts = (companyId) =>
     orderBy: { createdAt: 'desc' },
   });
 
-const approveCount = async ({ companyId, countId, reviewedById }) =>
-  prisma.$transaction(async (tx) => {
-    const count = await tx.physicalCount.findFirst({ where: { id: countId, companyId } });
-    if (!count) throw new Error('Conteos.CountNotFound');
-    if (count.status !== 'PENDING') throw new Error('Conteos.AlreadyReviewed');
+const findPendingCount = async (tx, companyId, countId) => {
+  const count = await tx.physicalCount.findFirst({ where: { id: countId, companyId } });
+  if (!count) throw new AppError('Conteo no encontrado', 404);
+  if (count.status !== 'PENDING') throw new AppError('El conteo ya fue revisado', 400, 'ALREADY_REVIEWED');
+};
 
-    const items = await tx.physicalCountItem.findMany({
-      where: { physicalCountId: countId },
-    });
+const approveCount = ({ companyId, countId, reviewedById }) =>
+  runSerializable(async (tx) => {
+    await findPendingCount(tx, companyId, countId);
 
-    for (const it of items) {
-      const diff = Number(it.difference);
+    const items = await tx.physicalCountItem.findMany({ where: { physicalCountId: countId } });
+
+    for (const { productId, difference } of items) {
+      const diff = Number(difference);
       if (diff === 0) continue;
-      const movement = await tx.inventoryMovement.create({
+
+      const where = { companyId_productId: { companyId, productId } };
+      const current = await tx.inventoryStock.findUnique({ where });
+      const newQty = (current ? Number(current.quantity) : 0) + diff;
+      if (newQty < 0) {
+        throw new AppError('El stock cambio desde el conteo; realiza un conteo nuevo', 409, 'COUNT_STALE');
+      }
+
+      await tx.inventoryMovement.create({
         data: {
           companyId,
-          productId: it.productId,
+          productId,
           createdById: reviewedById,
-          type: 'ADJUSTMENT',
+          type: diff > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT',
           quantity: Math.abs(diff),
           status: 'APPROVED',
           notes: `Ajuste por conteo fisico ${countId}`,
         },
       });
-      const current = await tx.inventoryStock.findUnique({
-        where: { companyId_productId: { companyId, productId: it.productId } },
-      });
-      const currentQty = current ? Number(current.quantity) : 0;
-      const newQty = diff > 0 ? currentQty + Math.abs(diff) : Math.max(0, currentQty - Math.abs(diff));
       await tx.inventoryStock.upsert({
-        where: { companyId_productId: { companyId, productId: it.productId } },
+        where,
         update: { quantity: newQty, updatedAt: new Date() },
-        create: { companyId, productId: it.productId, quantity: newQty },
+        create: { companyId, productId, quantity: newQty },
       });
     }
 
     return tx.physicalCount.update({
       where: { id: countId },
-      data: {
-        status: 'APPROVED',
-        reviewedById,
-        reviewedAt: new Date(),
-      },
+      data: { status: 'APPROVED', reviewedById, reviewedAt: new Date() },
       include: {
         items: { include: { product: { select: { name: true, code: true, unit: true } } } },
         createdBy: { select: { id: true, name: true } },
@@ -101,14 +115,18 @@ const approveCount = async ({ companyId, countId, reviewedById }) =>
   });
 
 const rejectCount = ({ companyId, countId, reviewedById, reason }) =>
-  prisma.physicalCount.update({
-    where: { id: countId },
-    data: {
-      status: 'REJECTED',
-      reviewedById,
-      reviewedAt: new Date(),
-      notes: reason || 'Rechazado por supervisor',
-    },
+  runSerializable(async (tx) => {
+    await findPendingCount(tx, companyId, countId);
+
+    return tx.physicalCount.update({
+      where: { id: countId },
+      data: {
+        status: 'REJECTED',
+        reviewedById,
+        reviewedAt: new Date(),
+        notes: reason || 'Rechazado por supervisor',
+      },
+    });
   });
 
 module.exports = {

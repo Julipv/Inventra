@@ -1,58 +1,11 @@
-// src/modules/inventory/inventory.validators.js
-// Validaciones de entrada para movimientos de inventario.
+const { z } = require('zod');
 
-const AppError = require('../../core/errors/AppError');
+const movementSchema = z.object({
+  product_id: z.string(),
+  type: z.enum(['PURCHASE', 'SALE', 'LOSS', 'DAMAGE', 'RETURN', 'ADJUSTMENT_IN', 'ADJUSTMENT_OUT']),
+  quantity: z.number().positive().max(100000),
+  unit_price: z.number().min(0).optional(),
+  notes: z.string().max(500).optional(),
+});
 
-// Debe coincidir con el enum InventoryMovementType definido en prisma/schema.prisma.
-const allowedMovementTypes = [
-  'PURCHASE',
-  'SALE',
-  'LOSS',
-  'DAMAGE',
-  'RETURN',
-  'ADJUSTMENT',
-];
-
-const validateMovement = (data) => {
-  const {
-    type,
-    quantity,
-    unit_price,
-  } = data;
-
-  if (!type) {
-    throw new AppError('El tipo de movimiento es obligatorio', 400);
-  }
-
-  if (!allowedMovementTypes.includes(type)) {
-    throw new AppError('Tipo de movimiento inválido o no soportado en el sistema', 400);
-  }
-
-  if (quantity === undefined || quantity === null) {
-    throw new AppError('La cantidad (quantity) es obligatoria', 400);
-  }
-
-  if (Number.isNaN(Number(quantity))) {
-    throw new AppError('La cantidad debe ser un valor numérico', 400);
-  }
-
-  if (Number(quantity) <= 0) {
-    throw new AppError('La cantidad debe ser un valor estrictamente mayor a 0', 400);
-  }
-
-  if (Number(quantity) > 100000) {
-    throw new AppError('La cantidad supera el límite de seguridad permitido por operación', 400);
-  }
-
-  if (unit_price !== undefined && unit_price !== null && Number(unit_price) < 0) {
-    throw new AppError('El precio unitario no puede ser un valor negativo', 400);
-  }
-
-  if (unit_price !== undefined && unit_price !== null && Number.isNaN(Number(unit_price))) {
-    throw new AppError('El precio unitario debe ser un valor numerico', 400);
-  }
-};
-
-module.exports = {
-  validateMovement,
-};
+module.exports = { movementSchema };

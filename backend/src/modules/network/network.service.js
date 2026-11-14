@@ -1,7 +1,7 @@
 const AppError = require('../../core/errors/AppError');
 const networkRepository = require('./network.repository');
 const usersRepository = require('../users/users.repository');
-const { MOVEMENT_CREATE_ROLES } = require('../../shared/constants/roles.constants');
+const { SALE_ROLES } = require('../../shared/constants/roles.constants');
 const { generateNodeToken, hashNodeToken } = require('../../core/security/nodeTokens');
 
 // Codigos de AppError que representan un conflicto de datos que requiere revision (no un
@@ -186,7 +186,7 @@ const submitSyncOperations = async (companyId, nodeId, operations = []) => {
         throw new AppError('El usuario de la operación no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
       }
 
-      if (!MOVEMENT_CREATE_ROLES.SALE.includes(user.role)) {
+      if (!SALE_ROLES.includes(user.role)) {
         throw new AppError('El usuario de la operación no tiene permisos para registrar ventas', 403, 'FORBIDDEN_ROLE');
       }
 

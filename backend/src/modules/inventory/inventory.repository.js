@@ -3,7 +3,7 @@
 
 const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
-const { Prisma } = require('@prisma/client');
+const { runSerializable } = require('../../core/database/serializable');
 const { MOVEMENT_REVIEW_ROLES } = require('../../shared/constants/roles.constants');
 
 const createMovement = async ({
@@ -17,20 +17,17 @@ const createMovement = async ({
   allowed_roles,
   notes,
 }) => {
-  const qtyNumber = parseFloat(quantity);
-  const priceNumber = unit_price ? parseFloat(unit_price) : null;
-
   const movementStatus = status || 'APPROVED';
 
   // La transaccion asegura que el movimiento y el stock se guarden juntos o no se guarden.
-  return prisma.$transaction(async (tx) => {
+  return runSerializable(async (tx) => {
     await validateMovementReferences(tx, {
       companyId: company_id,
       productId: product_id,
       userId: created_by,
       allowedRoles: allowed_roles,
     });
-    
+
     // Primero se registra el historial. Los movimientos sensibles pueden quedar pendientes.
     const movement = await tx.inventoryMovement.create({
       data: {
@@ -38,8 +35,8 @@ const createMovement = async ({
         productId: product_id,
         createdById: created_by,
         type: type,
-        quantity: qtyNumber,
-        unitPrice: priceNumber,
+        quantity,
+        unitPrice: unit_price ?? null,
         status: movementStatus,
         notes: notes || null,
       },
@@ -51,18 +48,16 @@ const createMovement = async ({
         companyId: company_id,
         productId: product_id,
         type,
-        quantity: qtyNumber,
+        quantity,
       });
     }
 
     return movement;
-  }, {
-    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 };
 
 const approveMovement = async ({ movementId, approvedBy }) => {
-  return prisma.$transaction(async (tx) => {
+  return runSerializable(async (tx) => {
     const movement = await tx.inventoryMovement.findUnique({
       where: { id: movementId },
     });
@@ -99,13 +94,11 @@ const approveMovement = async ({ movementId, approvedBy }) => {
         approvedAt: new Date(),
       },
     });
-  }, {
-    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 };
 
 const rejectMovement = async ({ movementId, reviewedBy }) => {
-  return prisma.$transaction(async (tx) => {
+  return runSerializable(async (tx) => {
     const movement = await tx.inventoryMovement.findUnique({
       where: { id: movementId },
     });
@@ -135,8 +128,6 @@ const rejectMovement = async ({ movementId, reviewedBy }) => {
         approvedAt: new Date(),
       },
     });
-  }, {
-    isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
   });
 };
 
@@ -287,19 +278,14 @@ const applyStockChange = async (tx, { companyId, productId, type, quantity }) =>
   });
 };
 
+const STOCK_INCREASING_TYPES = ['PURCHASE', 'RETURN', 'ADJUSTMENT_IN'];
+
 const calculateNewStockQuantity = (type, currentQty, movementQty) => {
-  if (type === 'PURCHASE' || type === 'RETURN') {
-    return currentQty + movementQty;
-  }
-
-  if (['SALE', 'LOSS', 'DAMAGE', 'ADJUSTMENT'].includes(type)) {
-    return currentQty - movementQty;
-  }
-
-  return currentQty;
+  return STOCK_INCREASING_TYPES.includes(type) ? currentQty + movementQty : currentQty - movementQty;
 };
 
 module.exports = {
+  calculateNewStockQuantity,
   createMovement,
   approveMovement,
   rejectMovement,
