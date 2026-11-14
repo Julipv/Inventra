@@ -12,6 +12,8 @@
 
 ## Global Constraints
 
+- Task IDs: B1–B9 are Tasks 1–9, F1–F6 are Tasks 10–15. In-text references use the B/F ids (note: "F2"/"F4" inside the POS keyboard-shortcut list are keyboard keys, not task ids).
+
 - Work on branch `fix/hardening-redesign`. Commit after each task; message ends with `Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>`.
 - No new npm dependencies except where a task names one. Use `zod` (installed) for backend validation.
 - All user-facing copy in Spanish (Colombia), no tildes required but allowed; keep the existing tone.
@@ -33,7 +35,7 @@
 
 ## Backend
 
-### Task B1: Test harness, shared core utilities, migration
+### Task 1 (B1): Test harness, shared core utilities, migration
 
 **Files:**
 - Create: `backend/tests/helpers/env.js`, `backend/tests/helpers/fixtures.js`, `backend/tests/unit/core.test.js`
@@ -62,7 +64,7 @@
 - [ ] **Step 4:** `npm run test:unit` → PASS. With Postgres up: `npx prisma migrate deploy && npm run test:integration` → existing sync tests PASS.
 - [ ] **Step 5:** Commit `test: shared test harness, validation and serializable retry helpers, hardening migration`.
 
-### Task B2: App bootstrap and security core
+### Task 2 (B2): App bootstrap and security core
 
 **Files:** Modify `backend/src/app.js`, `backend/src/server.js`, `backend/src/core/security/tokens.js`, `backend/src/core/middlewares/errorHandler.js` (keep the existing uncommitted JSON-parse change), `backend/src/core/middlewares/authenticate.js`, `backend/.env.example`, `.env.example`, `docker-compose.yml`. Test: `backend/tests/unit/security.test.js`, `backend/tests/integration/app.test.js`.
 
@@ -78,7 +80,7 @@
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** `npm test` → PASS.
 - [ ] **Step 5:** Commit `fix(api): secure bootstrap, health, swagger order, session revocation, error mapping`.
 
-### Task B3: Sales — server-side pricing, no sync gate, idempotency, pagination
+### Task 3 (B3): Sales — server-side pricing, no sync gate, idempotency, pagination
 
 **Files:** Modify `backend/src/modules/sales/{sales.service,sales.repository,sales.validators,sales.controller}.js`. Test: `backend/tests/integration/sales.test.js`, `backend/tests/unit/sales-pricing.test.js`.
 
@@ -96,7 +98,7 @@
 - [ ] **Step 2:** Run → FAIL. **Step 3:** Implement. **Step 4:** `npm test` → PASS.
 - [ ] **Step 5:** Commit `fix(sales): server-side pricing, remove sync gate, idempotency race, pagination`.
 
-### Task B4: Inventory movements and physical counts
+### Task 4 (B4): Inventory movements and physical counts
 
 **Files:** Modify `backend/src/modules/inventory/*`, `backend/src/modules/counts/*`, `backend/src/shared/constants/roles.constants.js`. Test: `backend/tests/integration/inventory-counts.test.js`, `backend/tests/unit/stock-math.test.js`.
 
@@ -111,7 +113,7 @@
 - [ ] **Step 2–4:** FAIL → implement → `npm test` PASS.
 - [ ] **Step 5:** Commit `fix(inventory): directional adjustments, server-side count baseline, worker permissions`.
 
-### Task B5: Network / sync security
+### Task 5 (B5): Network / sync security
 
 **Files:** Modify `backend/src/modules/network/*`, `backend/src/core/middlewares/authenticateNode.js`. Test: extend `backend/tests/integration/network-sync.test.js`.
 
@@ -125,7 +127,7 @@
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Commit `fix(network): node status, heartbeat ownership, sale origin, process route`.
 
-### Task B6: Auth, users, companies
+### Task 6 (B6): Auth, users, companies
 
 **Files:** Modify `backend/src/modules/auth/*`, `backend/src/modules/users/*`, `backend/src/modules/companies/*`. Test: `backend/tests/integration/auth-users.test.js`.
 
@@ -141,7 +143,7 @@
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Commit `fix(auth): password change, logout revocation, setup lock, input validation`.
 
-### Task B7: Products, customers, providers, reports, audit
+### Task 7 (B7): Products, customers, providers, reports, audit
 
 **Files:** Modify `backend/src/modules/{products,customers,providers,reports}/*`. Test: `backend/tests/integration/catalog-reports.test.js`, `backend/tests/unit/reports-tz.test.js`.
 
@@ -154,7 +156,7 @@
 - [ ] **Step 2–4:** FAIL → implement → PASS.
 - [ ] **Step 5:** Commit `fix(catalog): partial product updates, tenant-safe third parties, role checks, report timezone`.
 
-### Task B8: Seed and docs
+### Task 8 (B8): Seed and docs
 
 **Files:** Modify `backend/prisma/seed.js` (keep the new realistic data from the working tree), `README.md`, `CHANGELOG.md`, `backend/docs/SYNC_PROTOCOL.md`, `.gitignore`.
 
@@ -163,7 +165,7 @@
 - `.gitignore`: add `.logs.*`, `*.err`, `*.out`.
 - [ ] **Step 1:** Implement. **Step 2:** `node prisma/seed.js` twice on a seeded DB → second run prints skip message; `NODE_ENV=production node prisma/seed.js --reset` exits 1. **Step 3:** Commit `chore: safe seed, docs aligned with code`.
 
-### Task B9: Backend cleanup
+### Task 9 (B9): Backend cleanup
 
 **Files:** Delete `backend/src/lib/synchronizer/` (not required anywhere), `backend/scripts/` (list-routes, load-modules, smoke — unreferenced; B2 integration tests cover their purpose). Modify any module with duplicated helpers.
 
@@ -179,7 +181,7 @@
 
 Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-taste-frontend` (Skill tool) before writing UI code in F2, F4, F5, and follow them unless they conflict with this plan.
 
-### Task F1: Runtime config, API client, startup flow, dead code removal
+### Task 10 (F1): Runtime config, API client, startup flow, dead code removal
 
 **Files:**
 - Modify: `frontend/src/lib/services/config/{config.service,types}.ts`, `frontend/src/lib/api/client.ts`, `frontend/src/lib/api/network.ts`, `frontend/src/routes/+layout.svelte`, `frontend/src/routes/+layout.ts`, `frontend/src/routes/+page.ts`, `frontend/src/routes/splash/+page.svelte`, `frontend/src/features/splash/services/startup.ts`, `frontend/src/features/setup/components/{MasterSetupStep,SecondarySetupStep,SummaryStep}.svelte`, `frontend/src-tauri/{tauri.conf.json,src/lib.rs}`, `frontend/package.json`
@@ -195,7 +197,7 @@ Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-
 
 - [ ] **Step 1:** Implement. **Step 2:** `npm run check` 0 errors; `npm run build` OK; manual: clear storage → app opens `/setup`; secondary setup with wrong URL shows error. **Step 3:** Commit `feat(frontend): runtime config, real startup, secondary setup; remove dead code`.
 
-### Task F2: Design system and app shell
+### Task 11 (F2): Design system and app shell
 
 **Files:** Modify `frontend/src/app.css`, `frontend/src/lib/stores/theme.store.ts`, the kept `AppLayout`, `Sidebar`, `Header`, `UserMenu`, `ThemeSwitcher`; create `frontend/src/lib/components/ui/Modal.svelte`, `frontend/src/lib/components/ui/` primitives the redesign needs (Button/Input already exist — restyle, don't duplicate).
 
@@ -212,7 +214,7 @@ Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-
 
 - [ ] **Step 1:** Implement. **Step 2:** `npm run check` 0 errors; build OK; screenshot both themes of the shell (use `run` skill or Chrome) and confirm contrast. **Step 3:** Commit `feat(ui): calm night-shift design system and app shell`.
 
-### Task F3: Offline sales queue for secondary cajas
+### Task 12 (F3): Offline sales queue for secondary cajas
 
 **Files:** Create `frontend/src/features/offline/{queue.ts,queue.store.ts,queue.test.ts}`; add `vitest` dev dependency (only new dep allowed) with `"test": "vitest run"` script; CI frontend job runs `npm test`.
 
@@ -225,7 +227,7 @@ Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-
 - [ ] **Step 2–4:** FAIL → implement → `npm test` PASS.
 - [ ] **Step 5:** Commit `feat(offline): persistent sales queue for secondary cajas`.
 
-### Task F4: POS redesign and fixes
+### Task 13 (F4): POS redesign and fixes
 
 **Files:** Modify `frontend/src/routes/pos/+page.svelte` (split into `frontend/src/features/pos/{Cart.svelte,Catalog.svelte,Checkout.svelte,cart.ts,cart.test.ts}`), `frontend/src/lib/api/sales.ts`.
 
@@ -238,7 +240,7 @@ Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-
 - [ ] **Step 2–4:** FAIL → implement → PASS; `npm run check` 0 errors.
 - [ ] **Step 5:** Commit `feat(pos): keyboard/barcode-first POS, stable idempotency, offline fallback`.
 
-### Task F5: Redesign remaining pages
+### Task 14 (F5): Redesign remaining pages
 
 **Files:** Modify every `frontend/src/routes/*/+page.svelte` except `pos` (login, setup wizard steps, splash, dashboard, products, inventory, sales, users, network, reports, settings, company, audit, backup) and `frontend/src/lib/api/{inventory,sales,auth}.ts`.
 
@@ -246,7 +248,7 @@ Frontend implementers MUST invoke the skills `impeccable`, `craft`, and `design-
 - API alignment: movement types `PURCHASE, RETURN, LOSS, DAMAGE, ADJUSTMENT_IN, ADJUSTMENT_OUT` (no `SALE`, labels "Entrada por ajuste"/"Salida por ajuste"); counts send only `physicalQuantity`; sales page uses paginated `{ items, nextCursor }` with "Cargar mas"; settings page gets "Cambiar mi contrasena" (`PATCH /auth/me/password`, store new token) and "Servidor" (edit `apiBaseUrl`, test with `/health`); network page shows offline queue conflicts (secondary) with Reintentar/Descartar and uses `processSync()` without id; handle `SESSION_REVOKED`/401 by returning to login.
 - [ ] **Step 1:** Implement. **Step 2:** `npm run check` → 0 errors **and 0 warnings**; `npm run build` OK; screenshots of dashboard, products, inventory in both themes. **Step 3:** Commit `feat(ui): redesign all pages on the shared design system`.
 
-### Task F6: Frontend lint + final verification
+### Task 15 (F6): Frontend lint + final verification
 
 **Files:** Create `frontend/eslint.config.js` (flat config: `@eslint/js` recommended, `typescript-eslint` recommended, `eslint-plugin-svelte` recommended), `frontend/.prettierrc` (tabs, printWidth 110, svelte plugin); scripts `"lint": "eslint ."`, `"format": "prettier --write ."`; CI frontend job runs `npm run lint`, `npm test`, `npm run check`, `npm run build`.
 - [ ] **Step 1:** Run `npm run lint`; fix errors (warnings may remain, listed in commit body). **Step 2:** Full verification: backend `npm test` (DB up), frontend lint/test/check/build. **Step 3:** Commit `chore(frontend): eslint + prettier, CI runs full checks`.
