@@ -249,3 +249,26 @@ test('POST /network/sync/queue/process works without a nodeId', async () => {
 
   assert.equal(res.status, 200);
 });
+
+test('POST /network/nodes ignores a companyId sent in the body', async () => {
+  const mine = await setupCompany();
+  const other = await setupCompany();
+
+  const res = await api(baseUrl, mine.adminToken).post('/network/nodes', {
+    name: 'Caja Test',
+    role: 'SECONDARY',
+    companyId: other.company.id,
+  });
+
+  assert.equal(res.status, 201);
+  assert.equal(res.body.data.companyId, mine.company.id);
+});
+
+test('sync/submit rejects a non-object operation with 400', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeToken } = await registerNode(adminToken);
+
+  const { status } = await submitSync(nodeToken, [null]);
+
+  assert.equal(status, 400);
+});

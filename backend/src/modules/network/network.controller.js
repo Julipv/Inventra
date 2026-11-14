@@ -10,10 +10,7 @@ const heartbeatSchema = z.object({
 
 const registerNode = async (req, res, next) => {
   try {
-    const node = await networkService.registerNode({
-      companyId: req.user.companyId,
-      ...req.body,
-    });
+    const node = await networkService.registerNode(req.user.companyId, req.body);
 
     res.status(201).json({ status: 'success', data: node });
   } catch (error) {
@@ -59,10 +56,7 @@ const heartbeatNode = async (req, res, next) => {
 
 const queueSyncEvent = async (req, res, next) => {
   try {
-    const entry = await networkService.queueSyncEvent({
-      companyId: req.user.companyId,
-      ...req.body,
-    });
+    const entry = await networkService.queueSyncEvent({ ...req.body, companyId: req.user.companyId });
 
     res.status(201).json({ status: 'success', data: entry });
   } catch (error) {

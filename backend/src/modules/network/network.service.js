@@ -22,7 +22,7 @@ const registerNodeSchema = z.object({
   endpoint: z.url().nullish(),
 });
 
-const operationsSchema = z.array(z.any()).max(200);
+const operationsSchema = z.array(z.object({}).loose()).max(200);
 
 const sanitizeNode = (node) => {
   if (!node) return node;
@@ -30,7 +30,7 @@ const sanitizeNode = (node) => {
   return safeNode;
 };
 
-const registerNode = async ({ companyId, ...body }) => {
+const registerNode = async (companyId, body) => {
   const { name, role, endpoint } = validate(registerNodeSchema, body);
 
   const node = await networkRepository.createNode({
