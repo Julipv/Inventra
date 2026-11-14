@@ -54,7 +54,7 @@ describe("offlineQueue", () => {
   it("does not resend conflicts until retried, and discard removes them", async () => {
     const queue = await freshQueue(storage);
     const { idempotencyKey } = queue.enqueue(sale);
-    await queue.flush(async () => resultsFor(["SKIPPED"], [idempotencyKey]));
+    await queue.flush(async () => resultsFor(["CONFLICT"], [idempotencyKey]));
     const submit = vi.fn(async () => resultsFor(["OK"], [idempotencyKey]));
     await queue.flush(submit);
     expect(submit).not.toHaveBeenCalled();
@@ -63,6 +63,29 @@ describe("offlineQueue", () => {
     expect(queue.list()).toEqual([]);
     const other = queue.enqueue(sale);
     queue.discard(other.idempotencyKey);
+    expect(queue.list()).toEqual([]);
+  });
+
+  it("keeps SKIPPED results as CONFLICT", async () => {
+    const queue = await freshQueue(storage);
+    const { idempotencyKey } = queue.enqueue(sale);
+    await queue.flush(async () => resultsFor(["SKIPPED"], [idempotencyKey]));
+    expect(queue.list()[0].lastStatus).toBe("CONFLICT");
+  });
+
+  it("throws when the sale cannot be persisted", async () => {
+    const queue = await freshQueue(storage);
+    vi.stubGlobal("localStorage", {
+      getItem: () => null,
+      setItem: () => {
+        throw new Error("full");
+      },
+    });
+    expect(() => queue.enqueue(sale)).toThrow("No se pudo guardar la venta sin conexion");
+  });
+
+  it.each(["not json", '{"a":1}'])("treats unusable storage %s as empty", async (raw) => {
+    const queue = await freshQueue({ "inventra.offlineQueue": raw });
     expect(queue.list()).toEqual([]);
   });
 

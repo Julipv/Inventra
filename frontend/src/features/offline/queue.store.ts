@@ -25,10 +25,12 @@ function refresh() {
 
 async function flush() {
   state.update((s) => ({ ...s, flushing: true }));
-  await offlineQueue.flush(networkApi.submitSync);
-  state.update((s) => ({ ...s, flushing: false, lastSyncAt: new Date().toISOString() }));
+  const synced = await offlineQueue.flush(networkApi.submitSync);
+  state.update((s) => ({ ...s, flushing: false, lastSyncAt: synced ? new Date().toISOString() : s.lastSyncAt }));
   refresh();
 }
+
+let stop: (() => void) | null = null;
 
 export const queueStore = {
   subscribe: state.subscribe,
@@ -53,13 +55,16 @@ export const queueStore = {
 
   start() {
     if (configService.load().nodeRole !== "SECONDARY") return () => {};
+    if (stop) return stop;
     refresh();
     flush();
     const timer = setInterval(flush, FLUSH_INTERVAL_MS);
     window.addEventListener("online", flush);
-    return () => {
+    stop = () => {
       clearInterval(timer);
       window.removeEventListener("online", flush);
+      stop = null;
     };
+    return stop;
   },
 };

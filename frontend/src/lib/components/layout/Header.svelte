@@ -3,7 +3,7 @@
 	import { Moon, Sun } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import { connectionStore } from "$lib/stores/connection.store";
-	import { queueStore } from "../../../features/offline/queue.store";
+	import { queueStore } from "$features/offline/queue.store";
 	import { themeStore } from "$lib/stores/theme.store";
 	import { isActive, NAV_ITEMS } from "./nav";
 	import UserMenu from "./UserMenu.svelte";

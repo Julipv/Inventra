@@ -23,18 +23,15 @@ const MAX_OPERATIONS_PER_CALL = 200;
 
 function read(): QueuedSale[] {
   try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "[]");
+    return Array.isArray(parsed) ? parsed : [];
   } catch {
     return [];
   }
 }
 
 function write(sales: QueuedSale[]) {
-  try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(sales));
-  } catch {
-    // Sin almacenamiento disponible la cola solo vive hasta el proximo reinicio.
-  }
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(sales));
 }
 
 function applyResults(sales: QueuedSale[], { results }: SyncResult): QueuedSale[] {
@@ -50,9 +47,9 @@ function applyResults(sales: QueuedSale[], { results }: SyncResult): QueuedSale[
   });
 }
 
-let inFlight: Promise<void> | null = null;
+let inFlight: Promise<boolean> | null = null;
 
-async function sendPending(submit: Submit) {
+async function sendPending(submit: Submit): Promise<boolean> {
   const toSend = read()
     .filter((sale) => sale.lastStatus !== "CONFLICT")
     .map(({ idempotencyKey, type, data }) => ({ idempotencyKey, type, data }));
@@ -61,8 +58,10 @@ async function sendPending(submit: Submit) {
       const result = await submit(toSend.slice(i, i + MAX_OPERATIONS_PER_CALL));
       write(applyResults(read(), result));
     }
+    return true;
   } catch {
     // Master inalcanzable: la cola queda intacta y se reintenta en el proximo ciclo.
+    return false;
   }
 }
 
@@ -78,11 +77,15 @@ export const offlineQueue = {
       lastStatus: "PENDING",
       data,
     };
-    write([...read(), sale]);
+    try {
+      write([...read(), sale]);
+    } catch {
+      throw new Error("No se pudo guardar la venta sin conexion");
+    }
     return sale;
   },
 
-  flush(submit: Submit): Promise<void> {
+  flush(submit: Submit): Promise<boolean> {
     inFlight ??= sendPending(submit).finally(() => (inFlight = null));
     return inFlight;
   },
