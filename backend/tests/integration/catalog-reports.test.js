@@ -94,3 +94,26 @@ test('inventory summary lists only active products', async () => {
   assert.equal(res.status, 200);
   assert.equal(res.body.data.items.length, 0);
 });
+
+test('PATCH product rejects a blank price and keeps the old one', async () => {
+  const { tokens, product } = await createCompany();
+  const http = api(server.baseUrl, tokens.admin);
+  const res = await http.patch(`/products/${product.id}`, { price: '' });
+  assert.equal(res.status, 400);
+  const after = await prisma.product.findUnique({ where: { id: product.id } });
+  assert.equal(Number(after.price), Number(product.price));
+});
+
+test('PATCH product with blank providerId clears the provider', async () => {
+  const { tokens, product } = await createCompany();
+  const res = await api(server.baseUrl, tokens.admin).patch(`/products/${product.id}`, { providerId: '' });
+  assert.equal(res.status, 200);
+  assert.equal(res.body.data.providerId, null);
+});
+
+test('blank optional customer email is stored as null', async () => {
+  const { tokens } = await createCompany();
+  const res = await api(server.baseUrl, tokens.cashier).post('/customers', { name: 'Cliente', email: '' });
+  assert.equal(res.status, 201);
+  assert.equal(res.body.data.email, null);
+});
