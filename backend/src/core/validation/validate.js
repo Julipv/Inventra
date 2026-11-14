@@ -1,4 +1,7 @@
+const { z } = require('zod');
 const AppError = require('../errors/AppError');
+
+z.config(z.locales.es());
 
 const validate = (schema, data) => {
   const result = schema.safeParse(data);

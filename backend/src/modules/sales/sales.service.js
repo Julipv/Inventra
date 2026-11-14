@@ -22,9 +22,6 @@ const createSale = async (body, userId, { nodeId = null } = {}) => {
     items: mergeItems(data.items),
   };
 
-  const existing = await salesRepository.findByIdempotencyKey(companyId, sale.idempotency_key);
-  if (existing) return existing;
-
   try {
     const created = await runSerializable((tx) => salesRepository.createSale(tx, sale));
     if (!nodeId) {
@@ -39,7 +36,9 @@ const createSale = async (body, userId, { nodeId = null } = {}) => {
     return created;
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
-    return salesRepository.findByIdempotencyKey(companyId, sale.idempotency_key);
+    const existing = await salesRepository.findByIdempotencyKey(companyId, sale.idempotency_key);
+    if (!existing) throw error;
+    return existing;
   }
 };
 

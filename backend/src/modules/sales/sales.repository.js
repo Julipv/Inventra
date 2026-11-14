@@ -1,6 +1,6 @@
 const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
-const { computeTotals } = require('./sales.validators');
+const { computeTotals, round2 } = require('./sales.validators');
 
 const SALE_INCLUDE = {
   items: true,
@@ -32,6 +32,9 @@ const assertCustomer = async (tx, companyId, customerId) => {
 };
 
 const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items }) => {
+  const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
+  if (existing) return existing;
+
   const user = await tx.user.findFirst({ where: { id: userId, companyId, isActive: true } });
   if (!user) {
     throw new AppError('El usuario no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
@@ -60,7 +63,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
 
   for (const { productId, quantity, unitPrice, available } of lines) {
     await tx.saleItem.create({
-      data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal: quantity * unitPrice },
+      data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal: round2(quantity * unitPrice) },
     });
     await tx.inventoryMovement.create({
       data: {

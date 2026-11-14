@@ -102,3 +102,19 @@ test('list sales paginates with a cursor', async () => {
   assert.notEqual(page2.body.data.items[0].id, page1.body.data.items[0].id);
   assert.equal(page2.body.data.nextCursor, null);
 });
+
+test('concurrent requests with the same idempotency_key return one sale', async () => {
+  const { http, company, product } = await setup();
+  const body = { items: [{ productId: product.id, quantity: 3 }], paid_amount: 3000, idempotency_key: randomUUID() };
+  const results = await Promise.all([http.post('/sales', body), http.post('/sales', body)]);
+  assert.ok(results.every((r) => r.status === 201 || r.status === 200));
+  assert.equal(results[0].body.data.id, results[1].body.data.id);
+  assert.equal(await stockOf(company, product), 2);
+});
+
+test('quantity with more than 2 decimals is rejected', async () => {
+  const { http, product } = await setup();
+  const res = await http.post('/sales', { items: [{ productId: product.id, quantity: 1.005 }] });
+  assert.equal(res.status, 400);
+  assert.equal(res.body.code, 'VALIDATION_ERROR');
+});
