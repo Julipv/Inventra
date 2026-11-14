@@ -1,4 +1,3 @@
-// src/app.js
 // Configura la aplicacion Express sin iniciar el puerto. Esto permite reutilizarla en pruebas.
 
 const express = require('express');
@@ -84,7 +83,6 @@ app.use((req, res, next) => {
   next();
 });
 
-// Convierte cuerpos JSON y formularios en objetos disponibles en req.body.
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
@@ -97,7 +95,6 @@ app.get('/health', async (req, res) => {
   }
 });
 
-// Rutas funcionales del backend.
 app.use('/companies', companiesRoutes);
 app.post(['/auth/login', '/auth/setup'], authLimiter);
 app.use('/auth', authRoutes);
@@ -120,7 +117,6 @@ if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'tru
   }));
 }
 
-// Respuesta clara para rutas que no existen.
 app.use((req, res) => {
   res.status(404).json({
     status: 'fail',

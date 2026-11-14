@@ -1,4 +1,3 @@
-// src/core/swagger.js
 // Definicion OpenAPI 3.0 de los endpoints publicos del backend.
 // Alimenta Swagger UI en /docs y la descripcion JSON en /docs.json.
 

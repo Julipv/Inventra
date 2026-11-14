@@ -203,8 +203,7 @@ Inventra/
 │   ├── prisma/         Schema y migraciones
 │   ├── src/
 │   │   ├── core/       Logger, errores, middlewares, tokens
-│   │   ├── modules/    auth, products, sales, inventory, counts, network, audit, reports
-│   │   └── lib/        Sincronizador (cola, conexion, manager)
+│   │   └── modules/    auth, products, sales, inventory, counts, network, audit, reports
 │   ├── tests/
 │   └── docs/
 ├── frontend/           SvelteKit (SPA) + Tauri

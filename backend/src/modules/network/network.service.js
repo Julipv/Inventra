@@ -2,7 +2,8 @@ const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
 const networkRepository = require('./network.repository');
-const usersRepository = require('../users/users.repository');
+const prisma = require('../../core/database/prisma');
+const { findActiveUserWithRole } = require('../../core/security/users');
 const { SALE_ROLES } = require('../../shared/constants/roles.constants');
 const { generateNodeToken, hashNodeToken } = require('../../core/security/nodeTokens');
 
@@ -81,10 +82,6 @@ const authenticateNode = async (token) => {
 };
 
 const listNodes = async (companyId) => {
-  if (!companyId) {
-    throw new AppError('El identificador de la empresa es obligatorio', 400);
-  }
-
   const nodes = await networkRepository.listNodes(companyId);
   return nodes.map(sanitizeNode);
 };
@@ -100,7 +97,7 @@ const heartbeatNode = async (companyId, nodeId, status, metadata) => {
 };
 
 const queueSyncEvent = async ({ companyId, nodeId, eventType, entityType, entityId, payload }) => {
-  if (!companyId || !eventType || !entityType || !entityId) {
+  if (!eventType || !entityType || !entityId) {
     throw new AppError('Faltan datos para registrar la sincronización', 400);
   }
 
@@ -115,18 +112,10 @@ const queueSyncEvent = async ({ companyId, nodeId, eventType, entityType, entity
 };
 
 const listPendingSyncQueue = async (companyId) => {
-  if (!companyId) {
-    throw new AppError('El identificador de la empresa es obligatorio', 400);
-  }
-
   return networkRepository.listPendingSyncQueue(companyId);
 };
 
 const processSyncQueue = async (companyId, nodeId) => {
-  if (!companyId) {
-    throw new AppError('El identificador de la empresa es obligatorio', 400);
-  }
-
   const entries = await networkRepository.listPendingSyncQueue(companyId);
 
   const relevantEntries = nodeId
@@ -167,10 +156,6 @@ const resolveOperationUserId = (op, data) => {
 };
 
 const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
-  if (!companyId) {
-    throw new AppError('El identificador de la empresa es obligatorio', 400);
-  }
-
   const operations = validate(operationsSchema, rawOperations ?? []);
 
   const salesService = require('../sales/sales.service');
@@ -199,14 +184,12 @@ const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
         throw new AppError('El usuario que registra la operación es obligatorio', 400, 'MISSING_USER');
       }
 
-      const user = await usersRepository.findUserByIdAndCompany({ id: operationUserId, companyId });
-      if (!user || !user.isActive) {
-        throw new AppError('El usuario de la operación no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
-      }
-
-      if (!SALE_ROLES.includes(user.role)) {
-        throw new AppError('El usuario de la operación no tiene permisos para registrar ventas', 403, 'FORBIDDEN_ROLE');
-      }
+      await findActiveUserWithRole(prisma, {
+        companyId,
+        userId: operationUserId,
+        roles: SALE_ROLES,
+        forbiddenMessage: 'El usuario de la operación no tiene permisos para registrar ventas',
+      });
 
       const payload = {
         companyId,

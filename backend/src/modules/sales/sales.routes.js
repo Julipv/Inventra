@@ -1,6 +1,3 @@
-// src/modules/sales/sales.routes.js
-// Expone las rutas del POS para crear y consultar ventas.
-
 const express = require('express');
 const salesController = require('./sales.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');

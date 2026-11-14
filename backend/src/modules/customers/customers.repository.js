@@ -1,5 +1,3 @@
-// src/modules/customers/customers.repository.js
-
 const prisma = require('../../core/database/prisma');
 
 const createCustomer = (companyId, { name, idNumber, phone, email }) =>

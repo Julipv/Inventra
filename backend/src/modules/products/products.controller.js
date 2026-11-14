@@ -1,6 +1,3 @@
-// src/modules/products/products.controller.js
-// Controladores HTTP para consultas y creacion de productos.
-
 const productsService = require('./products.service');
 
 const getAllProducts = async (req, res, next) => {

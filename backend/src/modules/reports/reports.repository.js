@@ -1,6 +1,3 @@
-// src/modules/reports/reports.repository.js
-// Consultas agregadas para el modulo de reportes.
-
 const prisma = require('../../core/database/prisma');
 
 const SALES_BY_DAY_SELECT = {

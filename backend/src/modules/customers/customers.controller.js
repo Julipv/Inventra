@@ -1,5 +1,3 @@
-// src/modules/customers/customers.controller.js
-
 const customersService = require('./customers.service');
 
 const list = async (req, res, next) => {

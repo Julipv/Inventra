@@ -1,6 +1,3 @@
-// src/modules/products/products.routes.js
-// Expone las rutas del catalogo de productos.
-
 const express = require('express');
 const router = express.Router();
 

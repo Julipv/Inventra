@@ -1,13 +1,9 @@
-// src/modules/users/users.repository.js
-// Consultas de usuarios. Se usan principalmente desde autenticacion.
-
 const prisma = require('../../core/database/prisma');
 const { ROLES } = require('../../shared/constants/roles.constants');
 
 const REVOKE_SESSIONS = { tokenVersion: { increment: 1 } };
 
 const findUserByEmail = async (email) => {
-  // Busca por email porque el esquema garantiza que este campo es unico.
   return prisma.user.findUnique({
     where: { email }
   });

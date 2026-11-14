@@ -1,5 +1,3 @@
-// src/modules/providers/providers.validators.js
-
 const { z } = require('zod');
 const { nameField, optionalEmailField, contactTextField } = require('../../core/validation/fields');
 

@@ -1,5 +1,3 @@
-// src/modules/providers/providers.routes.js
-
 const express = require('express');
 const router = express.Router();
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');

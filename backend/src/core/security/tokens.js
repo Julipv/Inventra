@@ -1,5 +1,3 @@
-// Utilidades para emitir y validar tokens de sesion locales.
-
 const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 

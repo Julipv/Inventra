@@ -1,6 +1,3 @@
-// src/core/database/prisma.js
-// Exporta una unica instancia de PrismaClient y conecta el logger central.
-
 const { PrismaClient } = require('@prisma/client');
 const logger = require('../logger');
 

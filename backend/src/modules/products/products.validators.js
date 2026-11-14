@@ -1,5 +1,3 @@
-// src/modules/products/products.validators.js
-
 const { z } = require('zod');
 const { nameField, blankToNull } = require('../../core/validation/fields');
 

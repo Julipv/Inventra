@@ -1,6 +1,3 @@
-// src/modules/companies/companies.controller.js
-// Controladores HTTP para administrar la empresa local.
-
 const companiesService = require('./companies.service');
 
 const getCurrentCompany = async (req, res, next) => {

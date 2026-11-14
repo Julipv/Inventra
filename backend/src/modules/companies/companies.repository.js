@@ -1,4 +1,3 @@
-// src/modules/companies/companies.repository.js
 // Acceso a datos de empresas. Cada instalacion local normalmente trabajara con una empresa.
 
 const prisma = require('../../core/database/prisma');

@@ -24,7 +24,7 @@ La respuesta incluye el nodo creado **y el token en texto plano, una única vez*
 ```
 
 El token nunca se vuelve a mostrar. La caja debe guardarlo de forma persistente y local
-(por ejemplo en el `config.json` de `FileSyncStorage`). Si se pierde o se compromete, un
+(por ejemplo en un archivo de configuración de la caja). Si se pierde o se compromete, un
 admin puede rotarlo:
 
 ```
@@ -116,7 +116,7 @@ Cada entrada de `results` tiene `status` en uno de:
 |------------|------------------------------------------------------------------------------|---------------------------------|
 | `OK`       | Operación aplicada (o ya existía por idempotencia).                          | Eliminar de la cola local.      |
 | `CONFLICT` | Los datos ya no encajan con el estado actual del Master; requiere revisión.   | Marcar para revisión de un supervisor, no reintentar automáticamente. |
-| `ERROR`    | Payload inválido o fallo transitorio del servidor.                           | Reintentar con backoff (ver `SyncManager`). |
+| `ERROR`    | Payload inválido o fallo transitorio del servidor.                           | Reintentar con backoff.         |
 | `SKIPPED`  | Tipo de operación no soportado todavía.                                      | Descartar o loguear.            |
 
 ### Códigos de conflicto (`code`)
@@ -139,10 +139,9 @@ un error inesperado del servidor — reintentable, salvo que persista tras vario
 siempre que aún no haya sido aplicada como `CONFLICT`/`ERROR` es seguro: si ya se aplicó,
 el servidor devuelve la venta existente con `status: "OK"` sin duplicarla.
 
-`SyncManager` (`src/lib/synchronizer/SyncManager.js`) ya implementa esta semántica: en
-`CONFLICT` detiene el drenaje de la cola (espera revisión), en `ERROR`/fallo de red
-reintenta con backoff hasta `maxAttempts`, y en `OK` retira la operación de la cola local y
-continúa con la siguiente.
+El cliente de la caja debe implementar esta semántica: en `CONFLICT` detiene el drenaje de
+la cola (espera revisión), en `ERROR`/fallo de red reintenta con backoff hasta un máximo de
+intentos, y en `OK` retira la operación de la cola local y continúa con la siguiente.
 
 ## 4. Trabajo futuro (pendientes secundarios, no implementados en este cambio)
 
@@ -155,9 +154,3 @@ continúa con la siguiente.
 - **Rotación periódica automática de tokens**: hoy la rotación es manual
   (`rotate-token`, solo admin/supervisor). Podría añadirse una expiración/rotación
   programada si el volumen de nodos lo justifica.
-- **Locking de `FileSyncStorage` / migración a SQLite**: la cola local usa un lock por
-  promesas en memoria sobre un `sync_queue.json`. Es suficiente para un único proceso de
-  caja, pero no soporta múltiples procesos concurrentes escribiendo el mismo archivo. Si
-  una caja llega a correr más de un proceso sincronizador a la vez, conviene migrar a
-  SQLite (Node 22+ trae `node:sqlite` de forma nativa) para locking real a nivel de
-  archivo/transacción.

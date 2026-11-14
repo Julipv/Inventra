@@ -1,5 +1,3 @@
-// src/modules/reports/reports.controller.js
-
 const service = require('./reports.service');
 
 const salesByDay = async (req, res, next) => {

@@ -1,5 +1,3 @@
-// Reglas de negocio para administracion de usuarios.
-
 const usersRepository = require('./users.repository');
 const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
@@ -8,10 +6,6 @@ const { ROLES } = require('../../shared/constants/roles.constants');
 const { updateUserSchema, resetPasswordSchema } = require('./users.validators');
 
 const listUsers = async (companyId) => {
-  if (!companyId) {
-    throw new AppError('El identificador de la empresa es obligatorio', 400);
-  }
-
   return usersRepository.listUsersByCompany(companyId);
 };
 

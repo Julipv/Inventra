@@ -1,5 +1,3 @@
-// src/modules/providers/providers.controller.js
-
 const service = require('./providers.service');
 
 const list = async (req, res, next) => {

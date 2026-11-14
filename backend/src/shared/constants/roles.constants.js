@@ -1,5 +1,3 @@
-// Roles y permisos oficiales de Inventra.
-
 const ROLES = Object.freeze({
   ADMIN: 'ADMIN',
   SUPERVISOR: 'SUPERVISOR',

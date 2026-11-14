@@ -1,6 +1,3 @@
-// src/modules/auth/auth.service.js
-// Reglas de negocio para registro y autenticacion de usuarios.
-
 const usersRepository = require('../users/users.repository');
 const AppError = require('../../core/errors/AppError');
 const prisma = require('../../core/database/prisma');

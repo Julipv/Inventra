@@ -1,11 +1,7 @@
-// src/modules/auth/auth.controller.js
-// Controladores HTTP del modulo de autenticacion.
-
 const authService = require('./auth.service');
 
 const setupInitialAdmin = async (req, res, next) => {
   try {
-    // Primer arranque: crea la empresa local y el usuario administrador inicial.
     const setup = await authService.setupInitialAdmin(req.body);
 
     res.status(201).json({
@@ -19,7 +15,6 @@ const setupInitialAdmin = async (req, res, next) => {
 
 const register = async (req, res, next) => {
   try {
-    // Solo un administrador autenticado crea usuarios dentro de su empresa.
     const user = await authService.register(req.user.companyId, req.body);
 
     res.status(201).json({

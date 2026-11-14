@@ -1,6 +1,3 @@
-// src/modules/companies/companies.routes.js
-// Rutas protegidas para administrar la empresa local actual.
-
 const express = require('express');
 
 const router = express.Router();

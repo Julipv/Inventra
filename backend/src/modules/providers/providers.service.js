@@ -1,5 +1,3 @@
-// src/modules/providers/providers.service.js
-
 const repository = require('./providers.repository');
 const validate = require('../../core/validation/validate');
 const AppError = require('../../core/errors/AppError');

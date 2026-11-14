@@ -1,6 +1,3 @@
-// src/modules/products/products.repository.js
-// Acceso a datos del catalogo de productos.
-
 const prisma = require('../../core/database/prisma');
 
 const getAllProducts = async (companyId, { includeInactive = false } = {}) => {

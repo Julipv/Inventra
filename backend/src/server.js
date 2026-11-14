@@ -1,6 +1,3 @@
-// src/server.js
-// Punto de entrada del backend. Carga variables de entorno e inicia el servidor HTTP.
-
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 

@@ -1,5 +1,3 @@
-// src/modules/providers/providers.repository.js
-
 const prisma = require('../../core/database/prisma');
 
 const createProvider = (companyId, { name, nit, phone, email }) =>

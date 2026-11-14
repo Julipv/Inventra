@@ -1,5 +1,3 @@
-// src/modules/counts/counts.controller.js
-
 const service = require('./counts.service');
 
 const list = async (req, res, next) => {

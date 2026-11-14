@@ -1,5 +1,3 @@
-// Controladores HTTP para administracion de usuarios.
-
 const usersService = require('./users.service');
 
 const listUsers = async (req, res, next) => {

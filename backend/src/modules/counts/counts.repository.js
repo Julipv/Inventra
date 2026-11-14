@@ -1,9 +1,7 @@
-// src/modules/counts/counts.repository.js
-// Acceso a datos de PhysicalCount y PhysicalCountItem.
-
 const prisma = require('../../core/database/prisma');
 const { runSerializable } = require('../../core/database/serializable');
 const AppError = require('../../core/errors/AppError');
+const { applyStockChange } = require('../inventory/inventory.repository');
 
 const createCount = ({ companyId, createdById, notes, items }) =>
   runSerializable(async (tx) => {
@@ -79,28 +77,21 @@ const approveCount = ({ companyId, countId, reviewedById }) =>
       const diff = Number(difference);
       if (diff === 0) continue;
 
-      const where = { companyId_productId: { companyId, productId } };
-      const current = await tx.inventoryStock.findUnique({ where });
-      const newQty = (current ? Number(current.quantity) : 0) + diff;
-      if (newQty < 0) {
-        throw new AppError('El stock cambio desde el conteo; realiza un conteo nuevo', 409, 'COUNT_STALE');
-      }
+      const type = diff > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT';
+      const quantity = Math.abs(diff);
+      await applyStockChange(tx, { companyId, productId, type, quantity }, () =>
+        new AppError('El stock cambio desde el conteo; realiza un conteo nuevo', 409, 'COUNT_STALE'));
 
       await tx.inventoryMovement.create({
         data: {
           companyId,
           productId,
           createdById: reviewedById,
-          type: diff > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT',
-          quantity: Math.abs(diff),
+          type,
+          quantity,
           status: 'APPROVED',
           notes: `Ajuste por conteo fisico ${countId}`,
         },
-      });
-      await tx.inventoryStock.upsert({
-        where,
-        update: { quantity: newQty, updatedAt: new Date() },
-        create: { companyId, productId, quantity: newQty },
       });
     }
 

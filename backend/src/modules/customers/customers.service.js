@@ -1,5 +1,3 @@
-// src/modules/customers/customers.service.js
-
 const repository = require('./customers.repository');
 const validate = require('../../core/validation/validate');
 const AppError = require('../../core/errors/AppError');

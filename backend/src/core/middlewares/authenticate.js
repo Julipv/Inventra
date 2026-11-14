@@ -1,5 +1,3 @@
-// Middleware de autenticacion para rutas protegidas.
-
 const prisma = require('../database/prisma');
 const AppError = require('../errors/AppError');
 const { verifyAccessToken } = require('../security/tokens');

@@ -1,6 +1,7 @@
 const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
 const { computeTotals, round2 } = require('./sales.validators');
+const { applyStockChange } = require('../inventory/inventory.repository');
 
 const SALE_INCLUDE = {
   items: true,
@@ -14,13 +15,10 @@ const loadLine = async (tx, companyId, { productId, quantity }) => {
     throw new AppError('Uno de los productos no existe o no está disponible para esta empresa', 404, 'INVALID_PRODUCT');
   }
 
-  const stock = await tx.inventoryStock.findUnique({ where: { companyId_productId: { companyId, productId } } });
-  const available = stock ? Number(stock.quantity) : 0;
-  if (available < quantity) {
-    throw new AppError(`Stock insuficiente para ${product.name}. Disponible: ${available}`, 400, 'INSUFFICIENT_STOCK');
-  }
+  await applyStockChange(tx, { companyId, productId, type: 'SALE', quantity }, (available) =>
+    new AppError(`Stock insuficiente para ${product.name}. Disponible: ${available}`, 400, 'INSUFFICIENT_STOCK'));
 
-  return { productId, quantity, unitPrice: Number(product.price), available };
+  return { productId, quantity, unitPrice: Number(product.price) };
 };
 
 const assertCustomer = async (tx, companyId, customerId) => {
@@ -35,10 +33,6 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
   const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
   if (existing) return { sale: existing, created: false };
 
-  const user = await tx.user.findFirst({ where: { id: userId, companyId, isActive: true } });
-  if (!user) {
-    throw new AppError('El usuario no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
-  }
   await assertCustomer(tx, companyId, customer_id);
 
   const lines = [];
@@ -61,7 +55,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
     },
   });
 
-  for (const { productId, quantity, unitPrice, available } of lines) {
+  for (const { productId, quantity, unitPrice } of lines) {
     await tx.saleItem.create({
       data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal: round2(quantity * unitPrice) },
     });
@@ -78,12 +72,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
         status: 'APPROVED',
         notes: `Venta POS ${sale.id}`,
       },
-    });
-    await tx.inventoryStock.update({
-      where: { companyId_productId: { companyId, productId } },
-      data: { quantity: available - quantity },
-    });
-  }
+    });  }
 
   return { sale: await tx.sale.findUnique({ where: { id: sale.id }, include: SALE_INCLUDE }), created: true };
 };

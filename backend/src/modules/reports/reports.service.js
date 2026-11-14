@@ -1,5 +1,3 @@
-// src/modules/reports/reports.service.js
-
 const prisma = require('../../core/database/prisma');
 const repository = require('./reports.repository');
 const AppError = require('../../core/errors/AppError');

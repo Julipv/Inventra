@@ -1,5 +1,3 @@
-// src/modules/counts/counts.service.js
-
 const prisma = require('../../core/database/prisma');
 const repository = require('./counts.repository');
 const AppError = require('../../core/errors/AppError');
@@ -17,10 +15,7 @@ const createCount = async (companyId, createdById, data) => {
   return repository.createCount({ companyId, createdById, notes, items });
 };
 
-const listCounts = (companyId) => {
-  if (!companyId) throw new AppError('companyId requerido', 400);
-  return repository.listCounts(companyId);
-};
+const listCounts = (companyId) => repository.listCounts(companyId);
 
 const getCount = async (companyId, id) => {
   const c = await repository.getCountById(prisma, companyId, id);

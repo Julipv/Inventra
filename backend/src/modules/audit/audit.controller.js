@@ -1,5 +1,3 @@
-// src/modules/audit/audit.controller.js
-
 const service = require('./audit.service');
 
 const recent = async (req, res, next) => {

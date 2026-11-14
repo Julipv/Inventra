@@ -1,6 +1,3 @@
-// src/modules/sales/sales.controller.js
-// Controladores HTTP para el POS y el historial de ventas.
-
 const salesService = require('./sales.service');
 
 const createSale = async (req, res, next) => {

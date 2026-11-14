@@ -1,5 +1,3 @@
-// src/modules/audit/audit.repository.js
-// Acceso a datos del modulo de auditoria.
 // Combina varias tablas (movimientos, ventas, aprobaciones) para presentar un log unificado.
 
 const prisma = require('../../core/database/prisma');
