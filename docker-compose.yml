@@ -32,7 +32,7 @@ services:
       HOST: 0.0.0.0
       PORT: 3000
       DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-postgres}@postgres:5432/inventra?schema=public
-      JWT_SECRET: ${JWT_SECRET:?JWT_SECRET requerido. Genera uno con: node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"}
+      JWT_SECRET: ${JWT_SECRET:?Define JWT_SECRET en .env}
       JWT_EXPIRES_IN: 8h
       CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173,tauri://localhost}
       LOG_LEVEL: info

@@ -39,12 +39,17 @@ const requireAuth = async (req, res, next) => {
         email: true,
         role: true,
         isActive: true,
+        tokenVersion: true,
         createdAt: true,
       },
     });
 
     if (!user) {
       throw new AppError('El usuario de la sesion no existe o esta inactivo', 401);
+    }
+
+    if (decoded.tv !== user.tokenVersion) {
+      throw new AppError('La sesion fue revocada', 401, 'SESSION_REVOKED');
     }
 
     req.user = user;

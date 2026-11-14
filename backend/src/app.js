@@ -10,6 +10,8 @@ const swaggerUi = require('swagger-ui-express');
 const { buildSpec } = require('./core/swagger');
 
 const logger = require('./core/logger');
+const prisma = require('./core/database/prisma');
+const AppError = require('./core/errors/AppError');
 const companiesRoutes = require('./modules/companies/companies.routes');
 const authRoutes = require('./modules/auth/auth.routes');
 const usersRoutes = require('./modules/users/users.routes');
@@ -26,11 +28,14 @@ const globalErrorHandler = require('./core/middlewares/errorHandler');
 
 const app = express();
 
+app.set('trust proxy', /^\d+$/.test(process.env.TRUST_PROXY) ? Number(process.env.TRUST_PROXY) : process.env.TRUST_PROXY || false);
+
 const isProduction = process.env.NODE_ENV === 'production';
 
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000,
-  max: 200,
+  max: 1000,
+  skip: (req) => req.path === '/health' || req.path.startsWith('/network/sync/'),
   standardHeaders: true,
   legacyHeaders: false,
   message: {
@@ -64,7 +69,7 @@ app.use(cors({
     ? (origin, cb) => {
         if (!origin) return cb(null, true);
         if (allowedOrigins.includes(origin)) return cb(null, true);
-        return cb(new Error('Origen no permitido por CORS'));
+        return cb(new AppError('Origen no permitido por CORS', 403, 'CORS_REJECTED'));
       }
     : true,
   credentials: true,
@@ -80,44 +85,22 @@ app.use((req, res, next) => {
 });
 
 // Convierte cuerpos JSON y formularios en objetos disponibles en req.body.
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+app.use(express.json({ limit: '1mb' }));
+app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
-// Ruta simple para verificar que la API esta levantada.
 app.get('/health', async (req, res) => {
   try {
-    const prisma = require('./core/database/prisma');
-    const companyCount = await prisma.company.count();
-    const productCount = await prisma.product.count();
-    const movementCount = await prisma.inventoryMovement.count();
-    const saleCount = await prisma.sale.count();
-
-    res.status(200).json({
-      status: 'ok',
-      message: 'Servidor de Inventra operando correctamente',
-      diagnostics: {
-        database: 'connected',
-        companyCount,
-        productCount,
-        movementCount,
-        saleCount,
-      },
-    });
-  } catch (error) {
-    res.status(500).json({
-      status: 'error',
-      message: 'Fallo al diagnosticar la API',
-      diagnostics: {
-        database: 'disconnected',
-        error: error.message,
-      },
-    });
+    await prisma.$queryRaw`SELECT 1`;
+    res.status(200).json({ status: 'ok', database: 'connected' });
+  } catch {
+    res.status(503).json({ status: 'error', database: 'disconnected' });
   }
 });
 
 // Rutas funcionales del backend.
 app.use('/companies', companiesRoutes);
-app.use('/auth', authLimiter, authRoutes);
+app.post(['/auth/login', '/auth/setup'], authLimiter);
+app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/products', productsRoutes);
 app.use('/inventory', inventoryRoutes);
@@ -129,6 +112,14 @@ app.use('/providers', providersRoutes);
 app.use('/reports', reportsRoutes);
 app.use('/audit', auditRoutes);
 
+// Documentacion OpenAPI / Swagger UI (solo fuera de produccion o con ENABLE_SWAGGER).
+if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
+  app.get('/docs.json', (req, res) => res.json(buildSpec()));
+  app.use('/docs', swaggerUi.serve, swaggerUi.setup(buildSpec(), {
+    customSiteTitle: 'Inventra API Docs',
+  }));
+}
+
 // Respuesta clara para rutas que no existen.
 app.use((req, res) => {
   res.status(404).json({
@@ -136,14 +127,6 @@ app.use((req, res) => {
     message: 'Ruta no encontrada',
   });
 });
-
-// Documentacion OpenAPI / Swagger UI (solo en desarrollo y para diagnostico).
-if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
-  app.get('/docs.json', (req, res) => res.json(buildSpec()));
-  app.use('/docs', swaggerUi.serve, swaggerUi.setup(buildSpec(), {
-    customSiteTitle: 'Inventra API Docs',
-  }));
-}
 
 // El manejador global debe quedar al final para capturar errores de todos los modulos.
 app.use(globalErrorHandler);

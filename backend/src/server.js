@@ -4,6 +4,10 @@
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../.env') });
 
+const { assertJwtSecret } = require('./core/security/tokens');
+
+assertJwtSecret();
+
 const app = require('./app');
 const prisma = require('./core/database/prisma');
 const logger = require('./core/logger');

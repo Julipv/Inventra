@@ -6,7 +6,7 @@ const logger = require('../logger');
 const handlePrismaError = (err) => {
   if (err.code === 'P2002') {
     const fields = err.meta ? err.meta.target : 'campos';
-    return new AppError(`Valor duplicado en el sistema para: ${fields}`, 400);
+    return new AppError(`Valor duplicado en el sistema para: ${fields}`, 409, 'DUPLICATE');
   }
 
   if (err.code === 'P2025') {
@@ -14,11 +14,22 @@ const handlePrismaError = (err) => {
   }
 
   if (err.code === 'P2003') {
-    return new AppError('Error de relación en los datos. Verifique los identificadores enviados', 400);
+    return new AppError('El registro esta en uso por otros datos y no se puede eliminar', 409, 'IN_USE');
+  }
+
+  if (err.code === 'P2034') {
+    return new AppError('Conflicto de concurrencia, intenta de nuevo', 409, 'TX_CONFLICT');
+  }
+
+  if (err.name === 'PrismaClientValidationError') {
+    return new AppError('Datos invalidos en la peticion', 400, 'VALIDATION_ERROR');
   }
 
   return new AppError('Error en la operación de la base de datos', 500);
 };
+
+const isJsonParseError = (err) =>
+  err instanceof SyntaxError && 'body' in err && err.status === 400;
 
 const globalErrorHandler = (err, req, res, next) => {
   let error = { ...err };
@@ -27,6 +38,8 @@ const globalErrorHandler = (err, req, res, next) => {
 
   if (err.constructor && err.constructor.name.startsWith('Prisma')) {
     error = handlePrismaError(err);
+  } else if (isJsonParseError(err)) {
+    error = new AppError('JSON invalido en el cuerpo de la peticion', 400);
   }
 
   const context = {

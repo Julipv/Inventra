@@ -3,15 +3,25 @@
 const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 
-const getJwtSecret = () => {
-  const configuredSecret = process.env.JWT_SECRET;
+const DEV_SECRET = 'inventra-dev-secret-change-me';
+const PLACEHOLDER_SECRETS = [DEV_SECRET, 'replace-me-with-a-64-byte-hex-secret'];
+const MIN_SECRET_LENGTH = 32;
 
-  if (configuredSecret) {
-    return configuredSecret;
+const assertJwtSecret = () => {
+  const secret = process.env.JWT_SECRET;
+  if (process.env.NODE_ENV === 'production'
+    && (!secret || secret.length < MIN_SECRET_LENGTH || PLACEHOLDER_SECRETS.includes(secret))) {
+    throw new Error(`JWT_SECRET debe definirse en produccion con al menos ${MIN_SECRET_LENGTH} caracteres y sin valores de ejemplo`);
+  }
+};
+
+const getJwtSecret = () => {
+  if (process.env.JWT_SECRET) {
+    return process.env.JWT_SECRET;
   }
 
-  if (process.env.NODE_ENV !== 'production') {
-    return 'inventra-dev-secret-change-me';
+  if (['development', 'test'].includes(process.env.NODE_ENV)) {
+    return DEV_SECRET;
   }
 
   throw new AppError('JWT_SECRET no esta configurado en el servidor', 500);
@@ -22,6 +32,7 @@ const signAccessToken = (user) => {
     sub: user.id,
     companyId: user.companyId,
     role: user.role,
+    tv: user.tokenVersion ?? 0,
   };
 
   return jwt.sign(payload, getJwtSecret(), {
@@ -43,6 +54,7 @@ const verifyAccessToken = (token) => {
 };
 
 module.exports = {
+  assertJwtSecret,
   signAccessToken,
   verifyAccessToken,
 };
