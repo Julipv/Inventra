@@ -1,38 +1,47 @@
-// src/modules/sales/sales.validators.js
-// Validaciones compartidas del payload de ventas POS.
-
+const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
 
-const validateSalePayload = (data) => {
-  if (!data) {
-    throw new AppError('El payload de venta es obligatorio', 400);
+const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'MIXED', 'OTHER'];
+
+const saleSchema = z.object({
+  items: z.array(z.object({
+    productId: z.uuid(),
+    quantity: z.number().positive().max(100000),
+  })).min(1, 'La venta debe incluir al menos un producto').max(100, 'La venta no puede incluir más de 100 productos'),
+  payment_method: z.enum(PAYMENT_METHODS).default('CASH'),
+  customer_id: z.string().nullish(),
+  idempotency_key: z.string().min(8).max(100).optional(),
+  paid_amount: z.number().min(0).optional(),
+  notes: z.string().max(500).optional(),
+});
+
+const listQuerySchema = z.object({
+  limit: z.coerce.number().int().min(1).max(200).default(50),
+  cursor: z.uuid().optional(),
+  from: z.coerce.date().optional(),
+  to: z.coerce.date().optional(),
+});
+
+const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
+
+const mergeItems = (items) => {
+  const quantities = new Map();
+  for (const { productId, quantity } of items) {
+    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
   }
-
-  if (!Array.isArray(data.items) || data.items.length === 0) {
-    throw new AppError('La venta debe incluir al menos un producto', 400);
-  }
-
-  if (data.items.length > 100) {
-    throw new AppError('La venta no puede incluir más de 100 productos', 400);
-  }
-
-  data.items.forEach((item, index) => {
-    if (!item.productId) {
-      throw new AppError(`El producto del item ${index + 1} es obligatorio`, 400);
-    }
-
-    const quantity = Number(item.quantity);
-    if (!Number.isFinite(quantity) || quantity <= 0 || quantity > 100000) {
-      throw new AppError(`La cantidad del item ${index + 1} debe ser mayor a cero y menor a 100000`, 400);
-    }
-
-    const unitPrice = Number(item.unitPrice || 0);
-    if (!Number.isFinite(unitPrice) || unitPrice < 0 || unitPrice > 1000000000) {
-      throw new AppError(`El precio del item ${index + 1} es inválido`, 400);
-    }
-  });
+  return [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
 };
 
-module.exports = {
-  validateSalePayload,
+const computeTotals = (lines, paymentMethod, paidAmount) => {
+  const subtotal = round2(lines.reduce((sum, { quantity, unitPrice }) => sum + quantity * unitPrice, 0));
+  if (paymentMethod !== 'CASH') {
+    return { subtotal, total: subtotal, paidAmount: subtotal, changeAmount: 0 };
+  }
+  const paid = paidAmount ?? subtotal;
+  if (paid < subtotal) {
+    throw new AppError('El pago es insuficiente', 400, 'PAID_INSUFFICIENT');
+  }
+  return { subtotal, total: subtotal, paidAmount: paid, changeAmount: round2(paid - subtotal) };
 };
+
+module.exports = { saleSchema, listQuerySchema, mergeItems, computeTotals };

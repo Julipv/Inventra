@@ -1,13 +1,13 @@
 const AppError = require('../../core/errors/AppError');
 const networkRepository = require('./network.repository');
 const usersRepository = require('../users/users.repository');
+const { MOVEMENT_CREATE_ROLES } = require('../../shared/constants/roles.constants');
 const { generateNodeToken, hashNodeToken } = require('../../core/security/nodeTokens');
 
 // Codigos de AppError que representan un conflicto de datos que requiere revision (no un
 // error de payload malformado). Se usan para clasificar cada resultado de submitSyncOperations.
 const CONFLICT_CODES = new Set([
   'INSUFFICIENT_STOCK',
-  'SYNC_PENDING',
   'INVALID_USER',
   'INVALID_CUSTOMER',
   'INVALID_PRODUCT',
@@ -186,24 +186,21 @@ const submitSyncOperations = async (companyId, nodeId, operations = []) => {
         throw new AppError('El usuario de la operación no existe o no pertenece a la empresa indicada', 404, 'INVALID_USER');
       }
 
-      if (!salesService.SALE_CREATE_ROLES.includes(user.role)) {
+      if (!MOVEMENT_CREATE_ROLES.SALE.includes(user.role)) {
         throw new AppError('El usuario de la operación no tiene permisos para registrar ventas', 403, 'FORBIDDEN_ROLE');
       }
 
       const payload = {
         companyId,
-        idempotency_key: effectiveIdempotencyKey,
+        idempotency_key: effectiveIdempotencyKey ?? undefined,
         customer_id: data.customerId || data.customer_id || null,
         payment_method: data.paymentMethod || data.payment_method || 'CASH',
-        notes: data.notes || null,
-        subtotal: data.subtotal || null,
-        total: data.total || null,
-        paid_amount: data.paidAmount || data.paid_amount || null,
-        change_amount: data.changeAmount || data.change_amount || null,
+        notes: data.notes ?? undefined,
+        paid_amount: data.paidAmount ?? data.paid_amount ?? undefined,
         items: data.items || [],
       };
 
-      const sale = await salesService.createSale(payload, operationUserId, { skipSyncGate: true });
+      const sale = await salesService.createSale(payload, operationUserId, { nodeId });
 
       results.push({
         idempotencyKey: effectiveIdempotencyKey,

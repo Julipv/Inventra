@@ -4,12 +4,12 @@
 const express = require('express');
 const salesController = require('./sales.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
-const { ROLES } = require('../../shared/constants/roles.constants');
+const { MOVEMENT_CREATE_ROLES } = require('../../shared/constants/roles.constants');
 
 const router = express.Router();
 
 router.use(requireAuth);
-router.use(requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR, ROLES.CASHIER, ROLES.BILLETERA));
+router.use(requireRoles(...MOVEMENT_CREATE_ROLES.SALE));
 
 router.post('/', salesController.createSale);
 router.get('/', salesController.getSales);

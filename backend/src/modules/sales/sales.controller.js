@@ -21,7 +21,7 @@ const createSale = async (req, res, next) => {
 
 const getSales = async (req, res, next) => {
   try {
-    const sales = await salesService.getSales(req.user.companyId);
+    const sales = await salesService.getSales(req.user.companyId, req.query);
     res.json({
       status: 'success',
       data: sales,
