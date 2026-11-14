@@ -21,7 +21,7 @@ const updateUser = async (req, res, next) => {
       companyId: req.user.companyId,
       targetUserId: req.params.id,
       actorUserId: req.user.id,
-      data: req.body,
+      body: req.body,
     });
 
     res.json({
@@ -74,7 +74,7 @@ const resetPassword = async (req, res, next) => {
     const user = await usersService.resetPassword({
       companyId: req.user.companyId,
       targetUserId: req.params.id,
-      password: req.body.password,
+      body: req.body,
     });
 
     res.json({

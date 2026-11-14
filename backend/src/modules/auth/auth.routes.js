@@ -13,8 +13,7 @@ router.post('/setup', authController.setupInitialAdmin);
 // Inicia sesion y entrega un token local firmado.
 router.post('/login', authController.login);
 
-// Cierra la sesion actual. Como JWT no es revocable sin blacklist, el frontend
-// descarta el token; este endpoint existe para que el panel registre el evento.
+// Cierra la sesion revocando todos los tokens emitidos al usuario.
 router.post('/logout', requireAuth, authController.logout);
 
 // Crea usuarios dentro de la empresa local. Solo Admin administra usuarios.
@@ -22,5 +21,8 @@ router.post('/register', requireAuth, requireRoles(ROLES.ADMIN), authController.
 
 // Devuelve el usuario autenticado actual.
 router.get('/me', requireAuth, authController.me);
+
+// Cambia la contrasena propia y entrega un token nuevo (los anteriores quedan revocados).
+router.patch('/me/password', requireAuth, authController.changePassword);
 
 module.exports = router;

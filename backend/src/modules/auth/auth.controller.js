@@ -20,11 +20,8 @@ const setupInitialAdmin = async (req, res, next) => {
 const register = async (req, res, next) => {
   try {
     // Solo un administrador autenticado crea usuarios dentro de su empresa.
-    const user = await authService.register({
-      ...req.body,
-      company_id: req.user.companyId,
-    });
-    
+    const user = await authService.register(req.user.companyId, req.body);
+
     res.status(201).json({
       status: 'success',
       data: user
@@ -62,9 +59,24 @@ const me = async (req, res, next) => {
 
 const logout = async (req, res, next) => {
   try {
+    await authService.logout(req.user);
+
     res.json({
       status: 'success',
-      data: { message: 'Sesion finalizada. Descarta el token localmente.' },
+      data: { message: 'Sesion finalizada.' },
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const changePassword = async (req, res, next) => {
+  try {
+    const session = await authService.changePassword(req.user.id, req.body);
+
+    res.json({
+      status: 'success',
+      data: session,
     });
   } catch (error) {
     next(error);
@@ -77,4 +89,5 @@ module.exports = {
   login,
   me,
   logout,
+  changePassword,
 };

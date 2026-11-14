@@ -4,10 +4,23 @@
 const prisma = require('../../core/database/prisma');
 const { ROLES } = require('../../shared/constants/roles.constants');
 
+const REVOKE_SESSIONS = { tokenVersion: { increment: 1 } };
+
 const findUserByEmail = async (email) => {
   // Busca por email porque el esquema garantiza que este campo es unico.
   return prisma.user.findUnique({
     where: { email }
+  });
+};
+
+const findUserById = async (id) => {
+  return prisma.user.findUnique({ where: { id } });
+};
+
+const changePassword = async ({ id, passwordHash }) => {
+  return prisma.user.update({
+    where: { id },
+    data: { passwordHash, ...REVOKE_SESSIONS },
   });
 };
 
@@ -85,6 +98,9 @@ const userSafeSelect = {
 };
 
 module.exports = {
+  REVOKE_SESSIONS,
+  findUserById,
+  changePassword,
   findUserByEmail,
   createUser,
   listUsersByCompany,

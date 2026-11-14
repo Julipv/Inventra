@@ -1,12 +1,11 @@
 // Reglas de negocio para administracion de usuarios.
 
-const bcrypt = require('bcrypt');
 const usersRepository = require('./users.repository');
 const AppError = require('../../core/errors/AppError');
-const { ALLOWED_ROLES, ROLES } = require('../../shared/constants/roles.constants');
-
-const SALT_ROUNDS = 10;
-const MIN_PASSWORD_LENGTH = 8;
+const validate = require('../../core/validation/validate');
+const { hashPassword } = require('../../core/security/passwords');
+const { ROLES } = require('../../shared/constants/roles.constants');
+const { updateUserSchema, resetPasswordSchema } = require('./users.validators');
 
 const listUsers = async (companyId) => {
   if (!companyId) {
@@ -16,7 +15,9 @@ const listUsers = async (companyId) => {
   return usersRepository.listUsersByCompany(companyId);
 };
 
-const updateUser = async ({ companyId, targetUserId, actorUserId, data }) => {
+const updateUser = async ({ companyId, targetUserId, actorUserId, body }) => {
+  const data = validate(updateUserSchema, body);
+
   if (!targetUserId) {
     throw new AppError('El identificador del usuario es obligatorio', 400);
   }
@@ -33,31 +34,19 @@ const updateUser = async ({ companyId, targetUserId, actorUserId, data }) => {
   const updateData = {};
 
   if (data.name !== undefined) {
-    if (!data.name || data.name.trim().length < 2) {
-      throw new AppError('El nombre del usuario debe contener al menos 2 caracteres', 400);
-    }
-    updateData.name = data.name.trim();
+    updateData.name = data.name;
   }
 
   if (data.email !== undefined) {
-    if (!data.email) {
-      throw new AppError('El correo electronico es obligatorio', 400);
-    }
-
-    const normalizedEmail = data.email.trim().toLowerCase();
-    const userWithEmail = await usersRepository.findUserByEmail(normalizedEmail);
+    const userWithEmail = await usersRepository.findUserByEmail(data.email);
     if (userWithEmail && userWithEmail.id !== targetUserId) {
       throw new AppError('El correo electrónico ya se encuentra registrado', 409);
     }
 
-    updateData.email = normalizedEmail;
+    updateData.email = data.email;
   }
 
   if (data.role !== undefined) {
-    if (!ALLOWED_ROLES.includes(data.role)) {
-      throw new AppError('El rol enviado no existe en Inventra', 400);
-    }
-
     if (targetUserId === actorUserId && data.role !== ROLES.ADMIN) {
       throw new AppError('No puedes quitarte tu propio rol de administrador', 400);
     }
@@ -67,6 +56,9 @@ const updateUser = async ({ companyId, targetUserId, actorUserId, data }) => {
     }
 
     updateData.role = data.role;
+    if (data.role !== existingUser.role) {
+      Object.assign(updateData, usersRepository.REVOKE_SESSIONS);
+    }
   }
 
   if (Object.keys(updateData).length === 0) {
@@ -107,17 +99,15 @@ const setUserActiveStatus = async ({ companyId, targetUserId, actorUserId, isAct
   return usersRepository.updateUser({
     id: targetUserId,
     companyId,
-    data: { isActive },
+    data: isActive ? { isActive } : { isActive, ...usersRepository.REVOKE_SESSIONS },
   });
 };
 
-const resetPassword = async ({ companyId, targetUserId, password }) => {
+const resetPassword = async ({ companyId, targetUserId, body }) => {
+  const { password } = validate(resetPasswordSchema, body);
+
   if (!targetUserId) {
     throw new AppError('El identificador del usuario es obligatorio', 400);
-  }
-
-  if (!password || password.length < MIN_PASSWORD_LENGTH) {
-    throw new AppError('La contraseña debe contener al menos 8 caracteres', 400);
   }
 
   const existingUser = await usersRepository.findUserByIdAndCompany({
@@ -129,11 +119,10 @@ const resetPassword = async ({ companyId, targetUserId, password }) => {
     throw new AppError('El usuario solicitado no existe en esta empresa', 404);
   }
 
-  const passwordHash = await bcrypt.hash(password, SALT_ROUNDS);
   return usersRepository.updateUser({
     id: targetUserId,
     companyId,
-    data: { passwordHash },
+    data: { passwordHash: await hashPassword(password), ...usersRepository.REVOKE_SESSIONS },
   });
 };
 

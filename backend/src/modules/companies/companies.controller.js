@@ -3,33 +3,6 @@
 
 const companiesService = require('./companies.service');
 
-const createCompany = async (req, res, next) => {
-  try {
-    // Devuelve el id que debe usarse como company_id en usuarios, productos e inventario.
-    const company = await companiesService.createCompany(req.body);
-
-    res.status(201).json({
-      status: 'success',
-      data: company,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
-const getAllCompanies = async (req, res, next) => {
-  try {
-    const companies = await companiesService.getAllCompanies();
-
-    res.json({
-      status: 'success',
-      data: companies,
-    });
-  } catch (error) {
-    next(error);
-  }
-};
-
 const getCurrentCompany = async (req, res, next) => {
   try {
     const company = await companiesService.getCompany(req.user.companyId);
@@ -57,8 +30,6 @@ const updateCurrentCompany = async (req, res, next) => {
 };
 
 module.exports = {
-  createCompany,
-  getAllCompanies,
   getCurrentCompany,
   updateCurrentCompany,
 };

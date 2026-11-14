@@ -1,22 +1,10 @@
 // src/modules/companies/companies.service.js
-// Reglas de negocio para crear y consultar empresas locales.
+// Reglas de negocio para consultar y actualizar empresas locales.
 
 const companiesRepository = require('./companies.repository');
 const AppError = require('../../core/errors/AppError');
-
-const createCompany = async ({ name }) => {
-  if (!name || name.trim().length < 2) {
-    throw new AppError('El nombre de la empresa debe contener al menos 2 caracteres', 400);
-  }
-
-  return companiesRepository.createCompany({
-    name: name.trim(),
-  });
-};
-
-const getAllCompanies = async () => {
-  return companiesRepository.getAllCompanies();
-};
+const validate = require('../../core/validation/validate');
+const { updateCompanySchema } = require('./companies.validators');
 
 const getCompany = async (companyId) => {
   if (!companyId) {
@@ -31,26 +19,18 @@ const getCompany = async (companyId) => {
   return company;
 };
 
-const updateCompany = async (companyId, { name }) => {
+const updateCompany = async (companyId, body) => {
   if (!companyId) {
     throw new AppError('El identificador de la empresa es obligatorio', 400);
   }
 
-  if (!name || name.trim().length < 2) {
-    throw new AppError('El nombre de la empresa debe contener al menos 2 caracteres', 400);
-  }
-
   return companiesRepository.updateCompany({
     id: companyId,
-    data: {
-      name: name.trim(),
-    },
+    data: validate(updateCompanySchema, body),
   });
 };
 
 module.exports = {
-  createCompany,
-  getAllCompanies,
   getCompany,
   updateCompany,
 };
