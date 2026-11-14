@@ -36,6 +36,24 @@ export interface SyncQueueEntry {
   processedAt: string | null;
 }
 
+export interface SyncOperationResult {
+  idempotencyKey: string;
+  status: "OK" | "CONFLICT" | "ERROR" | "SKIPPED";
+  code?: string;
+  reason?: string;
+  details?: unknown;
+  result?: unknown;
+}
+
+export interface SyncResult {
+  processed: number;
+  ok: number;
+  conflicts: number;
+  errors: number;
+  skipped: number;
+  results: SyncOperationResult[];
+}
+
 export const networkApi = {
   listNodes: async (): Promise<Node[]> => {
     const res = await api.get("/network/nodes");
@@ -69,8 +87,8 @@ export const networkApi = {
     const res = await api.post(url);
     return unwrap<SyncQueueEntry[]>(res);
   },
-  submitSync: async (operations: unknown[]): Promise<unknown> => {
+  submitSync: async (operations: unknown[]): Promise<SyncResult> => {
     const res = await nodeApi.post("/network/sync/submit", { operations });
-    return unwrap(res);
+    return unwrap<SyncResult>(res);
   },
 };

@@ -3,11 +3,13 @@
 	import { Moon, Sun } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import { connectionStore } from "$lib/stores/connection.store";
+	import { queueStore } from "../../../features/offline/queue.store";
 	import { themeStore } from "$lib/stores/theme.store";
 	import { isActive, NAV_ITEMS } from "./nav";
 	import UserMenu from "./UserMenu.svelte";
 
 	$effect(() => connectionStore.watch());
+	$effect(() => queueStore.start());
 
 	const title = $derived(NAV_ITEMS.find((item) => isActive($page.url.pathname, item.href))?.label ?? "Inventra");
 

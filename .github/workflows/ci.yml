@@ -86,6 +86,9 @@ jobs:
       - name: Type-check
         run: npx svelte-kit sync && npx svelte-check --tsconfig ./tsconfig.json
 
+      - name: Unit tests
+        run: npm test
+
       - name: Build
         env:
           VITE_API_BASE_URL: http://localhost:3000
