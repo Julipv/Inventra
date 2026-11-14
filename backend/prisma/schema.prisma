@@ -34,6 +34,8 @@ enum InventoryMovementType {
   DAMAGE
   RETURN
   ADJUSTMENT
+  ADJUSTMENT_IN
+  ADJUSTMENT_OUT
 }
 
 enum InventoryMovementStatus {
@@ -118,6 +120,7 @@ model Node {
   updatedAt   DateTime @updatedAt
 
   syncQueueEntries SyncQueueEntry[]
+  sales            Sale[]
 }
 
 model SyncQueueEntry {
@@ -137,6 +140,8 @@ model SyncQueueEntry {
   createdAt   DateTime         @default(now())
   updatedAt   DateTime         @updatedAt
   processedAt DateTime?
+
+  @@index([companyId, status])
 }
 
 model User {
@@ -149,6 +154,7 @@ model User {
   passwordHash String
   role         UserRole
   isActive     Boolean @default(true)
+  tokenVersion Int     @default(0)
   createdAt    DateTime @default(now())
 
   createdMovements       InventoryMovement[] @relation("MovementCreatedBy")
@@ -216,6 +222,7 @@ model Product {
   saleItems          SaleItem[]
 
   @@unique([companyId, code])
+  @@index([companyId])
 }
 
 model InventoryStock {
@@ -224,7 +231,7 @@ model InventoryStock {
   company   Company @relation(fields: [companyId], references: [id])
   product   Product @relation(fields: [productId], references: [id])
 
-  quantity  Decimal  @default(0)
+  quantity  Decimal  @default(0) @db.Decimal(12, 2)
   updatedAt DateTime @updatedAt
 
   @@id([companyId, productId])
@@ -257,6 +264,9 @@ model InventoryMovement {
   notes     String?
   createdAt DateTime              @default(now())
   approvedAt DateTime?
+
+  @@index([companyId, createdAt])
+  @@index([companyId, status])
 }
 
 model Sale {
@@ -269,6 +279,9 @@ model Sale {
 
   customerId String?
   customer   Customer? @relation(fields: [customerId], references: [id])
+
+  nodeId String?
+  node   Node?   @relation(fields: [nodeId], references: [id])
 
   idempotencyKey String
   status         SaleStatus    @default(COMPLETED)

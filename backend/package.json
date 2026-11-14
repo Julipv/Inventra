@@ -2,7 +2,7 @@
   "name": "backend",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "main": "src/server.js",
   "scripts": {
     "dev": "nodemon src/server.js",
     "start": "node src/server.js",
@@ -11,13 +11,13 @@
     "prisma:deploy": "prisma migrate deploy",
     "prisma:studio": "prisma studio",
     "seed": "node prisma/seed.js",
-    "test": "node --env-file=.env --test tests/**/*.test.js",
-    "test:integration": "node --env-file=.env --test tests/integration/network-sync.test.js",
-    "lint": "node -e \"console.log('Configure eslint when team grows')\""
+    "test": "npm run test:unit && npm run test:integration",
+    "test:integration": "node --test --test-concurrency=1 tests/integration/**/*.test.js",
+    "test:unit": "node --test tests/unit/**/*.test.js"
   },
   "keywords": [],
   "author": "",
-  "license": "ISC",
+  "license": "MIT",
   "type": "commonjs",
   "dependencies": {
     "@prisma/client": "^6.19.3",

@@ -52,12 +52,14 @@ jobs:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
         run: npx prisma migrate deploy
 
-      - name: Validate app loads
+      - name: Unit tests
+        run: npm run test:unit
+
+      - name: Integration tests
         env:
           DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
-          JWT_SECRET: ci-test-secret-do-not-use-in-prod
-          NODE_ENV: test
-        run: node -e "require('./src/app'); console.log('OK')"
+          JWT_SECRET: ci-test-secret-do-not-use-in-prod-ci-test-secret-do-not-use
+        run: npm run test:integration
 
   frontend:
     name: Frontend (SvelteKit)

@@ -5,98 +5,37 @@
 // Requiere una base de datos Postgres real accesible vía DATABASE_URL (la misma que usa
 // `npm run dev`), con las migraciones aplicadas.
 
+require('../helpers/env');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
-const app = require('../../src/app');
 const prisma = require('../../src/core/database/prisma');
-const { signAccessToken } = require('../../src/core/security/tokens');
-const { ROLES } = require('../../src/shared/constants/roles.constants');
+const { startServer, createCompany, cleanupCompanies, api } = require('../helpers/fixtures');
 
 let server;
 let baseUrl;
-const createdCompanyIds = [];
 
 before(async () => {
-  server = app.listen(0);
-  await new Promise((resolve) => server.once('listening', resolve));
-  baseUrl = `http://127.0.0.1:${server.address().port}`;
+  server = await startServer();
+  baseUrl = server.baseUrl;
 });
 
 after(async () => {
-  for (const companyId of createdCompanyIds) {
-    await cleanupCompany(companyId);
-  }
+  await cleanupCompanies();
   await prisma.$disconnect();
-  await new Promise((resolve) => server.close(resolve));
+  await server.close();
 });
 
-const cleanupCompany = async (companyId) => {
-  await prisma.saleItem.deleteMany({ where: { sale: { companyId } } });
-  await prisma.inventoryMovement.deleteMany({ where: { companyId } });
-  await prisma.sale.deleteMany({ where: { companyId } });
-  await prisma.inventoryStock.deleteMany({ where: { companyId } });
-  await prisma.syncQueueEntry.deleteMany({ where: { companyId } });
-  await prisma.node.deleteMany({ where: { companyId } });
-  await prisma.product.deleteMany({ where: { companyId } });
-  await prisma.user.deleteMany({ where: { companyId } });
-  await prisma.company.delete({ where: { id: companyId } });
-};
-
 const setupCompany = async ({ stockQuantity = 100 } = {}) => {
-  const suffix = randomUUID().slice(0, 8);
-  const company = await prisma.company.create({ data: { name: `Test Co ${suffix}` } });
-  createdCompanyIds.push(company.id);
-
-  const admin = await prisma.user.create({
-    data: {
-      companyId: company.id,
-      name: 'Admin Test',
-      email: `admin-${suffix}@example.com`,
-      passwordHash: 'not-used-in-tests',
-      role: ROLES.ADMIN,
-    },
-  });
-
-  const cashier = await prisma.user.create({
-    data: {
-      companyId: company.id,
-      name: 'Cashier Test',
-      email: `cashier-${suffix}@example.com`,
-      passwordHash: 'not-used-in-tests',
-      role: ROLES.CASHIER,
-    },
-  });
-
-  const product = await prisma.product.create({
-    data: {
-      companyId: company.id,
-      name: `Producto ${suffix}`,
-      code: `SKU-${suffix}`,
-      unit: 'UNIT',
-      price: 10,
-    },
-  });
-
-  await prisma.inventoryStock.create({
-    data: { companyId: company.id, productId: product.id, quantity: stockQuantity },
-  });
-
-  const adminToken = signAccessToken(admin);
-
-  return { company, admin, cashier, product, adminToken };
+  const { tokens, ...rest } = await createCompany({ stock: stockQuantity, price: 10 });
+  return { ...rest, adminToken: tokens.admin };
 };
 
 const registerNode = async (adminToken) => {
-  const res = await fetch(`${baseUrl}/network/nodes`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${adminToken}` },
-    body: JSON.stringify({ name: 'Caja Test', role: 'SECONDARY' }),
-  });
+  const res = await api(baseUrl, adminToken).post('/network/nodes', { name: 'Caja Test', role: 'SECONDARY' });
   assert.equal(res.status, 201);
-  const body = await res.json();
-  return { nodeId: body.data.id, nodeToken: body.data.token };
+  return { nodeId: res.body.data.id, nodeToken: res.body.data.token };
 };
 
 const submitSync = async (nodeToken, operations) => {
