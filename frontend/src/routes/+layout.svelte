@@ -8,28 +8,12 @@
 
 	const PUBLIC_ROUTES = new Set(["/login", "/setup", "/splash"]);
 
-	let ready = false;
+	$: isPublic = PUBLIC_ROUTES.has($page.url.pathname);
 
-	$: pathname = $page.url.pathname;
-	$: isPublic = PUBLIC_ROUTES.has(pathname) || pathname === "/";
+	onMount(() => themeStore.init());
 
-	onMount(async () => {
-		themeStore.init();
-		await authStore.bootstrap();
-
-		if (!isPublic && $authStore.status === "unauthenticated") {
-			await goto("/login");
-		}
-		if (pathname === "/") {
-			await goto($authStore.status === "authenticated" ? "/dashboard" : "/login");
-		}
-
-		ready = true;
-	});
-
-	$: if (ready && !isPublic && $authStore.status === "unauthenticated") {
-		goto("/login");
-	}
+	$: if (!isPublic && $authStore.status === "idle") authStore.bootstrap();
+	$: if (!isPublic && $authStore.status === "unauthenticated") goto("/login");
 </script>
 
 {#if isPublic}

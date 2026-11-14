@@ -3,13 +3,14 @@ const express = require('express');
 const router = express.Router();
 const networkController = require('./network.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
-const { authenticateNodeOrUser } = require('../../core/middlewares/authenticateNode');
+const { authenticateNodeToken, authenticateNodeOrUser } = require('../../core/middlewares/authenticateNode');
 const { ROLES } = require('../../shared/constants/roles.constants');
 
 const requireAdminSession = [requireAuth, requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR)];
 
 router.post('/nodes', ...requireAdminSession, networkController.registerNode);
 router.get('/nodes', ...requireAdminSession, networkController.listNodes);
+router.get('/nodes/self', authenticateNodeToken, networkController.getSelfNode);
 router.post('/nodes/:nodeId/rotate-token', ...requireAdminSession, networkController.rotateNodeToken);
 router.post('/sync/queue', ...requireAdminSession, networkController.queueSyncEvent);
 router.get('/sync/queue', ...requireAdminSession, networkController.listPendingSyncQueue);

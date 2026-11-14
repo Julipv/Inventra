@@ -1,31 +1,43 @@
+import { goto } from "$app/navigation";
+import { healthApi } from "$lib/api";
+import { configService } from "$lib/services/config";
+import { authStore } from "$lib/stores/auth.store";
 import { splashStore } from "../stores/splash.store";
 
-const sleep = (ms: number) =>
-	new Promise((resolve) => setTimeout(resolve, ms));
+const HEALTH_ATTEMPTS = 3;
+const HEALTH_RETRY_DELAY_MS = 1000;
 
-export async function startup() {
-	let state: any;
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-	const unsubscribe = splashStore.subscribe((v) => {
-		state = v;
-	});
+async function isServerReachable(): Promise<boolean> {
+	for (let attempt = 1; attempt <= HEALTH_ATTEMPTS; attempt++) {
+		try {
+			await healthApi.check();
+			return true;
+		} catch {
+			if (attempt < HEALTH_ATTEMPTS) await sleep(HEALTH_RETRY_DELAY_MS);
+		}
+	}
+	return false;
+}
 
-	for (let i = 0; i < state.steps.length; i++) {
-		await sleep(700);
-
-		splashStore.update((s) => ({
-			...s,
-			currentStep: i,
-			progress: s.steps[i].progress
-		}));
+export async function startup(): Promise<void> {
+	splashStore.step("Cargando configuracion...", 20);
+	const config = configService.load();
+	if (!config.installed) {
+		await goto("/setup", { replaceState: true });
+		return;
 	}
 
-	await sleep(300);
+	splashStore.step("Conectando con el servidor...", 50);
+	if (!(await isServerReachable())) {
+		splashStore.fail(`No se puede conectar con la Master en ${config.apiBaseUrl}`);
+		return;
+	}
 
-	splashStore.update((s) => ({
-		...s,
-		finished: true
-	}));
+	splashStore.step("Comprobando sesion...", 80);
+	await authStore.bootstrap();
 
-	unsubscribe();
+	splashStore.step("Listo", 100);
+	await goto(authStore.current().status === "authenticated" ? "/dashboard" : "/login", { replaceState: true });
 }

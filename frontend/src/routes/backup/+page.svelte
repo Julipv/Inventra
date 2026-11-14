@@ -1,9 +1,9 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { companyStore } from "$lib/stores/company.store";
-	import { healthApi } from "$lib/api";
+	import { healthApi, type HealthResponse } from "$lib/api";
 
-	let health: { status: string; message: string; diagnostics?: unknown } | null = null;
+	let health: HealthResponse | null = null;
 	let checking = false;
 	let error: string | null = null;
 

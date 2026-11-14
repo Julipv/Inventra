@@ -5,7 +5,6 @@
 	import NodeTypeStep from "./NodeTypeStep.svelte";
 	import MasterSetupStep from "./MasterSetupStep.svelte";
 	import SecondarySetupStep from "./SecondarySetupStep.svelte";
-	import AdminStep from "./AdminStep.svelte";
 	import SummaryStep from "./SummaryStep.svelte";
 </script>
 
@@ -22,9 +21,6 @@
 
 	{:else if $setupStore.step === "SECONDARY"}
 		<SecondarySetupStep />
-
-	{:else if $setupStore.step === "ADMIN"}
-		<AdminStep />
 
 	{:else if $setupStore.step === "SUMMARY"}
 		<SummaryStep />

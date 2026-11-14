@@ -1,38 +1,56 @@
 <script lang="ts">
+	import { healthApi } from "$lib/api";
+	import { ApiError } from "$lib/api/client";
+	import { networkApi } from "$lib/api/network";
+	import { configService, normalizeApiUrl } from "$lib/services/config";
 	import { setupStore } from "../stores/setup.store";
 	import { setupService } from "../services/setup.service";
 
 	let masterEndpoint = "";
-	let nodeName = "";
 	let nodeToken = "";
 	let error: string | null = null;
+	let loading = false;
 
 	function goBack() {
 		setupService.next("NODE_TYPE");
 	}
 
-	function continueToAdmin() {
+	async function connect() {
 		error = null;
-		if (!nodeName.trim()) {
-			error = "Ingresa un nombre para esta caja";
-			return;
-		}
-		if (!nodeToken.trim()) {
-			error = "Pega el token de nodo entregado por el administrador Master";
+		const apiBaseUrl = normalizeApiUrl(masterEndpoint);
+		const token = nodeToken.trim();
+		if (!apiBaseUrl || !token) {
+			error = "Ingresa la direccion de la Master y el token de nodo";
 			return;
 		}
 
-		setupStore.update((s) => ({
-			...s,
-			data: {
-				...s.data,
-				nodeName: nodeName.trim(),
-				masterEndpoint: masterEndpoint.trim(),
-				nodeToken: nodeToken.trim(),
-			},
-		}));
+		loading = true;
+		try {
+			try {
+				await healthApi.check(apiBaseUrl);
+			} catch {
+				error = `No se puede conectar con la Master en ${apiBaseUrl}`;
+				return;
+			}
 
-		setupService.next("ADMIN");
+			try {
+				const node = await networkApi.getSelf(apiBaseUrl, token);
+				configService.save({
+					installed: true,
+					nodeRole: "SECONDARY",
+					apiBaseUrl,
+					nodeToken: token,
+					nodeId: node.id,
+					nodeName: node.name,
+				});
+				setupStore.update((s) => ({ ...s, data: { ...s.data, nodeName: node.name } }));
+				setupService.next("SUMMARY");
+			} catch (err) {
+				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de nodo invalido";
+			}
+		} finally {
+			loading = false;
+		}
 	}
 </script>
 
@@ -42,24 +60,15 @@
 		<p>Estos datos te los entrega el administrador de la Master.</p>
 	</header>
 
-	<form on:submit|preventDefault={continueToAdmin}>
+	<form on:submit|preventDefault={connect}>
 		<label>
 			<span>Direccion del servidor Master</span>
 			<input
-				type="text"
+				type="url"
 				bind:value={masterEndpoint}
 				placeholder="http://192.168.1.10:3000"
 				required
-			/>
-		</label>
-
-		<label>
-			<span>Nombre de esta caja</span>
-			<input
-				type="text"
-				bind:value={nodeName}
-				placeholder="Caja 1"
-				required
+				disabled={loading}
 			/>
 		</label>
 
@@ -70,16 +79,19 @@
 				bind:value={nodeToken}
 				placeholder="nsk_..."
 				required
+				disabled={loading}
 			/>
 		</label>
 
 		{#if error}
-			<p class="error">{error}</p>
+			<p class="error" role="alert">{error}</p>
 		{/if}
 
 		<div class="actions">
-			<button type="button" class="ghost" on:click={goBack}>Atras</button>
-			<button type="submit" class="primary">Continuar</button>
+			<button type="button" class="ghost" on:click={goBack} disabled={loading}>Atras</button>
+			<button type="submit" class="primary" disabled={loading}>
+				{loading ? "Validando..." : "Conectar"}
+			</button>
 		</div>
 	</form>
 </div>

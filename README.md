@@ -17,7 +17,7 @@ multinodo (Master + Secundarias) y sincronizacion offline idempotente.
 
 - Node.js 22+
 - PostgreSQL 14+ (16 recomendado)
-- npm 10+ (o pnpm si prefieres)
+- npm 10+
 - (Opcional) Docker + Docker Compose para produccion
 
 ---

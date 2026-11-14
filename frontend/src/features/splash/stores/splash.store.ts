@@ -1,38 +1,21 @@
 import { writable } from "svelte/store";
-import type { SplashState } from "../types";
 
-const initialState: SplashState = {
-	currentStep: 0,
-	progress: 0,
-	finished: false,
+interface SplashState {
+	label: string;
+	progress: number;
+	error: string | null;
+}
 
-	steps: [
-		{
-			id: "config",
-			label: "Cargando configuración...",
-			progress: 15
-		},
-		{
-			id: "database",
-			label: "Inicializando base de datos...",
-			progress: 35
-		},
-		{
-			id: "network",
-			label: "Verificando conexión...",
-			progress: 55
-		},
-		{
-			id: "session",
-			label: "Comprobando sesión...",
-			progress: 80
-		},
-		{
-			id: "ready",
-			label: "Preparando Inventra...",
-			progress: 100
-		}
-	]
+const state = writable<SplashState>({ label: "", progress: 0, error: null });
+
+export const splashStore = {
+	subscribe: state.subscribe,
+
+	step(label: string, progress: number) {
+		state.set({ label, progress, error: null });
+	},
+
+	fail(error: string) {
+		state.update((s) => ({ ...s, error }));
+	},
 };
-
-export const splashStore = writable(initialState);

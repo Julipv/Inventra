@@ -1,17 +1,11 @@
-export type NodeRole = "MASTER" | "SECONDARY";
+import type { NodeRole } from "$lib/api/network";
 
 export interface AppConfig {
 	installed: boolean;
-
-	nodeRole?: NodeRole;
-
-	masterUrl?: string;
-
-	nodeId?: string;
-
-	nodeToken?: string;
-
-	companyName?: string;
-
+	nodeRole: NodeRole | null;
+	apiBaseUrl: string;
+	nodeId: string | null;
+	nodeToken: string | null;
+	nodeName: string | null;
 	version: string;
 }

@@ -3,16 +3,7 @@
 	import { setupStore } from "../stores/setup.store";
 
 	$: state = $setupStore;
-	$: role = state.data.nodeRole;
-	$: isMaster = role === "MASTER";
-
-	async function finish() {
-		if (isMaster) {
-			await goto("/dashboard");
-		} else {
-			await goto("/login");
-		}
-	}
+	$: isMaster = state.data.nodeRole === "MASTER";
 </script>
 
 <div class="summary">
@@ -27,7 +18,7 @@
 	{#if isMaster}
 		<p>
 			Empresa <strong>{state.data.companyName || ''}</strong> creada correctamente.
-			Ya puedes comenzar a registrar productos y usuarios.
+			Inicia sesion con la cuenta de administrador para comenzar.
 		</p>
 	{:else}
 		<p>
@@ -50,7 +41,7 @@
 		</ul>
 	</div>
 
-	<button on:click={finish} class="primary">Ir al sistema</button>
+	<button on:click={() => goto("/login")} class="primary">Iniciar sesion</button>
 </div>
 
 <style>

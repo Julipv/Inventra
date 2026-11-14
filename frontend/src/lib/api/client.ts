@@ -2,6 +2,7 @@
 // manejo uniforme de errores y helper tipado para respuestas del backend.
 
 import axios, { type AxiosError, type AxiosInstance } from "axios";
+import { configService } from "$lib/services/config";
 
 const TOKEN_STORAGE_KEY = "inventra.auth.token";
 
@@ -38,24 +39,35 @@ export class ApiError extends Error {
   }
 }
 
-const baseURL = (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:3000";
 const timeout = Number(import.meta.env.VITE_API_TIMEOUT) || 15000;
 
-export const api: AxiosInstance = axios.create({
-  baseURL,
-  timeout,
-  headers: {
-    "Content-Type": "application/json",
-    Accept: "application/json",
-  },
-});
+const toApiError = (error: AxiosError<ApiErrorPayload>): ApiError => {
+  const data = error.response?.data;
+  const message = data?.message || error.message || "Error de red";
+  return new ApiError(message, error.response?.status || 0, data?.code ?? null);
+};
+
+const createClient = (): AxiosInstance => {
+  const instance = axios.create({
+    timeout,
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+  });
+  // El servidor puede cambiarse en tiempo de ejecucion: la URL base se resuelve en cada peticion.
+  instance.interceptors.request.use((config) => {
+    config.baseURL ||= configService.load().apiBaseUrl;
+    return config;
+  });
+  return instance;
+};
+
+export const api = createClient();
 
 api.interceptors.request.use((config) => {
   const token = tokenStore.get();
-  if (token) {
-    config.headers = config.headers ?? {};
-    (config.headers as Record<string, string>).Authorization = `Bearer ${token}`;
-  }
+  if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
 
@@ -68,12 +80,22 @@ api.interceptors.response.use(
         window.location.href = "/login";
       }
     }
-
-    const data = error.response?.data;
-    const message = data?.message || error.message || "Error de red";
-    const code = data?.code ?? null;
-    return Promise.reject(new ApiError(message, error.response?.status || 0, code));
+    return Promise.reject(toApiError(error));
   }
+);
+
+// Autentica como esta caja (sin sesion de usuario): un 401 nunca redirige al login.
+export const nodeApi = createClient();
+
+nodeApi.interceptors.request.use((config) => {
+  const token = configService.load().nodeToken;
+  if (token && !config.headers.has("X-Node-Token")) config.headers.set("X-Node-Token", token);
+  return config;
+});
+
+nodeApi.interceptors.response.use(
+  (response) => response,
+  (error: AxiosError<ApiErrorPayload>) => Promise.reject(toApiError(error))
 );
 
 export interface ApiEnvelope<T> {

@@ -145,6 +145,27 @@ test('sync/submit rejects requests without a valid node token or session', async
   assert.equal(badToken.status, 401);
 });
 
+test('nodes/self returns the sanitized node for a valid node token', async () => {
+  const { adminToken } = await setupCompany();
+  const { nodeId, nodeToken } = await registerNode(adminToken);
+
+  const res = await fetch(`${baseUrl}/network/nodes/self`, { headers: { 'X-Node-Token': nodeToken } });
+  const body = await res.json();
+
+  assert.equal(res.status, 200);
+  assert.equal(body.data.id, nodeId);
+  assert.equal(body.data.name, 'Caja Test');
+  assert.equal('tokenHash' in body.data, false);
+});
+
+test('nodes/self rejects missing or invalid node tokens with 401', async () => {
+  const noToken = await fetch(`${baseUrl}/network/nodes/self`);
+  assert.equal(noToken.status, 401);
+
+  const badToken = await fetch(`${baseUrl}/network/nodes/self`, { headers: { 'X-Node-Token': 'nsk_bogus' } });
+  assert.equal(badToken.status, 401);
+});
+
 test('heartbeat accepts node-token auth without a user session', async () => {
   const { adminToken } = await setupCompany();
   const { nodeId, nodeToken } = await registerNode(adminToken);

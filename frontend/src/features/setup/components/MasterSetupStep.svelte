@@ -1,6 +1,6 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { authApi } from "$lib/api/auth";
+	import { configService } from "$lib/services/config";
 	import { setupStore } from "../stores/setup.store";
 	import { setupService } from "../services/setup.service";
 
@@ -42,20 +42,17 @@
 
 		loading = true;
 		try {
-			const admin = await authApi.setup({
+			await authApi.setup({
 				company_name: companyName.trim(),
 				admin_name: adminName.trim(),
 				email: adminEmail.trim().toLowerCase(),
 				password: adminPassword,
 			});
+			configService.save({ installed: true, nodeRole: "MASTER" });
 
 			setupStore.update((s) => ({
 				...s,
-				data: {
-					...s.data,
-					companyName,
-					admin: { id: admin.id, email: admin.email, name: admin.name },
-				},
+				data: { ...s.data, companyName: companyName.trim() },
 			}));
 
 			setupService.next("SUMMARY");

@@ -27,6 +27,10 @@ const listNodes = async (req, res, next) => {
   }
 };
 
+const getSelfNode = (req, res) => {
+  res.json({ status: 'success', data: req.node });
+};
+
 const rotateNodeToken = async (req, res, next) => {
   try {
     const node = await networkService.rotateNodeToken(req.user.companyId, req.params.nodeId);
@@ -99,6 +103,7 @@ const submitSyncOperations = async (req, res, next) => {
 module.exports = {
   registerNode,
   listNodes,
+  getSelfNode,
   rotateNodeToken,
   heartbeatNode,
   queueSyncEvent,

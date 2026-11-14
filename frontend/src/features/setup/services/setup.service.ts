@@ -1,4 +1,3 @@
-import { get } from "svelte/store";
 import { setupStore } from "../stores/setup.store";
 import type { SetupStep } from "../types";
 
@@ -10,11 +9,6 @@ export class SetupService {
 			...state,
 			step
 		}));
-	}
-
-	getState() {
-
-		return get(setupStore);
 	}
 }
 

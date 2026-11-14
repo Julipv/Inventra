@@ -1,24 +1,26 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "inventra_app",
+  "productName": "Inventra",
   "version": "0.1.0",
   "identifier": "com.inventra.app",
-"build": {
-  "beforeDevCommand": "npm run dev",
-  "devUrl": "http://localhost:1420",
-  "beforeBuildCommand": "npm run build",
-  "frontendDist": "../build"
-},
+  "build": {
+    "beforeDevCommand": "npm run dev",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run build",
+    "frontendDist": "../build"
+  },
   "app": {
     "windows": [
       {
-        "title": "inventra_app",
-        "width": 800,
-        "height": 600
+        "title": "Inventra",
+        "width": 1280,
+        "height": 800,
+        "minWidth": 1024,
+        "minHeight": 680
       }
     ],
     "security": {
-      "csp": null
+      "csp": "default-src 'self'; connect-src 'self' http: https: ws:; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self' data:"
     }
   },
   "bundle": {

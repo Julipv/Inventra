@@ -1,4 +1,4 @@
-import { api, unwrap } from "./client";
+import { api, nodeApi, unwrap } from "./client";
 
 export type NodeRole = "MASTER" | "SECONDARY";
 export type NodeStatus = "ONLINE" | "OFFLINE" | "PAUSED";
@@ -45,6 +45,10 @@ export const networkApi = {
     const res = await api.post("/network/nodes", data);
     return unwrap<NodeWithToken>(res);
   },
+  getSelf: async (baseURL: string, nodeToken: string): Promise<Node> => {
+    const res = await nodeApi.get("/network/nodes/self", { baseURL, headers: { "X-Node-Token": nodeToken } });
+    return unwrap<Node>(res);
+  },
   rotateToken: async (id: string): Promise<NodeWithToken> => {
     const res = await api.post(`/network/nodes/${id}/rotate-token`);
     return unwrap<NodeWithToken>(res);
@@ -53,7 +57,7 @@ export const networkApi = {
     id: string,
     data: { status?: NodeStatus; metadata?: Record<string, unknown> },
   ): Promise<Node> => {
-    const res = await api.patch(`/network/nodes/${id}/heartbeat`, data);
+    const res = await nodeApi.patch(`/network/nodes/${id}/heartbeat`, data);
     return unwrap<Node>(res);
   },
   pendingSync: async (): Promise<SyncQueueEntry[]> => {
@@ -66,7 +70,7 @@ export const networkApi = {
     return unwrap<SyncQueueEntry[]>(res);
   },
   submitSync: async (operations: unknown[]): Promise<unknown> => {
-    const res = await api.post("/network/sync/submit", { operations });
+    const res = await nodeApi.post("/network/sync/submit", { operations });
     return unwrap(res);
   },
 };

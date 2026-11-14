@@ -23,20 +23,12 @@ export const companiesApi = {
 
 export interface HealthResponse {
   status: string;
-  message: string;
-  diagnostics?: {
-    database: string;
-    companyCount: number;
-    productCount: number;
-    movementCount: number;
-    saleCount: number;
-    error?: string;
-  };
+  database: string;
 }
 
 export const healthApi = {
-  check: async (): Promise<HealthResponse> => {
-    const res = await api.get("/health");
+  check: async (baseURL?: string): Promise<HealthResponse> => {
+    const res = await api.get("/health", { baseURL, timeout: 5000 });
     return res.data;
   },
 };

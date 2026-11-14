@@ -1,33 +1,44 @@
 import type { AppConfig } from "./types";
 
-const DEFAULT_CONFIG: AppConfig = {
+const STORAGE_KEY = "inventra.config";
+
+const defaults = (): AppConfig => ({
 	installed: false,
-	version: "1.0.0"
+	nodeRole: null,
+	apiBaseUrl: (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:3000",
+	nodeId: null,
+	nodeToken: null,
+	nodeName: null,
+	version: "1.0.0",
+});
+
+export const normalizeApiUrl = (url: string): string => url.trim().replace(/\/+$/, "");
+
+export const configService = {
+	load(): AppConfig {
+		try {
+			const raw = localStorage.getItem(STORAGE_KEY);
+			return raw ? { ...defaults(), ...JSON.parse(raw) } : defaults();
+		} catch {
+			return defaults();
+		}
+	},
+
+	save(patch: Partial<AppConfig>): AppConfig {
+		const config = { ...this.load(), ...patch };
+		try {
+			localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
+		} catch (error) {
+			console.error("No se pudo guardar la configuracion", error);
+		}
+		return config;
+	},
+
+	reset(): void {
+		try {
+			localStorage.removeItem(STORAGE_KEY);
+		} catch (error) {
+			console.error("No se pudo borrar la configuracion", error);
+		}
+	},
 };
-
-class ConfigService {
-
-	private config: AppConfig = DEFAULT_CONFIG;
-
-	async load(): Promise<AppConfig> {
-
-		// Más adelante leerá el archivo desde Tauri.
-
-		return this.config;
-	}
-
-	async save(config: AppConfig): Promise<void> {
-
-		// Más adelante guardará el archivo.
-
-		this.config = config;
-	}
-
-	async reset(): Promise<void> {
-
-		this.config = DEFAULT_CONFIG;
-	}
-
-}
-
-export const configService = new ConfigService();
