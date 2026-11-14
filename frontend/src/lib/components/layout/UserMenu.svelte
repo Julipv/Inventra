@@ -26,7 +26,7 @@
 		class="flex min-h-11 cursor-pointer items-center gap-3 rounded-lg pr-2 pl-1.5 hover:bg-surface-2"
 	>
 		<span
-			class="grid size-8 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-accent"
+			class="grid size-8 place-items-center rounded-full bg-surface-2 text-sm font-semibold text-fg"
 			aria-hidden="true">{user.name.slice(0, 1).toUpperCase()}</span
 		>
 		<span class="flex flex-col items-start text-left leading-tight">
