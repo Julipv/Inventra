@@ -35,7 +35,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
 
@@ -53,6 +53,9 @@ jobs:
         run: npx prisma migrate deploy
 
       - name: Unit tests
+        env:
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
+          JWT_SECRET: ci-test-secret-do-not-use-in-prod-ci-test-secret-do-not-use
         run: npm run test:unit
 
       - name: Integration tests
@@ -73,7 +76,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
           cache-dependency-path: frontend/package-lock.json
 
