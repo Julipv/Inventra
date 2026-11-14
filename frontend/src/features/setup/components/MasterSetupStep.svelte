@@ -1,5 +1,7 @@
 <script lang="ts">
+	import { goto } from "$app/navigation";
 	import { authApi } from "$lib/api/auth";
+	import { ApiError } from "$lib/api/client";
 	import { configService } from "$lib/services/config";
 	import { setupStore } from "../stores/setup.store";
 	import { setupService } from "../services/setup.service";
@@ -11,13 +13,24 @@
 	let adminConfirm = "";
 	let error: string | null = null;
 	let loading = false;
+	let alreadyConfigured = false;
 
 	function isValidEmail(value: string) {
 		return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 	}
 
+	function markInstalled() {
+		configService.save({ installed: true, nodeRole: "MASTER" });
+	}
+
+	async function connectExisting() {
+		markInstalled();
+		await goto("/login");
+	}
+
 	async function submit() {
 		error = null;
+		alreadyConfigured = false;
 
 		if (companyName.trim().length < 2) {
 			error = "El nombre de la empresa debe tener al menos 2 caracteres";
@@ -48,7 +61,7 @@
 				email: adminEmail.trim().toLowerCase(),
 				password: adminPassword,
 			});
-			configService.save({ installed: true, nodeRole: "MASTER" });
+			markInstalled();
 
 			setupStore.update((s) => ({
 				...s,
@@ -58,6 +71,7 @@
 			setupService.next("SUMMARY");
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudo completar la instalacion";
+			alreadyConfigured = err instanceof ApiError && err.status === 409;
 		} finally {
 			loading = false;
 		}
@@ -132,7 +146,13 @@
 		</div>
 
 		{#if error}
-			<p class="error">{error}</p>
+			<p class="error" role="alert">{error}</p>
+		{/if}
+
+		{#if alreadyConfigured}
+			<button type="button" class="ghost" on:click={connectExisting}>
+				Conectar a la empresa existente
+			</button>
 		{/if}
 
 		<div class="actions">
