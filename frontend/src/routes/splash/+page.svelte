@@ -78,7 +78,7 @@
 		align-items: center;
 		justify-content: center;
 
-		background: var(--background);
+		background: var(--bg);
 	}
 
 	.content {
@@ -101,7 +101,7 @@
 	p {
 		margin: 0;
 
-		color: var(--text-secondary);
+		color: var(--text-muted);
 	}
 
 	.loader {

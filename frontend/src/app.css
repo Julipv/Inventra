@@ -1,176 +1,114 @@
-/* =========================
-   RESET
-========================= */
+@import "tailwindcss";
 
-*,
-*::before,
-*::after{
-    box-sizing:border-box;
-    margin:0;
-    padding:0;
+:root[data-theme="dark"] {
+	color-scheme: dark;
+	--bg: #131416;
+	--surface: #1b1c1f;
+	--surface-2: #232428;
+	--border: #2e3035;
+	--text: #e7e3da;
+	--text-muted: #a19d93;
+	--accent: #d4a35a;
+	--accent-contrast: #1a1408;
+	--success: #8bbf94;
+	--warning: #e0915a;
+	--danger: #e07b70;
+	--focus: #e9c27f;
+	--elevation: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
 }
 
-html{
-    font-size:16px;
+:root[data-theme="light"] {
+	color-scheme: light;
+	--bg: #f4f1ea;
+	--surface: #fdfbf6;
+	--surface-2: #efebe2;
+	--border: #ddd7cb;
+	--text: #2b2924;
+	--text-muted: #6d685e;
+	--accent: #9a6a1f;
+	--accent-contrast: #fffaf0;
+	--success: #3f7a4b;
+	--warning: #a85a20;
+	--danger: #a8463c;
+	--focus: #9a6a1f;
+	--elevation: 0 12px 32px rgb(60 48 30 / 0.14), 0 2px 6px rgb(60 48 30 / 0.08);
 }
 
-body{
-    font-family:"Inter",sans-serif;
-    background:var(--background);
-    color:var(--text);
-    transition:background .25s,color .25s;
-    overflow:hidden;
+@theme inline {
+	--color-bg: var(--bg);
+	--color-surface: var(--surface);
+	--color-surface-2: var(--surface-2);
+	--color-border: var(--border);
+	--color-fg: var(--text);
+	--color-fg-muted: var(--text-muted);
+	--color-accent: var(--accent);
+	--color-accent-contrast: var(--accent-contrast);
+	--color-success: var(--success);
+	--color-warning: var(--warning);
+	--color-danger: var(--danger);
+	--color-focus: var(--focus);
+	--shadow-float: var(--elevation);
 }
 
-button,
-input,
-textarea,
-select{
-    font:inherit;
+@theme {
+	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+	--text-*: initial;
+	--text-xs: 0.8125rem;
+	--text-xs--line-height: 1.4;
+	--text-sm: 0.875rem;
+	--text-sm--line-height: 1.45;
+	--text-base: 1rem;
+	--text-base--line-height: 1.5;
+	--text-lg: 1.125rem;
+	--text-lg--line-height: 1.4;
+	--text-xl: 1.375rem;
+	--text-xl--line-height: 1.3;
+	--text-2xl: 1.75rem;
+	--text-2xl--line-height: 1.2;
+	--text-3xl: 2.25rem;
+	--text-3xl--line-height: 1.15;
 }
 
-button{
-    cursor:pointer;
-    border:none;
-    background:none;
+@layer base {
+	html {
+		font-size: 16px;
+		line-height: 1.5;
+		-webkit-font-smoothing: antialiased;
+	}
+
+	body {
+		font-family: var(--font-sans);
+		background: var(--bg);
+		color: var(--text);
+		caret-color: var(--accent);
+		accent-color: var(--accent);
+		overflow: hidden;
+	}
+
+	table {
+		font-variant-numeric: tabular-nums;
+	}
+
+	::selection {
+		background: color-mix(in srgb, var(--accent) 35%, transparent);
+		color: var(--text);
+	}
+
+	:focus-visible {
+		outline: 2px solid var(--focus);
+		outline-offset: 2px;
+	}
+
+	* {
+		scrollbar-color: var(--border) transparent;
+	}
 }
 
-a{
-    color:inherit;
-    text-decoration:none;
-}
-
-img{
-    display:block;
-    max-width:100%;
-}
-
-ul{
-    list-style:none;
-}
-
-/* =========================
-   DARK THEME
-========================= */
-
-:root{
-
-    --background:#0F1115;
-    --surface:#171A21;
-    --surface-hover:#20242D;
-
-    --primary:#3B82F6;
-    --primary-hover:#2563EB;
-
-    --success:#22C55E;
-    --warning:#F59E0B;
-    --danger:#EF4444;
-
-    --text:#F3F4F6;
-    --text-secondary:#D1D5DB;
-    --text-muted:#9CA3AF;
-
-    --border:#2B313C;
-
-    --radius-sm:8px;
-    --radius-md:12px;
-    --radius-lg:18px;
-    --radius-xl:24px;
-
-    --shadow-sm:0 2px 8px rgba(0,0,0,.18);
-    --shadow-md:0 8px 24px rgba(0,0,0,.25);
-    --shadow-lg:0 16px 40px rgba(0,0,0,.35);
-
-    --space-1:4px;
-    --space-2:8px;
-    --space-3:12px;
-    --space-4:16px;
-    --space-5:20px;
-    --space-6:24px;
-    --space-7:32px;
-    --space-8:40px;
-    --space-9:48px;
-    --space-10:64px;
-
-}
-
-/* =========================
-   LIGHT THEME
-========================= */
-
-[data-theme="light"]{
-
-    --background:#F8FAFC;
-    --surface:#FFFFFF;
-    --surface-hover:#F1F5F9;
-
-    --primary:#2563EB;
-    --primary-hover:#1D4ED8;
-
-    --success:#16A34A;
-    --warning:#D97706;
-    --danger:#DC2626;
-
-    --text:#0F172A;
-    --text-secondary:#334155;
-    --text-muted:#64748B;
-
-    --border:#CBD5E1;
-
-}
-
-/* =========================
-   SCROLLBAR
-========================= */
-
-::-webkit-scrollbar{
-    width:10px;
-}
-
-::-webkit-scrollbar-track{
-    background:transparent;
-}
-
-::-webkit-scrollbar-thumb{
-    background:var(--border);
-    border-radius:999px;
-}
-
-::-webkit-scrollbar-thumb:hover{
-    background:var(--primary);
-}
-
-/* =========================
-   FOCUS
-========================= */
-
-:focus-visible{
-
-    outline:2px solid var(--primary);
-
-    outline-offset:2px;
-
-}
-
-/* =========================
-   UTILIDADES
-========================= */
-
-.flex{
-    display:flex;
-}
-
-.center{
-    display:flex;
-    justify-content:center;
-    align-items:center;
-}
-
-.column{
-    display:flex;
-    flex-direction:column;
-}
-
-.hidden{
-    display:none;
+@media (prefers-reduced-motion: reduce) {
+	*,
+	*::before,
+	*::after {
+		transition-duration: 0.01ms !important;
+		animation-duration: 0.01ms !important;
+	}
 }

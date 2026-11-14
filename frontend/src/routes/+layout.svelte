@@ -1,39 +1,30 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import type { Snippet } from "svelte";
 	import { goto } from "$app/navigation";
 	import { page } from "$app/stores";
 	import { authStore } from "$lib/stores/auth.store";
-	import { themeStore } from "$lib/stores/theme.store";
+	import "$lib/stores/theme.store";
 	import AppLayout from "$lib/components/layout/AppLayout.svelte";
+
+	let { children }: { children: Snippet } = $props();
 
 	const PUBLIC_ROUTES = new Set(["/login", "/setup", "/splash"]);
 
-	$: isPublic = PUBLIC_ROUTES.has($page.url.pathname);
+	const isPublic = $derived(PUBLIC_ROUTES.has($page.url.pathname));
 
-	onMount(() => themeStore.init());
-
-	$: if (!isPublic && $authStore.status === "idle") authStore.bootstrap();
-	$: if (!isPublic && $authStore.status === "unauthenticated") goto("/login");
+	$effect(() => {
+		if (isPublic) return;
+		if ($authStore.status === "idle") authStore.bootstrap();
+		if ($authStore.status === "unauthenticated") goto("/login");
+	});
 </script>
 
 {#if isPublic}
-	<slot />
+	{@render children()}
 {:else if $authStore.status === "authenticated"}
 	<AppLayout>
-		<slot />
+		{@render children()}
 	</AppLayout>
 {:else}
-	<div class="loading">
-		<p>Cargando...</p>
-	</div>
+	<p class="grid h-dvh place-items-center text-fg-muted">Cargando…</p>
 {/if}
-
-<style>
-	.loading {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		height: 100vh;
-		color: #94a3b8;
-	}
-</style>

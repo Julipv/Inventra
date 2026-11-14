@@ -1,185 +1,73 @@
 <script lang="ts">
 	import { page } from "$app/stores";
-	import {
-		LayoutDashboard,
-		Package,
-		ShoppingCart,
-		Users,
-		Boxes,
-		BarChart3,
-		Network,
-		Building2,
-		ScrollText,
-		Settings,
-		HardDrive,
-	} from "@lucide/svelte";
+	import { PanelLeftClose, PanelLeftOpen } from "@lucide/svelte";
+	import logo from "$lib/assets/logo/logo.png";
 	import { authStore } from "$lib/stores/auth.store";
+	import { isActive, navFor } from "./nav";
 
-	$: user = $authStore.user;
+	const STORAGE_KEY = "inventra.sidebar.collapsed";
 
-	type Item = {
-		href: string;
-		label: string;
-		icon: typeof LayoutDashboard;
-		roles?: string[];
-	};
+	let collapsed = $state(readCollapsed());
+	const items = $derived(navFor($authStore.user?.role));
 
-	const items: Item[] = [
-		{ href: "/dashboard", label: "Dashboard", icon: LayoutDashboard },
-		{ href: "/pos", label: "POS", icon: ShoppingCart, roles: ["ADMIN", "SUPERVISOR", "CASHIER", "BILLETERA"] },
-		{ href: "/products", label: "Productos", icon: Package },
-		{ href: "/inventory", label: "Inventario", icon: Boxes },
-		{ href: "/sales", label: "Ventas", icon: BarChart3 },
-		{ href: "/users", label: "Usuarios", icon: Users, roles: ["ADMIN"] },
-		{ href: "/network", label: "Red", icon: Network, roles: ["ADMIN", "SUPERVISOR"] },
-		{ href: "/reports", label: "Reportes", icon: BarChart3, roles: ["ADMIN", "SUPERVISOR"] },
-		{ href: "/audit", label: "Auditoria", icon: ScrollText, roles: ["ADMIN", "SUPERVISOR"] },
-		{ href: "/company", label: "Empresa", icon: Building2, roles: ["ADMIN"] },
-		{ href: "/backup", label: "Respaldo", icon: HardDrive, roles: ["ADMIN"] },
-		{ href: "/settings", label: "Configuracion", icon: Settings },
-	];
+	function readCollapsed() {
+		try {
+			return localStorage.getItem(STORAGE_KEY) === "1";
+		} catch {
+			return false;
+		}
+	}
 
-	$: visibleItems = items.filter((it) => {
-		if (!it.roles) return true;
-		return user && it.roles.includes(user.role);
-	});
-
-	function isActive(href: string) {
-		return $page.url.pathname === href || $page.url.pathname.startsWith(href + "/");
+	function toggle() {
+		collapsed = !collapsed;
+		try {
+			localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
+		} catch {
+			// Sin almacenamiento la preferencia dura solo esta sesion.
+		}
 	}
 </script>
 
-<aside>
-	<div class="brand">
-		<div class="brand-icon">I</div>
-		<div>
-			<strong>Inventra</strong>
-			<span>Inventory</span>
-		</div>
+<aside
+	class="flex shrink-0 flex-col border-r border-border bg-surface {collapsed ? 'w-[4.5rem]' : 'w-60'}"
+	aria-label="Menú principal"
+>
+	<div class="flex h-16 items-center gap-3 border-b border-border px-4">
+		<img src={logo} alt="" class="size-9 shrink-0 object-contain" draggable="false" />
+		<span class="text-lg font-semibold tracking-tight {collapsed ? 'sr-only' : ''}">Inventra</span>
 	</div>
 
-	<nav>
-		{#each visibleItems as item}
-			<a href={item.href} class:active={isActive(item.href)}>
-				<svelte:component this={item.icon} size={18} />
-				<span>{item.label}</span>
+	<nav class="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
+		{#each items as item (item.href)}
+			{@const active = isActive($page.url.pathname, item.href)}
+			<a
+				href={item.href}
+				title={collapsed ? item.label : undefined}
+				aria-current={active ? "page" : undefined}
+				class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base {active
+					? 'bg-surface-2 font-medium text-fg'
+					: 'text-fg-muted hover:bg-surface-2 hover:text-fg'}"
+			>
+				<item.icon size={20} aria-hidden="true" class="shrink-0 {active ? 'text-accent' : ''}" />
+				<span class="truncate {collapsed ? 'sr-only' : ''}">{item.label}</span>
 			</a>
 		{/each}
 	</nav>
 
-	{#if user}
-		<div class="me">
-			<div class="avatar">{user.name.slice(0, 1).toUpperCase()}</div>
-			<div class="meta">
-				<strong>{user.name}</strong>
-				<small>{user.role}</small>
-			</div>
-		</div>
-	{/if}
+	<div class="border-t border-border p-3">
+		<button
+			type="button"
+			onclick={toggle}
+			aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
+			title={collapsed ? "Expandir menú" : "Contraer menú"}
+			class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 text-fg-muted hover:bg-surface-2 hover:text-fg"
+		>
+			{#if collapsed}
+				<PanelLeftOpen size={20} aria-hidden="true" class="shrink-0" />
+			{:else}
+				<PanelLeftClose size={20} aria-hidden="true" class="shrink-0" />
+				<span class="text-sm">Contraer menú</span>
+			{/if}
+		</button>
+	</div>
 </aside>
-
-<style>
-	aside {
-		width: 240px;
-		flex-shrink: 0;
-		background: #0b0d12;
-		border-right: 1px solid rgba(255, 255, 255, 0.05);
-		display: flex;
-		flex-direction: column;
-		padding: 18px 14px;
-		gap: 22px;
-	}
-
-	.brand {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 4px 8px;
-	}
-
-	.brand-icon {
-		width: 36px;
-		height: 36px;
-		border-radius: 9px;
-		background: linear-gradient(135deg, #22c55e, #16a34a);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		color: white;
-		font-weight: 700;
-	}
-
-	.brand strong {
-		display: block;
-		font-size: 1rem;
-		line-height: 1.1;
-	}
-
-	.brand span {
-		font-size: 0.7rem;
-		color: #94a3b8;
-	}
-
-	nav {
-		display: flex;
-		flex-direction: column;
-		gap: 2px;
-		flex: 1;
-		overflow-y: auto;
-	}
-
-	a {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 9px 12px;
-		border-radius: 9px;
-		color: #cbd5e1;
-		text-decoration: none;
-		font-size: 0.92rem;
-		transition: background 0.1s;
-	}
-
-	a:hover {
-		background: rgba(255, 255, 255, 0.04);
-	}
-
-	a.active {
-		background: rgba(34, 197, 94, 0.12);
-		color: #86efac;
-	}
-
-	.me {
-		display: flex;
-		align-items: center;
-		gap: 10px;
-		padding: 10px;
-		border-top: 1px solid rgba(255, 255, 255, 0.05);
-	}
-
-	.avatar {
-		width: 32px;
-		height: 32px;
-		border-radius: 50%;
-		background: rgba(34, 197, 94, 0.2);
-		color: #86efac;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		font-weight: 600;
-	}
-
-	.meta {
-		display: flex;
-		flex-direction: column;
-	}
-
-	.meta strong {
-		font-size: 0.85rem;
-	}
-
-	.meta small {
-		color: #94a3b8;
-		font-size: 0.72rem;
-	}
-</style>

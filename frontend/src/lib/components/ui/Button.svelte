@@ -1,0 +1,32 @@
+<script lang="ts">
+	import type { Snippet } from "svelte";
+	import type { HTMLButtonAttributes } from "svelte/elements";
+
+	type Variant = "primary" | "secondary" | "ghost" | "danger";
+
+	let {
+		variant = "secondary",
+		iconOnly = false,
+		type = "button",
+		class: className = "",
+		children,
+		...rest
+	}: HTMLButtonAttributes & { variant?: Variant; iconOnly?: boolean; children: Snippet } = $props();
+
+	const VARIANTS: Record<Variant, string> = {
+		primary: "bg-accent text-accent-contrast hover:bg-[color-mix(in_srgb,var(--accent)_88%,var(--text))]",
+		secondary: "border border-border bg-surface text-fg hover:bg-surface-2",
+		ghost: "text-fg-muted hover:bg-surface-2 hover:text-fg",
+		danger: "border border-border bg-surface text-danger hover:bg-surface-2",
+	};
+</script>
+
+<button
+	{type}
+	class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-medium select-none transition-transform duration-100 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 {iconOnly
+		? ''
+		: 'px-4'} {VARIANTS[variant]} {className}"
+	{...rest}
+>
+	{@render children()}
+</button>

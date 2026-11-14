@@ -123,7 +123,7 @@
 		display: flex;
 		flex-direction: column;
 		gap: 6px;
-		color: var(--text-secondary, #cbd5e1);
+		color: var(--text-muted);
 		font-size: 0.9rem;
 	}
 

@@ -1,38 +1,17 @@
 <script lang="ts">
-	import Sidebar from './Sidebar.svelte';
-	import Header from './Header.svelte';
+	import type { Snippet } from "svelte";
+	import Header from "./Header.svelte";
+	import Sidebar from "./Sidebar.svelte";
+
+	let { children }: { children: Snippet } = $props();
 </script>
 
-<div class="app">
+<div class="flex h-dvh bg-bg text-fg">
 	<Sidebar />
-
-	<div class="content">
+	<div class="flex min-w-0 flex-1 flex-col">
 		<Header />
-
-		<main>
-			<slot />
+		<main class="flex-1 overflow-auto p-6">
+			{@render children()}
 		</main>
 	</div>
 </div>
-
-<style>
-	.app {
-		display: flex;
-		height: 100vh;
-		background: var(--color-background);
-		color: var(--color-text);
-	}
-
-	.content {
-		display: flex;
-		flex: 1;
-		flex-direction: column;
-		min-width: 0;
-	}
-
-	main {
-		flex: 1;
-		padding: 24px;
-		overflow: auto;
-	}
-</style>

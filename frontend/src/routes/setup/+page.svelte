@@ -22,7 +22,7 @@
 
 	justify-content:center;
 
-	background:var(--background);
+	background:var(--bg);
 
 }
 

@@ -1,75 +1,46 @@
 <script lang="ts">
-	import { goto } from "$app/navigation";
 	import { page } from "$app/stores";
-	import { authStore } from "$lib/stores/auth.store";
+	import { Moon, Sun } from "@lucide/svelte";
+	import Button from "$lib/components/ui/Button.svelte";
+	import { connectionStore } from "$lib/stores/connection.store";
 	import { themeStore } from "$lib/stores/theme.store";
+	import { isActive, NAV_ITEMS } from "./nav";
+	import UserMenu from "./UserMenu.svelte";
 
-	$: title = $page.url.pathname.split("/").filter(Boolean)[0] || "dashboard";
-	$: displayTitle = title.charAt(0).toUpperCase() + title.slice(1);
+	$effect(() => connectionStore.watch());
 
-	async function logout() {
-		await authStore.logout();
-		goto("/login");
-	}
+	const title = $derived(NAV_ITEMS.find((item) => isActive($page.url.pathname, item.href))?.label ?? "Inventra");
+
+	const status = $derived.by(() => {
+		const { master, pending } = $connectionStore;
+		if (master === "offline") return { tone: "bg-danger", label: "Sin conexión con el servidor" };
+		if (master === "checking") return { tone: "bg-warning", label: "Verificando conexión" };
+		if (pending > 0) return { tone: "bg-warning", label: `Conectado · ${pending} por sincronizar` };
+		return { tone: "bg-success", label: "Conectado" };
+	});
 </script>
 
-<header>
-	<div>
-		<h1>{displayTitle}</h1>
-	</div>
+<header class="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border bg-bg px-6">
+	<h1 class="truncate text-xl font-semibold tracking-tight">{title}</h1>
 
-	<div class="actions">
-		<button on:click={() => themeStore.toggle()} title="Cambiar tema">
-			{$themeStore === "dark" ? "☀" : "☾"}
-		</button>
-		{#if $authStore.user}
-			<button class="primary" on:click={logout}>Salir</button>
-		{/if}
+	<div class="flex items-center gap-2">
+		<p class="mr-2 flex items-center gap-2 text-sm text-fg-muted" role="status">
+			<span class="size-2.5 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>
+			{status.label}
+		</p>
+		<Button
+			variant="ghost"
+			iconOnly
+			onclick={themeStore.toggle}
+			aria-label={$themeStore === "dark" ? "Usar tema claro" : "Usar tema oscuro"}
+			title={$themeStore === "dark" ? "Usar tema claro" : "Usar tema oscuro"}
+		>
+			{#if $themeStore === "dark"}
+				<Sun size={20} aria-hidden="true" />
+			{:else}
+				<Moon size={20} aria-hidden="true" />
+			{/if}
+		</Button>
+		<UserMenu />
 	</div>
 </header>
-
-<style>
-	header {
-		height: 64px;
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-		padding: 0 22px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.05);
-		background: rgba(11, 13, 18, 0.6);
-		backdrop-filter: blur(8px);
-	}
-
-	h1 {
-		margin: 0;
-		font-size: 1.1rem;
-		font-weight: 600;
-		text-transform: capitalize;
-	}
-
-	.actions {
-		display: flex;
-		gap: 8px;
-	}
-
-	button {
-		padding: 7px 12px;
-		border-radius: 9px;
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		background: rgba(255, 255, 255, 0.04);
-		color: inherit;
-		cursor: pointer;
-		font-size: 0.9rem;
-		min-width: 36px;
-	}
-
-	button.primary {
-		background: rgba(239, 68, 68, 0.12);
-		color: #fca5a5;
-		border-color: rgba(239, 68, 68, 0.25);
-	}
-
-	button:hover {
-		background: rgba(255, 255, 255, 0.08);
-	}
-</style>

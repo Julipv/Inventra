@@ -194,7 +194,7 @@
 		flex-direction: column;
 		gap: 6px;
 		font-size: 0.9rem;
-		color: var(--text-secondary, #cbd5e1);
+		color: var(--text-muted);
 	}
 
 	input {

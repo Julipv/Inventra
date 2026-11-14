@@ -48,12 +48,12 @@
 		font-size: 1.35rem;
 		font-weight: 700;
 		line-height: 1.1;
-		color: var(--text-primary, #ffffff);
+		color: var(--text);
 	}
 
 	span {
 		margin-top: 2px;
 		font-size: 0.82rem;
-		color: var(--text-secondary, #94a3b8);
+		color: var(--text-muted);
 	}
 </style>
