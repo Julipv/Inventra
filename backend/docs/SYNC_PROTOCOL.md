@@ -42,8 +42,11 @@ Las rutas pensadas para que la caja llame sin sesión de usuario aceptan el head
 X-Node-Token: nsk_...
 ```
 
-- `PATCH /network/nodes/:nodeId/heartbeat`
+- `PATCH /network/nodes/:nodeId/heartbeat` (solo para el propio nodo)
 - `POST /network/sync/submit`
+
+Un nodo con estado `PAUSED` recibe `403 NODE_PAUSED`; los tokens de nodos `MASTER` se
+rechazan.
 
 Ambas rutas también aceptan, como respaldo, una sesión de usuario ADMIN/SUPERVISOR
 (`Authorization: Bearer <JWT>`) para uso manual desde el panel. Si no se envía ninguno de
@@ -72,6 +75,10 @@ otro.
   ]
 }
 ```
+
+Máximo 200 operaciones por envío. Los precios y totales los calcula el Master desde
+`Product.price`; `unitPrice` y demás campos de precio de la caja se ignoran. Cada venta
+queda con `Sale.nodeId` = nodo de origen.
 
 `user` (o `userId`/`data.userId`) es obligatorio por operación: es el usuario real que
 registró la venta en la caja, no el nodo. El servidor lo valida contra la empresa del nodo

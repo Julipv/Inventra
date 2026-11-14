@@ -8,14 +8,14 @@ multinodo (Master + Secundarias) y sincronizacion offline idempotente.
 - **Desktop**: Tauri 2 (multiplataforma)
 - **Auth**: JWT con `issuer`/`audience` + bcrypt para passwords
 - **Sync**: nodos secundarios con tokens SHA-256 (`nsk_...`), POST a `/network/sync/submit`
-- **POS**: ventas idempotentes con `idempotencyKey` (reintento seguro desde caja offline)
+- **POS**: ventas idempotentes con `idempotencyKey`; el servidor calcula precios y totales desde `Product.price`
 - **Auditoria**: trazabilidad de movimientos de inventario y ventas
 
 ---
 
 ## Requisitos
 
-- Node.js 22 LTS
+- Node.js 22+
 - PostgreSQL 14+ (16 recomendado)
 - npm 10+ (o pnpm si prefieres)
 - (Opcional) Docker + Docker Compose para produccion
@@ -30,7 +30,7 @@ cd backend
 cp .env.example .env       # ajusta DATABASE_URL, JWT_SECRET
 npm install
 npx prisma migrate dev
-npm run seed               # crea empresa demo, admin y productos
+npm run seed               # empresa demo; si ya existe, no cambia nada (`npm run seed:reset` la reinicia)
 npm run dev                # http://localhost:3000
 
 # 2. Frontend (en otra terminal)
@@ -41,8 +41,11 @@ npm run dev                # http://localhost:5173
 ```
 
 Credenciales demo tras `npm run seed`:
-- Admin: `admin@inventra.local` / `admin12345`
-- Cajero: `cajero@inventra.local` / `cajero12345`
+- Admin: `admin@laesquina.local` / `admin12345`
+- Supervisor: `ana.lopez@laesquina.local` / `supervisor123`
+- Cajero: `pedro.ramirez@laesquina.local` / `cajero12345`
+
+`seed:reset` borra la empresa y resiembra; esta bloqueado con `NODE_ENV=production`.
 
 ---
 
@@ -59,14 +62,14 @@ cp .env.example .env
 # 3. Levanta los servicios
 docker compose up -d --build
 
-# 4. (Opcional) Si la BD ya existia y quieres sembrar datos demo:
+# 4. (Opcional) Datos demo (no modifica una BD ya sembrada):
 docker compose exec backend node prisma/seed.js
 ```
 
 Servicios:
 - PostgreSQL: `localhost:5432`
 - Backend: `localhost:3000`
-- Swagger UI (modo dev): `http://localhost:3000/docs`
+- Swagger UI: `http://localhost:3000/docs` (en produccion solo con `ENABLE_SWAGGER=true`)
 
 ---
 
@@ -79,10 +82,13 @@ Servicios:
 | `NODE_ENV` | `development` o `production` | `production` |
 | `PORT` | Puerto HTTP | `3000` |
 | `DATABASE_URL` | URL Postgres | `postgresql://user:pass@host:5432/inventra?schema=public` |
-| `JWT_SECRET` | Secreto para firmar JWT (>= 64 bytes hex) | `<output de crypto.randomBytes>` |
+| `JWT_SECRET` | Secreto JWT; en produccion es obligatorio, >= 32 caracteres y no puede ser un placeholder | `<output de crypto.randomBytes>` |
 | `JWT_EXPIRES_IN` | Tiempo de vida del token | `8h` |
 | `CORS_ORIGIN` | Lista separada por comas | `http://localhost:5173,tauri://localhost` |
 | `LOG_LEVEL` | `trace\|debug\|info\|warn\|error` | `info` |
+| `TRUST_PROXY` | Saltos de proxy inverso de confianza (IP real del cliente) | `1` |
+| `REPORT_TZ` | Zona horaria de los reportes | `America/Bogota` (defecto) |
+| `ENABLE_SWAGGER` | Publica `/docs` en produccion | `false` |
 
 ### Frontend (`frontend/.env`)
 
@@ -99,9 +105,14 @@ Servicios:
 |---|---|
 | **ADMIN** | Todo, incluyendo gestion de usuarios |
 | **SUPERVISOR** | Productos, inventario, reportes, aprobar movimientos, red |
-| **CASHIER** | POS, ver productos, registrar movimientos basicos |
-| **BILLETERA** | POS (caja billetera) |
-| **WORKER** | Conteos fisicos, registrar movimientos basicos |
+| **CASHIER** | POS, ver productos, conteos, movimientos PURCHASE/RETURN/LOSS/DAMAGE/ADJUSTMENT_* |
+| **BILLETERA** | POS, movimientos PURCHASE |
+| **WORKER** | Conteos fisicos, movimientos PURCHASE/LOSS/DAMAGE/ADJUSTMENT_* |
+
+Tipos de movimiento: `PURCHASE`, `RETURN`, `LOSS`, `DAMAGE`, `ADJUSTMENT_IN`,
+`ADJUSTMENT_OUT`. `LOSS`, `DAMAGE` y `ADJUSTMENT_*` requieren aprobacion de
+ADMIN/SUPERVISOR. `SALE` manual se rechaza (`SALE_VIA_POS`): las ventas van por `/sales`.
+Clientes y proveedores solo los elimina ADMIN/SUPERVISOR; si tienen referencias, `409 IN_USE`.
 
 ---
 
@@ -111,26 +122,33 @@ Servicios:
 |---|---|---|
 | `POST` | `/auth/setup` | Crea empresa + primer admin (solo una vez) |
 | `POST` | `/auth/login` | Inicia sesion |
-| `POST` | `/auth/logout` | Cierra sesion |
+| `POST` | `/auth/logout` | Cierra sesion (revoca los tokens emitidos) |
+| `PATCH` | `/auth/me/password` | Cambia password (`currentPassword`, `newPassword` de 8 a 72 caracteres); devuelve token nuevo |
 | `GET` | `/auth/me` | Usuario actual |
 | `GET`/`POST`/`PATCH`/`DELETE` | `/products` | CRUD productos |
 | `GET` | `/inventory/stock` | Stock actual |
 | `POST` | `/inventory/movement` | Crea movimiento |
 | `GET` | `/inventory/movements/pending` | Bandeja de aprobacion |
 | `POST` | `/sales` | Crea venta POS (idempotente) |
-| `GET` | `/sales` | Historial |
+| `GET` | `/sales?limit=&cursor=&from=&to=` | Historial paginado: `{ items, nextCursor }` |
 | `GET` | `/customers` `/providers` | Terceros |
 | `POST` | `/counts` | Conteo fisico |
+| `GET` | `/health` | `{ status, database }` |
 | `GET` | `/network/nodes` | Nodos de la red |
 | `POST` | `/network/nodes` | Registra nodo (devuelve token una sola vez) |
-| `POST` | `/network/sync/submit` | Sincroniza operaciones desde una caja |
+| `POST` | `/network/sync/submit` | Sincroniza operaciones desde una caja (max 200) |
+| `POST` | `/network/sync/queue/process[/:nodeId]` | Procesa la cola pendiente (admin) |
 | `GET` | `/reports/sales-by-day` | Ventas por dia |
 | `GET` | `/reports/top-products` | Productos mas vendidos |
 | `GET` | `/reports/inventory-summary` | Valor y SKUs |
 | `GET` | `/reports/low-stock` | Stock bajo umbral |
 | `GET` | `/audit/recent` | Log reciente (Admin/Supervisor) |
 
-Documentacion interactiva (Swagger UI): `GET /docs` en modo desarrollo.
+Documentacion interactiva: `GET /docs` (ver `ENABLE_SWAGGER`).
+
+Ventas: el servidor ignora los precios del cliente. En pago `CASH`, `paid_amount` es
+opcional (por defecto el total); si es menor, `400 PAID_INSUFFICIENT`. Un reset de
+password, desactivacion o cambio de rol por un admin revoca las sesiones del usuario.
 
 ---
 
@@ -149,14 +167,17 @@ completo. Resumen:
    - `ERROR` → reintentar con backoff.
    - `SKIPPED` → tipo no soportado todavia.
 
+   Un nodo `PAUSED` recibe `403 NODE_PAUSED`; los tokens de nodos MASTER se rechazan.
+
 ---
 
 ## Tests
 
 ```bash
 cd backend
-npm test                  # ejecuta todos los *.test.js
-npm run test:integration  # solo network-sync.test.js (requiere Postgres)
+npm run test:unit         # sin base de datos
+npm run test:integration  # requiere backend/.env.test apuntando a la BD inventra_test
+npm test                  # ambos
 ```
 
 ---

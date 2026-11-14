@@ -2,6 +2,24 @@
 
 Todos los cambios notables se documentan aqui.
 
+## [1.1.0] - 2026-11-14
+
+### Agregado
+- `PATCH /auth/me/password`; logout y cambios de admin (reset, desactivacion, rol) revocan sesiones
+- `GET /sales` con paginacion por cursor y filtro `from`/`to`
+- `POST /network/sync/queue/process[/:nodeId]`
+- Variables `TRUST_PROXY`, `REPORT_TZ`, `ENABLE_SWAGGER`; `/health` devuelve `{ status, database }`
+- Scripts `test:unit`, `test:integration` y `seed:reset`
+
+### Cambiado
+- El servidor calcula precios y totales desde `Product.price`; `paid_amount` en efectivo es opcional (`PAID_INSUFFICIENT` si es menor)
+- Movimientos: tipos `PURCHASE`, `RETURN`, `LOSS`, `DAMAGE`, `ADJUSTMENT_IN/OUT`; `SALE` manual rechazado (`SALE_VIA_POS`); permisos por rol para WORKER
+- Red: nodo `PAUSED` -> `NODE_PAUSED`, tokens MASTER rechazados, heartbeat solo del propio nodo, maximo 200 operaciones por envio, `Sale.nodeId` registra el origen
+- Eliminar clientes/proveedores: solo ADMIN/SUPERVISOR; con referencias `409 IN_USE`
+- Productos: actualizacion parcial; reportes en `REPORT_TZ`
+- Produccion exige `JWT_SECRET` de al menos 32 caracteres sin placeholders
+- El seed no modifica una BD con datos; `--reset` reinicia y esta prohibido en produccion
+
 ## [1.0.0] - 2026-09-11
 
 ### Agregado
@@ -36,7 +54,7 @@ Todos los cambios notables se documentan aqui.
 
 ### Seguridad
 - Helmet + headers custom (X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
-- Validacion de payload en servicios (sin Zod para mantener dependencias minimas)
+- Validacion de payload en servicios
 - Stock nunca negativo (chequeos en repositorio, transacciones Serializable)
 - Tokens de nodo hasheados (SHA-256) — texto plano solo en respuesta inicial
 

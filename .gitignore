@@ -40,3 +40,8 @@ desktop.ini
 
 # Prisma generated
 backend/src/generated/
+
+# Logs de desarrollo
+.logs.*
+*.err
+*.out
