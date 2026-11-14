@@ -33,7 +33,7 @@ const assertCustomer = async (tx, companyId, customerId) => {
 
 const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items }) => {
   const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
-  if (existing) return existing;
+  if (existing) return { sale: existing, created: false };
 
   const user = await tx.user.findFirst({ where: { id: userId, companyId, isActive: true } });
   if (!user) {
@@ -85,7 +85,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
     });
   }
 
-  return tx.sale.findUnique({ where: { id: sale.id }, include: SALE_INCLUDE });
+  return { sale: await tx.sale.findUnique({ where: { id: sale.id }, include: SALE_INCLUDE }), created: true };
 };
 
 const findByIdempotencyKey = (companyId, idempotencyKey) =>

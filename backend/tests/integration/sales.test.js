@@ -56,6 +56,7 @@ test('same idempotency_key returns the same sale and decrements stock once', asy
   const second = await http.post('/sales', body);
   assert.equal(first.body.data.id, second.body.data.id);
   assert.equal(await stockOf(company, product), 3);
+  assert.equal(await prisma.syncQueueEntry.count({ where: { companyId: company.id, entityId: first.body.data.id } }), 1);
 });
 
 test('concurrent sales for the last units: one wins, one gets INSUFFICIENT_STOCK', async () => {

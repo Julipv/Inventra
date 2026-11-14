@@ -10,6 +10,17 @@ const networkService = require('../network/network.service');
 const isDuplicateKey = (error) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
+const persistSale = async (sale) => {
+  try {
+    return await runSerializable((tx) => salesRepository.createSale(tx, sale));
+  } catch (error) {
+    if (!isDuplicateKey(error)) throw error;
+    const existing = await salesRepository.findByIdempotencyKey(sale.companyId, sale.idempotency_key);
+    if (!existing) throw error;
+    return { sale: existing, created: false };
+  }
+};
+
 const createSale = async (body, userId, { nodeId = null } = {}) => {
   const { companyId } = body;
   const data = validate(saleSchema, body);
@@ -22,24 +33,17 @@ const createSale = async (body, userId, { nodeId = null } = {}) => {
     items: mergeItems(data.items),
   };
 
-  try {
-    const created = await runSerializable((tx) => salesRepository.createSale(tx, sale));
-    if (!nodeId) {
-      await networkService.queueSyncEvent({
-        companyId,
-        eventType: 'CREATE',
-        entityType: 'SALE',
-        entityId: created.id,
-        payload: { saleId: created.id, companyId, total: created.total, createdAt: created.createdAt },
-      });
-    }
-    return created;
-  } catch (error) {
-    if (!isDuplicateKey(error)) throw error;
-    const existing = await salesRepository.findByIdempotencyKey(companyId, sale.idempotency_key);
-    if (!existing) throw error;
-    return existing;
+  const { sale: saved, created } = await persistSale(sale);
+  if (created && !nodeId) {
+    await networkService.queueSyncEvent({
+      companyId,
+      eventType: 'CREATE',
+      entityType: 'SALE',
+      entityId: saved.id,
+      payload: { saleId: saved.id, companyId, total: saved.total, createdAt: saved.createdAt },
+    });
   }
+  return saved;
 };
 
 const getSales = (companyId, query) =>
