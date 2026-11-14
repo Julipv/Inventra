@@ -18,6 +18,7 @@
 - API envelope stays `{ status: 'success'|'fail'|'error', data?, message?, code? }`.
 - Error codes are UPPER_SNAKE strings on `AppError.code`.
 - DB integration tests need Postgres: `docker compose up -d postgres` (Docker Desktop must be running). Test DB URL: `postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public`, applied with `npx prisma migrate deploy`.
+- **Clean code (owner requirement):** no duplicated logic, no dead code, no unused exports/files/deps, no commented-out code, no comments that restate the code (keep only one-line "why" comments). Every task deletes what its change makes obsolete. Reviewers reject tasks that add duplication.
 - Backend test commands: `npm run test:unit` (no DB) and `npm run test:integration` (DB). Frontend: `npm run check` and `npm run build` must pass with 0 errors.
 
 ## Review Focus
@@ -70,6 +71,7 @@
 - `signAccessToken(user)` adds claim `tv: user.tokenVersion ?? 0`. `requireAuth` selects `tokenVersion` and rejects with 401 `SESSION_REVOKED` when `decoded.tv !== user.tokenVersion`.
 - `app.js`: `app.set('trust proxy', process.env.TRUST_PROXY || false)` (string `'1'` → number 1); global limiter 1000 req/15 min skipping `/health` and `/network/sync/*`; auth limiter applies only to `POST /auth/login` and `POST /auth/setup` (20/15 min); JSON/urlencoded limit `1mb`; Swagger mounted before the 404 handler; CORS rejection → `AppError('Origen no permitido por CORS', 403, 'CORS_REJECTED')`; `/health` returns `{ status: 'ok', database: 'connected' }` (200) or `{ status: 'error', database: 'disconnected' }` (503), using `prisma.$queryRaw\`SELECT 1\``, no counts or error text.
 - `errorHandler`: P2002 → 409 `DUPLICATE`; P2003 → 409 `IN_USE` message `'El registro esta en uso por otros datos y no se puede eliminar'`; P2025 → 404; `PrismaClientValidationError` → 400 `VALIDATION_ERROR`; P2034 → 409 `TX_CONFLICT`.
+- `docker-compose.yml`: the `JWT_SECRET` `:?` message contains `: ` and breaks YAML parsing — shorten it to `${JWT_SECRET:?Define JWT_SECRET en .env}`; `docker compose config` must succeed.
 - Env docs gain `TRUST_PROXY`, `REPORT_TZ=America/Bogota`, `ENABLE_SWAGGER`.
 
 - [ ] **Step 1:** Tests — unit: `assertJwtSecret` throws in production with placeholder/short/missing, passes with 64-hex. Integration: `GET /health` → 200 body has no `diagnostics`; `GET /docs.json` → 200 in test env; `GET /nope` → 404; token signed with `tv: 0` rejected with 401 `SESSION_REVOKED` after `prisma.user.update({ tokenVersion: 1 })`; invalid JSON body → 400.
@@ -160,6 +162,16 @@
 - README: credentials match seed (`admin@laesquina.local / admin12345`, `ana.lopez@laesquina.local / supervisor123`, `pedro.ramirez@laesquina.local / cajero12345`); roles table matches B4 (WORKER movements); new endpoints (`PATCH /auth/me/password`, `/sales` pagination, `POST /network/sync/queue/process`); new env vars; test commands. Remove "sin Zod" from CHANGELOG; add `[1.1.0] - 2026-11-14` entry summarizing this branch. SYNC_PROTOCOL: prices taken from Master DB, `NODE_PAUSED`, `Sale.nodeId`, max 200 ops.
 - `.gitignore`: add `.logs.*`, `*.err`, `*.out`.
 - [ ] **Step 1:** Implement. **Step 2:** `node prisma/seed.js` twice on a seeded DB → second run prints skip message; `NODE_ENV=production node prisma/seed.js --reset` exits 1. **Step 3:** Commit `chore: safe seed, docs aligned with code`.
+
+### Task B9: Backend cleanup
+
+**Files:** Delete `backend/src/lib/synchronizer/` (not required anywhere), `backend/scripts/` (list-routes, load-modules, smoke — unreferenced; B2 integration tests cover their purpose). Modify any module with duplicated helpers.
+
+- Extract the repeated "user exists in company with role" check (`validateProductManager`, `validateUserRole`, `validateMovementReferences` user part, sales `validateSaleReferences` user part) into one `findActiveUserWithRole(client, { companyId, userId, roles })` in `backend/src/core/security/users.js`; route-level `requireRoles` already guarantees role for HTTP callers, so drop service-level re-checks that duplicate it where `req.user` is the actor.
+- Remove repeated `if (!companyId) throw ...` guards in services (companyId always comes from `req.user`/`req.node`).
+- Remove comments that restate code; keep file header only where it says something non-obvious.
+- Remove unused exports (grep each export for usages).
+- [ ] **Step 1:** Implement. **Step 2:** `npm test` PASS. **Step 3:** Commit `refactor(api): remove dead code and duplicated checks`.
 
 ---
 
