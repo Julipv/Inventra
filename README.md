@@ -137,7 +137,7 @@ Clientes y proveedores solo los elimina ADMIN/SUPERVISOR; si tienen referencias,
 | `GET` | `/network/nodes` | Nodos de la red |
 | `POST` | `/network/nodes` | Registra nodo (devuelve token una sola vez) |
 | `POST` | `/network/sync/submit` | Sincroniza operaciones desde una caja (max 200) |
-| `POST` | `/network/sync/queue/process[/:nodeId]` | Procesa la cola pendiente (admin) |
+| `POST` | `/network/sync/queue/process[/:nodeId]` | Procesa la cola pendiente (ADMIN/SUPERVISOR) |
 | `GET` | `/reports/sales-by-day` | Ventas por dia |
 | `GET` | `/reports/top-products` | Productos mas vendidos |
 | `GET` | `/reports/inventory-summary` | Valor y SKUs |
