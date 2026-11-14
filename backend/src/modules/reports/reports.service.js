@@ -15,12 +15,15 @@ const parseRange = (query) => {
   return { from, to };
 };
 
+const dayKey = (date, timeZone = process.env.REPORT_TZ || 'America/Bogota') =>
+  new Intl.DateTimeFormat('en-CA', { timeZone }).format(date);
+
 const salesByDay = async (companyId, query) => {
   const { from, to } = parseRange(query);
   const rows = await repository.salesByDay(companyId, { from, to });
   const map = new Map();
   for (const r of rows) {
-    const day = r.createdAt.toISOString().slice(0, 10);
+    const day = dayKey(r.createdAt);
     const acc = map.get(day) || { day, total: 0, count: 0 };
     acc.total += Number(r.total);
     acc.count += 1;
@@ -52,7 +55,7 @@ const topProducts = async (companyId, query) => {
 const inventorySummary = async (companyId) => {
   const [val] = await repository.inventoryValue(companyId);
   const stock = await prisma.inventoryStock.findMany({
-    where: { companyId },
+    where: { companyId, product: { isActive: true } },
     include: {
       product: { select: { name: true, code: true, price: true } },
     },
@@ -77,4 +80,4 @@ const lowStockReport = async (companyId, threshold) => {
   return repository.lowStock(companyId, t);
 };
 
-module.exports = { salesByDay, topProducts, inventorySummary, lowStockReport };
+module.exports = { dayKey, salesByDay, topProducts, inventorySummary, lowStockReport };

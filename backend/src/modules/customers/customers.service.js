@@ -1,30 +1,26 @@
 // src/modules/customers/customers.service.js
 
-const customersRepository = require('./customers.repository');
+const repository = require('./customers.repository');
+const validate = require('../../core/validation/validate');
 const AppError = require('../../core/errors/AppError');
+const { customerCreateSchema, customerUpdateSchema } = require('./customers.validators');
 
-const createCustomer = (companyId, data) => {
-  if (!data || !data.name || data.name.trim().length < 2) {
-    throw new AppError('El nombre del cliente es obligatorio', 400);
-  }
-  return customersRepository.createCustomer({ companyId, ...data });
-};
+const notFound = () => new AppError('Cliente no encontrado', 404);
 
-const listCustomers = (companyId) => {
-  if (!companyId) throw new AppError('companyId requerido', 400);
-  return customersRepository.listCustomers(companyId);
-};
+const createCustomer = (companyId, body) =>
+  repository.createCustomer(companyId, validate(customerCreateSchema, body));
 
-const updateCustomer = async (companyId, id, data) => {
-  const exists = await customersRepository.findCustomerById(companyId, id);
-  if (!exists) throw new AppError('Cliente no encontrado', 404);
-  return customersRepository.updateCustomer(companyId, id, data);
+const listCustomers = (companyId) => repository.listCustomers(companyId);
+
+const updateCustomer = async (companyId, id, body) => {
+  const { count } = await repository.updateCustomer(companyId, id, validate(customerUpdateSchema, body));
+  if (count === 0) throw notFound();
+  return repository.findCustomerById(companyId, id);
 };
 
 const deleteCustomer = async (companyId, id) => {
-  const exists = await customersRepository.findCustomerById(companyId, id);
-  if (!exists) throw new AppError('Cliente no encontrado', 404);
-  return customersRepository.deleteCustomer(companyId, id);
+  const { count } = await repository.deleteCustomer(companyId, id);
+  if (count === 0) throw notFound();
 };
 
 module.exports = { createCustomer, listCustomers, updateCustomer, deleteCustomer };

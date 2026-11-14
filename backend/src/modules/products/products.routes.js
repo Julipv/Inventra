@@ -12,7 +12,7 @@ router.use(requireAuth);
 
 router.get('/', productsController.getAllProducts);
 router.get('/:id', productsController.getProductById);
-router.post('/', productsController.createProduct);
+router.post('/', requireRoles(...PRODUCT_MANAGER_ROLES), productsController.createProduct);
 router.patch('/:id', requireRoles(...PRODUCT_MANAGER_ROLES), productsController.updateProduct);
 router.delete('/:id', requireRoles(...PRODUCT_MANAGER_ROLES), productsController.deleteProduct);
 

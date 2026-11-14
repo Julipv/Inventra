@@ -206,7 +206,7 @@ model Product {
 
   // Enlace opcional al proveedor o distribuidor oficial
   providerId String?
-  provider   Provider? @relation(fields: [providerId], references: [id])
+  provider   Provider? @relation(fields: [providerId], references: [id], onDelete: NoAction)
 
   name     String
   code     String
@@ -252,7 +252,7 @@ model InventoryMovement {
 
   // Enlace opcional al cliente. Ideal cuando type == SALE (Venta)
   customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id])
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: NoAction)
 
   saleId String?
   sale   Sale? @relation(fields: [saleId], references: [id])
@@ -278,7 +278,7 @@ model Sale {
   createdBy   User   @relation("SaleCreatedBy", fields: [createdById], references: [id])
 
   customerId String?
-  customer   Customer? @relation(fields: [customerId], references: [id])
+  customer   Customer? @relation(fields: [customerId], references: [id], onDelete: NoAction)
 
   nodeId String?
   node   Node?   @relation(fields: [nodeId], references: [id])

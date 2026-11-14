@@ -24,10 +24,7 @@ const getProductById = async (req, res, next) => {
 
 const createProduct = async (req, res, next) => {
   try {
-    const product = await productsService.createProduct({
-      ...req.body,
-      companyId: req.user.companyId,
-    }, req.user.id);
+    const product = await productsService.createProduct(req.user.companyId, req.body);
     res.status(201).json({ status: 'success', data: product });
   } catch (error) {
     next(error);
@@ -36,12 +33,7 @@ const createProduct = async (req, res, next) => {
 
 const updateProduct = async (req, res, next) => {
   try {
-    const product = await productsService.updateProduct(
-      req.user.companyId,
-      req.params.id,
-      req.user.id,
-      req.body,
-    );
+    const product = await productsService.updateProduct(req.user.companyId, req.params.id, req.body);
     res.json({ status: 'success', data: product });
   } catch (error) {
     next(error);
@@ -50,7 +42,7 @@ const updateProduct = async (req, res, next) => {
 
 const deleteProduct = async (req, res, next) => {
   try {
-    await productsService.deleteProduct(req.user.companyId, req.params.id, req.user.id);
+    await productsService.deleteProduct(req.user.companyId, req.params.id);
     res.status(204).json({ status: 'success' });
   } catch (error) {
     next(error);

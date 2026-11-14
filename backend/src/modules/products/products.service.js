@@ -2,9 +2,10 @@
 // Reglas de negocio para productos antes de consultar o guardar en base de datos.
 
 const productsRepository = require('./products.repository');
-const { validateProduct } = require('./products.validators');
+const providersRepository = require('../providers/providers.repository');
+const validate = require('../../core/validation/validate');
+const { productCreateSchema, productUpdateSchema } = require('./products.validators');
 const AppError = require('../../core/errors/AppError');
-const { PRODUCT_MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 const networkService = require('../network/network.service');
 
 const getAllProducts = async (companyId, options) => {
@@ -23,30 +24,25 @@ const getProductById = async (companyId, productId) => {
   return product;
 };
 
-const createProduct = async (data, userId) => {
-  validateProduct(data);
-  if (!userId) throw new AppError('El usuario que crea el producto es obligatorio', 400);
+const assertProvider = async (companyId, providerId) => {
+  if (providerId && !(await providersRepository.findProviderById(companyId, providerId))) {
+    throw new AppError('Proveedor no encontrado', 404);
+  }
+};
 
-  const product = await productsRepository.createProduct({
-    companyId: data.companyId,
-    userId,
-    allowedRoles: PRODUCT_MANAGER_ROLES,
-    providerId: data.provider_id,
-    name: data.name,
-    code: data.code,
-    category: data.category,
-    unit: data.unit,
-    price: data.price ? Number(data.price) : 0,
-  });
+const createProduct = async (companyId, body) => {
+  const data = validate(productCreateSchema, body);
+  await assertProvider(companyId, data.provider_id);
+  const product = await productsRepository.createProduct(companyId, data);
 
   await networkService.queueSyncEvent({
-    companyId: data.companyId,
+    companyId,
     eventType: 'CREATE',
     entityType: 'PRODUCT',
     entityId: product.id,
     payload: {
       productId: product.id,
-      companyId: data.companyId,
+      companyId,
       name: product.name,
       code: product.code,
       unit: product.unit,
@@ -57,15 +53,12 @@ const createProduct = async (data, userId) => {
   return product;
 };
 
-const updateProduct = async (companyId, productId, userId, data) => {
-  validateProduct({ ...data, name: data.name, code: data.code, unit: data.unit, price: data.price });
-  const updated = await productsRepository.updateProduct({
-    companyId,
-    productId,
-    userId,
-    allowedRoles: PRODUCT_MANAGER_ROLES,
-    data,
-  });
+const updateProduct = async (companyId, productId, body) => {
+  const data = validate(productUpdateSchema, body);
+  await assertProvider(companyId, data.providerId);
+  const { count } = await productsRepository.updateProduct(companyId, productId, data);
+  if (count === 0) throw new AppError('El producto no existe en esta empresa', 404);
+  const updated = await productsRepository.findProductById(companyId, productId);
 
   await networkService.queueSyncEvent({
     companyId,
@@ -78,13 +71,9 @@ const updateProduct = async (companyId, productId, userId, data) => {
   return updated;
 };
 
-const deleteProduct = async (companyId, productId, userId) => {
-  await productsRepository.softDeleteProduct({
-    companyId,
-    productId,
-    userId,
-    allowedRoles: PRODUCT_MANAGER_ROLES,
-  });
+const deleteProduct = async (companyId, productId) => {
+  const { count } = await productsRepository.updateProduct(companyId, productId, { isActive: false });
+  if (count === 0) throw new AppError('El producto no existe en esta empresa', 404);
 
   await networkService.queueSyncEvent({
     companyId,

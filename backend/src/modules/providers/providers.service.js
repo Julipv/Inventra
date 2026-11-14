@@ -1,30 +1,26 @@
 // src/modules/providers/providers.service.js
 
 const repository = require('./providers.repository');
+const validate = require('../../core/validation/validate');
 const AppError = require('../../core/errors/AppError');
+const { providerCreateSchema, providerUpdateSchema } = require('./providers.validators');
 
-const createProvider = (companyId, data) => {
-  if (!data || !data.name || data.name.trim().length < 2) {
-    throw new AppError('El nombre del proveedor es obligatorio', 400);
-  }
-  return repository.createProvider({ companyId, ...data });
-};
+const notFound = () => new AppError('Proveedor no encontrado', 404);
 
-const listProviders = (companyId) => {
-  if (!companyId) throw new AppError('companyId requerido', 400);
-  return repository.listProviders(companyId);
-};
+const createProvider = (companyId, body) =>
+  repository.createProvider(companyId, validate(providerCreateSchema, body));
 
-const updateProvider = async (companyId, id, data) => {
-  const exists = await repository.findProviderById(companyId, id);
-  if (!exists) throw new AppError('Proveedor no encontrado', 404);
-  return repository.updateProvider(companyId, id, data);
+const listProviders = (companyId) => repository.listProviders(companyId);
+
+const updateProvider = async (companyId, id, body) => {
+  const { count } = await repository.updateProvider(companyId, id, validate(providerUpdateSchema, body));
+  if (count === 0) throw notFound();
+  return repository.findProviderById(companyId, id);
 };
 
 const deleteProvider = async (companyId, id) => {
-  const exists = await repository.findProviderById(companyId, id);
-  if (!exists) throw new AppError('Proveedor no encontrado', 404);
-  return repository.deleteProvider(companyId, id);
+  const { count } = await repository.deleteProvider(companyId, id);
+  if (count === 0) throw notFound();
 };
 
 module.exports = { createProvider, listProviders, updateProvider, deleteProvider };
