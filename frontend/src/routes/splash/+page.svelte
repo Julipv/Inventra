@@ -1,187 +1,90 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-
-	import SplashLogo from "$lib/components/layout/Logo.svelte";
-	import { configService, normalizeApiUrl } from "$lib/services/config";
-
+	import { reachServer } from "$lib/api";
+	import logo from "$lib/assets/logo/logo.png";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import { configService } from "$lib/services/config";
 	import { startup } from "$features/splash/services/startup";
 	import { splashStore } from "$features/splash/stores/splash.store";
 
-	let editingServer = false;
-	let apiBaseUrl = "";
+	let editingServer = $state(false);
+	let apiBaseUrl = $state("");
+	let serverError = $state<string | null>(null);
+	let testing = $state(false);
 
 	onMount(startup);
 
 	function editServer() {
 		apiBaseUrl = configService.load().apiBaseUrl;
+		serverError = null;
 		editingServer = true;
 	}
 
-	function saveServer() {
-		const url = normalizeApiUrl(apiBaseUrl);
-		if (!url) return;
-		configService.save({ apiBaseUrl: url });
-		editingServer = false;
-		startup();
+	async function saveServer(event: SubmitEvent) {
+		event.preventDefault();
+		testing = true;
+		serverError = null;
+		try {
+			configService.save({ apiBaseUrl: await reachServer(apiBaseUrl) });
+			editingServer = false;
+			startup();
+		} catch (err) {
+			serverError = err instanceof Error ? err.message : "No se pudo guardar el servidor";
+		} finally {
+			testing = false;
+		}
 	}
 </script>
 
-<div class="splash">
-	<div class="content">
-		<SplashLogo />
-
-		<h1>Inventra</h1>
-
-		<p>Inventory Management System</p>
+<main class="grid h-dvh place-items-center overflow-y-auto bg-bg p-4">
+	<div class="grid w-full max-w-sm justify-items-center gap-6 text-center">
+		<img src={logo} alt="" class="size-16 object-contain" draggable="false" />
+		<h1 class="text-2xl font-semibold tracking-tight">Inventra</h1>
 
 		{#if $splashStore.error}
-			<p class="error" role="alert">{$splashStore.error}</p>
-
-			{#if editingServer}
-				<form on:submit|preventDefault={saveServer}>
-					<label>
-						<span>Direccion del servidor</span>
-						<input type="url" bind:value={apiBaseUrl} placeholder="http://192.168.1.10:3000" required />
-					</label>
-					<div class="actions">
-						<button type="button" class="ghost" on:click={() => (editingServer = false)}>Cancelar</button>
-						<button type="submit" class="primary">Guardar y reintentar</button>
+			<div class="grid w-full gap-4 text-left">
+				<Notice>{$splashStore.error}</Notice>
+				{#if editingServer}
+					<form onsubmit={saveServer} class="grid gap-4">
+						<Field label="Direccion del servidor" hint="Por ejemplo http://192.168.1.10:3000">
+							<input bind:value={apiBaseUrl} type="url" required disabled={testing} class="input" />
+						</Field>
+						{#if serverError}
+							<Notice>{serverError}</Notice>
+						{/if}
+						<div class="flex justify-end gap-2">
+							<Button variant="ghost" onclick={() => (editingServer = false)}>Cancelar</Button>
+							<Button type="submit" variant="primary" disabled={testing}>
+								{testing ? "Probando…" : "Probar y guardar"}
+							</Button>
+						</div>
+					</form>
+				{:else}
+					<div class="flex justify-end gap-2">
+						<Button variant="ghost" onclick={editServer}>Cambiar servidor</Button>
+						<Button variant="primary" onclick={startup}>Reintentar</Button>
 					</div>
-				</form>
-			{:else}
-				<div class="actions">
-					<button type="button" class="ghost" on:click={editServer}>Cambiar servidor</button>
-					<button type="button" class="primary" on:click={startup}>Reintentar</button>
-				</div>
-			{/if}
-		{:else}
-			<div class="loader">
-				<div
-					class="progress"
-					style={`width: ${$splashStore.progress}%`}
-				></div>
+				{/if}
 			</div>
-
-			<span>{$splashStore.label}</span>
-
-			<small>{$splashStore.progress}%</small>
+		{:else}
+			<div class="grid w-full gap-2">
+				<div
+					role="progressbar"
+					aria-label="Iniciando"
+					aria-valuenow={$splashStore.progress}
+					aria-valuemin="0"
+					aria-valuemax="100"
+					class="h-1.5 overflow-hidden rounded-full bg-surface-2"
+				>
+					<div
+						class="h-full origin-left rounded-full bg-accent transition-transform duration-200 ease-out"
+						style="transform: scaleX({$splashStore.progress / 100})"
+					></div>
+				</div>
+				<p class="text-sm text-fg-muted" aria-live="polite">{$splashStore.label}</p>
+			</div>
 		{/if}
 	</div>
-</div>
-
-<style>
-	.splash {
-		width: 100%;
-		height: 100vh;
-
-		display: flex;
-		align-items: center;
-		justify-content: center;
-
-		background: var(--bg);
-	}
-
-	.content {
-		width: 360px;
-
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-
-		gap: 18px;
-	}
-
-	h1 {
-		margin: 0;
-
-		font-size: 2rem;
-		font-weight: 700;
-	}
-
-	p {
-		margin: 0;
-
-		color: var(--text-muted);
-	}
-
-	.loader {
-		width: 100%;
-		height: 8px;
-
-		border-radius: 999px;
-
-		background: #1f2937;
-
-		overflow: hidden;
-	}
-
-	.progress {
-		height: 100%;
-
-		background: #22c55e;
-
-		border-radius: inherit;
-
-		transition: width 350ms ease;
-	}
-
-	span {
-		font-size: .9rem;
-		color: #94a3b8;
-	}
-
-	small {
-		font-size: .8rem;
-		color: #64748b;
-	}
-
-	.error {
-		color: #ef4444;
-		text-align: center;
-	}
-
-	form,
-	label {
-		width: 100%;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	label span {
-		color: #cbd5e1;
-	}
-
-	input {
-		padding: 11px 13px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: center;
-		gap: 12px;
-	}
-
-	button {
-		padding: 11px 18px;
-		border-radius: 10px;
-		font-weight: 600;
-		cursor: pointer;
-		border: none;
-	}
-
-	.primary {
-		background: #22c55e;
-		color: white;
-	}
-
-	.ghost {
-		background: transparent;
-		color: #cbd5e1;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-	}
-</style>
+</main>

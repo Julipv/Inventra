@@ -2,28 +2,6 @@
 	import SetupWizard from "$features/setup/components/SetupWizard.svelte";
 </script>
 
-<div class="setup">
-
+<main class="grid h-dvh place-items-center overflow-y-auto bg-bg p-4">
 	<SetupWizard />
-
-</div>
-
-<style>
-
-.setup{
-
-	width:100%;
-
-	height:100vh;
-
-	display:flex;
-
-	align-items:center;
-
-	justify-content:center;
-
-	background:var(--bg);
-
-}
-
-</style>
+</main>

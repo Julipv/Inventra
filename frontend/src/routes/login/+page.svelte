@@ -1,25 +1,26 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import logo from "$lib/assets/logo/logo.png";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
 	import { authStore } from "$lib/stores/auth.store";
 
-	let email = "";
-	let password = "";
-	let error: string | null = null;
-	let loading = false;
+	let email = $state("");
+	let password = $state("");
+	let error = $state<string | null>(null);
+	let loading = $state(false);
 
-	$: if ($authStore.status === "authenticated") {
-		goto("/dashboard", { replaceState: true });
-	}
+	$effect(() => {
+		if ($authStore.status === "authenticated") goto("/dashboard", { replaceState: true });
+	});
 
-	async function submit() {
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
 		error = null;
-		if (!email || !password) {
-			error = "Ingresa correo y contrasena";
-			return;
-		}
 		loading = true;
 		try {
-			await authStore.login(email, password);
+			await authStore.login(email.trim(), password);
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudo iniciar sesion";
 		} finally {
@@ -28,144 +29,34 @@
 	}
 </script>
 
-<div class="login">
-	<form on:submit|preventDefault={submit}>
-		<header>
-			<h1>Inventra</h1>
-			<p>Sistema de gestion de inventario</p>
+<main class="grid h-dvh place-items-center overflow-y-auto bg-bg p-4">
+	<div class="grid w-full max-w-sm gap-8">
+		<header class="grid justify-items-center gap-3 text-center">
+			<img src={logo} alt="" class="size-14 object-contain" draggable="false" />
+			<div>
+				<h1 class="text-2xl font-semibold tracking-tight">Inventra</h1>
+				<p class="text-fg-muted">Inicia sesion para abrir la caja</p>
+			</div>
 		</header>
 
-		<label>
-			<span>Correo</span>
-			<input
-				type="email"
-				bind:value={email}
-				placeholder="admin@miniocio.com"
-				autocomplete="email"
-				required
-				disabled={loading}
-			/>
-		</label>
+		<form onsubmit={submit} class="grid gap-4 rounded-xl border border-border bg-surface p-6">
+			<Field label="Correo">
+				<input bind:value={email} type="email" required autocomplete="email" disabled={loading} class="input" />
+			</Field>
+			<Field label="Contrasena">
+				<input bind:value={password} type="password" required autocomplete="current-password" disabled={loading} class="input" />
+			</Field>
+			{#if error}
+				<Notice>{error}</Notice>
+			{/if}
+			<Button type="submit" variant="primary" class="mt-2 min-h-12" disabled={loading}>
+				{loading ? "Entrando…" : "Entrar"}
+			</Button>
+		</form>
 
-		<label>
-			<span>Contrasena</span>
-			<input
-				type="password"
-				bind:value={password}
-				placeholder="********"
-				autocomplete="current-password"
-				required
-				disabled={loading}
-			/>
-		</label>
-
-		{#if error}
-			<p class="error">{error}</p>
-		{/if}
-
-		<button type="submit" class="primary" disabled={loading}>
-			{loading ? "Entrando..." : "Entrar"}
-		</button>
-
-		<p class="hint">
-			Primera vez? <a href="/setup">Configura esta instalacion</a>
+		<p class="text-center text-sm text-fg-muted">
+			Primera vez en este equipo?
+			<a href="/setup" class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalacion</a>
 		</p>
-	</form>
-</div>
-
-<style>
-	.login {
-		width: 100%;
-		height: 100vh;
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		background: var(--bg);
-	}
-
-	form {
-		width: min(380px, 90vw);
-		padding: 36px 30px;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-		box-shadow: 0 18px 50px rgba(0, 0, 0, 0.35);
-	}
-
-	header {
-		text-align: center;
-		margin-bottom: 18px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.8rem;
-	}
-
-	header p {
-		margin: 6px 0 0;
-		color: #94a3b8;
-		font-size: 0.9rem;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		color: #cbd5e1;
-		font-size: 0.9rem;
-	}
-
-	input {
-		padding: 11px 13px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	input:focus {
-		border-color: #22c55e;
-	}
-
-	.primary {
-		padding: 12px;
-		border-radius: 10px;
-		background: #22c55e;
-		color: white;
-		font-weight: 600;
-		border: none;
-		cursor: pointer;
-		margin-top: 6px;
-	}
-
-	.primary:hover:not(:disabled) {
-		background: #16a34a;
-	}
-
-	.primary:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-
-	.error {
-		color: #ef4444;
-		margin: 0;
-		font-size: 0.9rem;
-	}
-
-	.hint {
-		text-align: center;
-		font-size: 0.85rem;
-		color: #94a3b8;
-		margin: 4px 0 0;
-	}
-
-	.hint a {
-		color: #22c55e;
-		font-weight: 600;
-	}
-</style>
+	</div>
+</main>

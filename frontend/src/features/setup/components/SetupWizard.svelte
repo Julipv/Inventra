@@ -1,47 +1,22 @@
 <script lang="ts">
 	import { setupStore } from "../stores/setup.store";
-
-	import WelcomeStep from "./WelcomeStep.svelte";
-	import NodeTypeStep from "./NodeTypeStep.svelte";
 	import MasterSetupStep from "./MasterSetupStep.svelte";
+	import NodeTypeStep from "./NodeTypeStep.svelte";
 	import SecondarySetupStep from "./SecondarySetupStep.svelte";
 	import SummaryStep from "./SummaryStep.svelte";
+	import WelcomeStep from "./WelcomeStep.svelte";
 </script>
 
-<div class="wizard">
-
+<div class="w-full max-w-2xl rounded-xl border border-border bg-surface p-6 sm:p-10">
 	{#if $setupStore.step === "WELCOME"}
 		<WelcomeStep />
-
 	{:else if $setupStore.step === "NODE_TYPE"}
 		<NodeTypeStep />
-
 	{:else if $setupStore.step === "MASTER"}
 		<MasterSetupStep />
-
 	{:else if $setupStore.step === "SECONDARY"}
 		<SecondarySetupStep />
-
 	{:else if $setupStore.step === "SUMMARY"}
 		<SummaryStep />
 	{/if}
-
 </div>
-
-<style>
-	.wizard{
-		width:min(850px,95vw);
-
-		min-height:650px;
-
-		background:var(--surface,#18181b);
-
-		border:1px solid rgba(255,255,255,.08);
-
-		border-radius:20px;
-
-		padding:40px;
-
-		box-shadow:0 20px 60px rgba(0,0,0,.35);
-	}
-</style>

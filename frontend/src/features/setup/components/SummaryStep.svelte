@@ -1,116 +1,39 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { CircleCheck } from "@lucide/svelte";
+	import Button from "$lib/components/ui/Button.svelte";
 	import { setupStore } from "../stores/setup.store";
 
-	$: state = $setupStore;
-	$: isMaster = state.data.nodeRole === "MASTER";
+	const data = $derived($setupStore.data);
+	const isMaster = $derived(data.nodeRole === "MASTER");
 </script>
 
-<div class="summary">
-	<div class="check">
-		<svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="#22c55e" stroke-width="2.5">
-			<polyline points="20 6 9 17 4 12" />
-		</svg>
+<div class="grid justify-items-center gap-6 py-4 text-center">
+	<CircleCheck size={48} strokeWidth={1.5} class="text-success" aria-hidden="true" />
+	<div class="grid gap-2">
+		<h1 class="text-2xl font-semibold tracking-tight">Instalacion completa</h1>
+		<p class="max-w-md text-fg-muted">
+			{#if isMaster}
+				La empresa <strong class="text-fg">{data.companyName}</strong> quedo creada. Entra con la cuenta de administrador.
+			{:else}
+				La caja <strong class="text-fg">{data.nodeName}</strong> quedo conectada. Entra para empezar a vender.
+			{/if}
+		</p>
 	</div>
 
-	<h1>Instalacion completa</h1>
-
-	{#if isMaster}
-		<p>
-			Empresa <strong>{state.data.companyName || ''}</strong> creada correctamente.
-			Inicia sesion con la cuenta de administrador para comenzar.
-		</p>
-	{:else}
-		<p>
-			Caja <strong>{state.data.nodeName || ''}</strong> configurada.
-			Inicia sesion para empezar a operar en modo offline.
-		</p>
-	{/if}
-
-	<div class="tips">
-		<h3>Proximos pasos</h3>
-		<ul>
+	<div class="w-full max-w-md rounded-lg border border-border bg-bg p-5 text-left">
+		<h2 class="mb-2 font-semibold">Siguientes pasos</h2>
+		<ul class="grid list-disc gap-1 pl-5 text-fg-muted">
 			{#if isMaster}
-				<li>Ve a Usuarios y crea los cajeros</li>
+				<li>Crea los usuarios de los cajeros en Usuarios</li>
 				<li>Registra tus productos</li>
-				<li>Si tienes varias cajas, registralas en Red</li>
+				<li>Si tienes mas cajas, registralas en Red</li>
 			{:else}
-				<li>Verifica tu conexion con la Master en Red</li>
-				<li>Las ventas se sincronizaran automaticamente</li>
+				<li>Revisa la conexion con la caja principal en Red</li>
+				<li>Las ventas sin conexion se envian solas al volver la red</li>
 			{/if}
 		</ul>
 	</div>
 
-	<button on:click={() => goto("/login")} class="primary">Iniciar sesion</button>
+	<Button variant="primary" class="min-h-12 px-8" onclick={() => goto("/login")}>Iniciar sesion</Button>
 </div>
-
-<style>
-	.summary {
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		text-align: center;
-		gap: 18px;
-	}
-
-	.check {
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		width: 84px;
-		height: 84px;
-		border-radius: 50%;
-		background: rgba(34, 197, 94, 0.15);
-		margin-bottom: 6px;
-	}
-
-	h1 {
-		margin: 0;
-		font-size: 1.8rem;
-	}
-
-	p {
-		margin: 0;
-		color: #94a3b8;
-		max-width: 480px;
-	}
-
-	.tips {
-		text-align: left;
-		background: rgba(255, 255, 255, 0.03);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-		padding: 16px 20px;
-		margin: 12px 0;
-		width: 100%;
-	}
-
-	.tips h3 {
-		margin: 0 0 10px;
-		font-size: 0.95rem;
-		color: #cbd5e1;
-	}
-
-	.tips ul {
-		margin: 0;
-		padding-left: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		color: #94a3b8;
-	}
-
-	.primary {
-		padding: 13px 28px;
-		border-radius: 10px;
-		background: #22c55e;
-		color: white;
-		font-weight: 600;
-		border: none;
-		cursor: pointer;
-	}
-
-	.primary:hover {
-		background: #16a34a;
-	}
-</style>

@@ -1,38 +1,26 @@
 <script lang="ts">
-	import { healthApi } from "$lib/api";
+	import { reachServer } from "$lib/api";
 	import { ApiError } from "$lib/api/client";
 	import { networkApi } from "$lib/api/network";
-	import { configService, normalizeApiUrl } from "$lib/services/config";
-	import { setupStore } from "../stores/setup.store";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import { configService } from "$lib/services/config";
 	import { setupService } from "../services/setup.service";
+	import { setupStore } from "../stores/setup.store";
 
-	let masterEndpoint = "";
-	let nodeToken = "";
-	let error: string | null = null;
-	let loading = false;
+	let masterEndpoint = $state("");
+	let nodeToken = $state("");
+	let error = $state<string | null>(null);
+	let loading = $state(false);
 
-	function goBack() {
-		setupService.next("NODE_TYPE");
-	}
-
-	async function connect() {
+	async function connect(event: SubmitEvent) {
+		event.preventDefault();
 		error = null;
-		const apiBaseUrl = normalizeApiUrl(masterEndpoint);
-		const token = nodeToken.trim();
-		if (!apiBaseUrl || !token) {
-			error = "Ingresa la direccion de la Master y el token de nodo";
-			return;
-		}
-
 		loading = true;
 		try {
-			try {
-				await healthApi.check(apiBaseUrl);
-			} catch {
-				error = `No se puede conectar con la Master en ${apiBaseUrl}`;
-				return;
-			}
-
+			const apiBaseUrl = await reachServer(masterEndpoint);
+			const token = nodeToken.trim();
 			try {
 				const node = await networkApi.getSelf(apiBaseUrl, token);
 				configService.save({
@@ -46,126 +34,35 @@
 				setupStore.update((s) => ({ ...s, data: { ...s.data, nodeName: node.name } }));
 				setupService.next("SUMMARY");
 			} catch (err) {
-				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de nodo invalido";
+				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de caja invalido";
 			}
+		} catch (err) {
+			error = err instanceof Error ? err.message : "No se pudo conectar con la caja principal";
 		} finally {
 			loading = false;
 		}
 	}
 </script>
 
-<div class="step">
-	<header>
-		<h1>Conectar a la Master</h1>
-		<p>Estos datos te los entrega el administrador de la Master.</p>
+<div class="grid gap-6">
+	<header class="grid gap-1">
+		<h1 class="text-2xl font-semibold tracking-tight">Conectar a la caja principal</h1>
+		<p class="text-fg-muted">El administrador te entrega estos datos desde la seccion Red.</p>
 	</header>
 
-	<form on:submit|preventDefault={connect}>
-		<label>
-			<span>Direccion del servidor Master</span>
-			<input
-				type="url"
-				bind:value={masterEndpoint}
-				placeholder="http://192.168.1.10:3000"
-				required
-				disabled={loading}
-			/>
-		</label>
-
-		<label>
-			<span>Token de nodo (entregado por el admin)</span>
-			<input
-				type="text"
-				bind:value={nodeToken}
-				placeholder="nsk_..."
-				required
-				disabled={loading}
-			/>
-		</label>
-
+	<form onsubmit={connect} class="grid gap-4">
+		<Field label="Direccion de la caja principal" hint="Por ejemplo http://192.168.1.10:3000">
+			<input bind:value={masterEndpoint} type="url" required disabled={loading} class="input" />
+		</Field>
+		<Field label="Token de la caja">
+			<input bind:value={nodeToken} required autocomplete="off" spellcheck="false" disabled={loading} class="input" />
+		</Field>
 		{#if error}
-			<p class="error" role="alert">{error}</p>
+			<Notice>{error}</Notice>
 		{/if}
-
-		<div class="actions">
-			<button type="button" class="ghost" on:click={goBack} disabled={loading}>Atras</button>
-			<button type="submit" class="primary" disabled={loading}>
-				{loading ? "Validando..." : "Conectar"}
-			</button>
+		<div class="mt-2 flex justify-between gap-3">
+			<Button variant="ghost" disabled={loading} onclick={() => setupService.next("NODE_TYPE")}>Atras</Button>
+			<Button type="submit" variant="primary" disabled={loading}>{loading ? "Validando…" : "Conectar"}</Button>
 		</div>
 	</form>
 </div>
-
-<style>
-	.step {
-		display: flex;
-		flex-direction: column;
-		gap: 20px;
-	}
-
-	header h1 {
-		margin: 0 0 6px;
-		font-size: 1.8rem;
-	}
-
-	header p {
-		margin: 0;
-		color: #94a3b8;
-	}
-
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: 14px;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-		color: var(--text-muted);
-		font-size: 0.9rem;
-	}
-
-	input {
-		padding: 11px 13px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-		outline: none;
-	}
-
-	input:focus {
-		border-color: #22c55e;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: space-between;
-		margin-top: 8px;
-	}
-
-	button {
-		padding: 11px 18px;
-		border-radius: 10px;
-		font-weight: 600;
-		cursor: pointer;
-		border: none;
-	}
-
-	.primary {
-		background: #22c55e;
-		color: white;
-	}
-
-	.ghost {
-		background: transparent;
-		color: #cbd5e1;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	.error {
-		color: #ef4444;
-	}
-</style>
