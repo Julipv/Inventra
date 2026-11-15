@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { CircleCheck } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import { setupStore } from "../stores/setup.store";
@@ -35,5 +36,5 @@
 		</ul>
 	</div>
 
-	<Button variant="primary" class="min-h-12 px-8" onclick={() => goto("/login")}>Iniciar sesion</Button>
+	<Button variant="primary" class="min-h-12 px-8" onclick={() => goto(resolve("/login"))}>Iniciar sesion</Button>
 </div>

@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { LogOut, Moon, Sun } from "@lucide/svelte";
 	import { reachServer } from "$lib/api";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -68,7 +69,7 @@
 
 	async function logout() {
 		await authStore.logout();
-		goto("/login");
+		goto(resolve("/login"));
 	}
 </script>
 

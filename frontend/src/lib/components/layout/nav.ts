@@ -13,11 +13,12 @@ import {
 	Users,
 } from "@lucide/svelte";
 import type { AuthUser } from "$lib/api/auth";
+import type { Pathname } from "$app/types";
 
 type Role = AuthUser["role"];
 
 export interface NavItem {
-	href: string;
+	href: Pathname;
 	label: string;
 	icon: typeof LayoutDashboard;
 	/** Sin `roles`, la entrada es visible para todos. */

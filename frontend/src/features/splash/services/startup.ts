@@ -1,4 +1,5 @@
 import { goto } from "$app/navigation";
+import { resolve } from "$app/paths";
 import { healthApi } from "$lib/api";
 import { configService } from "$lib/services/config";
 import { authStore } from "$lib/stores/auth.store";
@@ -7,7 +8,7 @@ import { splashStore } from "../stores/splash.store";
 const HEALTH_ATTEMPTS = 3;
 const HEALTH_RETRY_DELAY_MS = 1000;
 
-const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+const sleep = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 async function isServerReachable(): Promise<boolean> {
 	for (let attempt = 1; attempt <= HEALTH_ATTEMPTS; attempt++) {
@@ -25,7 +26,7 @@ export async function startup(): Promise<void> {
 	splashStore.step("Cargando configuracion...", 20);
 	const config = configService.load();
 	if (!config.installed) {
-		await goto("/setup", { replaceState: true });
+		await goto(resolve("/setup"), { replaceState: true });
 		return;
 	}
 
@@ -39,5 +40,5 @@ export async function startup(): Promise<void> {
 	await authStore.bootstrap();
 
 	splashStore.step("Listo", 100);
-	await goto(authStore.current().status === "authenticated" ? "/dashboard" : "/login", { replaceState: true });
+	await goto(resolve(authStore.current().status === "authenticated" ? "/dashboard" : "/login"), { replaceState: true });
 }

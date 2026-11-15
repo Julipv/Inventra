@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { resolve } from "$app/paths";
 	import { page } from "$app/stores";
 	import { PanelLeftClose, PanelLeftOpen } from "@lucide/svelte";
 	import logo from "$lib/assets/logo/logo.png";
@@ -41,7 +42,7 @@
 		{#each items as item (item.href)}
 			{@const active = isActive($page.url.pathname, item.href)}
 			<a
-				href={item.href}
+				href={resolve(item.href)}
 				title={collapsed ? item.label : undefined}
 				aria-current={active ? "page" : undefined}
 				class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base {active

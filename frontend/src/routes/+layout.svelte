@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { page } from "$app/stores";
 	import { authStore } from "$lib/stores/auth.store";
 	import "$lib/stores/theme.store";
@@ -15,7 +16,7 @@
 	$effect(() => {
 		if (isPublic) return;
 		if ($authStore.status === "idle") authStore.bootstrap();
-		if ($authStore.status === "unauthenticated") goto("/login");
+		if ($authStore.status === "unauthenticated") goto(resolve("/login"));
 	});
 </script>
 

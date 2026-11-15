@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { resolve } from "$app/paths";
 	import { reportsApi, type InventorySummary, type LowStockItem, type SalesByDayPoint } from "$lib/api/reports";
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
@@ -20,6 +21,7 @@
 	const week = $derived.by(() => {
 		const byDay = new Map(salesByDay.map((p) => [p.day, p]));
 		return Array.from({ length: 7 }, (_, i) => {
+			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 			const date = new Date();
 			date.setDate(date.getDate() - 6 + i);
 			const point = byDay.get(dayKey(date));
@@ -101,7 +103,7 @@
 
 			<Panel title="Pocas existencias" description="{LOW_STOCK_THRESHOLD} unidades o menos">
 				{#snippet actions()}
-					<a href="/inventory" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface-2">
+					<a href={resolve("/inventory")} class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface-2">
 						Ver inventario
 					</a>
 				{/snippet}

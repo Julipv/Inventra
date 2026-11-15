@@ -9,6 +9,7 @@
 
 	const LOW_STOCK_THRESHOLD = 5;
 	const isoDay = (d: Date) => d.toLocaleDateString("en-CA");
+	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 	const monthAgo = new Date();
 	monthAgo.setDate(monthAgo.getDate() - 30);
 

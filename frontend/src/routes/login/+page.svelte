@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -12,7 +13,7 @@
 	let loading = $state(false);
 
 	$effect(() => {
-		if ($authStore.status === "authenticated") goto("/dashboard", { replaceState: true });
+		if ($authStore.status === "authenticated") goto(resolve("/dashboard"), { replaceState: true });
 	});
 
 	async function submit(event: SubmitEvent) {
@@ -56,7 +57,7 @@
 
 		<p class="text-center text-sm text-fg-muted">
 			Primera vez en este equipo?
-			<a href="/setup" class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalacion</a>
+			<a href={resolve("/setup")} class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalacion</a>
 		</p>
 	</div>
 </main>

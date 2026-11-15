@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { ChevronDown, LogOut } from "@lucide/svelte";
 	import { ROLE_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
@@ -8,7 +9,7 @@
 
 	async function logout() {
 		await authStore.logout();
-		goto("/login");
+		goto(resolve("/login"));
 	}
 </script>
 

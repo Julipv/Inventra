@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
+	import { resolve } from "$app/paths";
 	import { authApi } from "$lib/api/auth";
 	import { ApiError } from "$lib/api/client";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -22,7 +23,7 @@
 
 	async function connectExisting() {
 		markInstalled();
-		await goto("/login");
+		await goto(resolve("/login"));
 	}
 
 	async function submit(event: SubmitEvent) {
