@@ -7,8 +7,11 @@ const { PAYMENT_METHODS, round2 } = require('../sales/sales.validators');
 const repository = require('./cash.repository');
 const { openSchema, closeSchema, listQuerySchema } = require('./cash.validators');
 
-// shortcut: no refunds exist yet, Task 3 (returns) replaces this body with the session's refund sums.
-const sumRefunds = async (tx, cashSessionId) => ({ cash: 0, other: 0 });
+const sumRefunds = async (tx, cashSessionId) => {
+  const rows = await repository.refundsByMethod(tx, cashSessionId);
+  const sum = (matches) => round2(rows.filter(matches).reduce((acc, row) => acc + Number(row._sum.total), 0));
+  return { cash: sum((row) => row.refundMethod === 'CASH'), other: sum((row) => row.refundMethod !== 'CASH') };
+};
 
 const loadSession = async (tx, user, id) => {
   const session = await repository.findById(tx, user.companyId, id);
@@ -51,8 +54,10 @@ const openSession = ({ companyId, id: userId }, body) => {
   });
 };
 
-const requireOpenSession = async (tx, { companyId, userId }) => {
-  const session = await repository.findOpen(tx, companyId, userId);
+const findOpenSession = (tx, { companyId, userId }) => repository.findOpen(tx, companyId, userId);
+
+const requireOpenSession = async (tx, actor) => {
+  const session = await findOpenSession(tx, actor);
   if (!session) throw new AppError('Abre la caja antes de vender', 409, 'CASH_SESSION_REQUIRED');
   return session;
 };
@@ -79,4 +84,4 @@ const closeSession = (user, id, body) => {
 
 const listSessions = (companyId, query) => repository.list(companyId, validate(listQuerySchema, query));
 
-module.exports = { openSession, requireOpenSession, getCurrent, getSummary, closeSession, listSessions };
+module.exports = { openSession, findOpenSession, requireOpenSession, getCurrent, getSummary, closeSession, listSessions };

@@ -1,10 +1,12 @@
 const crypto = require('crypto');
 const { Prisma } = require('@prisma/client');
+const prisma = require('../../core/database/prisma');
 const salesRepository = require('./sales.repository');
+const returnsRepository = require('./sales.returns.repository');
 const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
 const { runSerializable } = require('../../core/database/serializable');
-const { saleSchema, listQuerySchema, mergeItems } = require('./sales.validators');
+const { saleSchema, voidSchema, returnSchema, listQuerySchema, mergeItems } = require('./sales.validators');
 const cashService = require('../cash/cash.service');
 const networkService = require('../network/network.service');
 
@@ -53,10 +55,29 @@ const createSale = async (body, userId, { nodeId = null } = {}) => {
 const getSales = (companyId, query) =>
   salesRepository.getSales(companyId, validate(listQuerySchema, query));
 
-const getSaleById = async (companyId, saleId) => {
-  const sale = await salesRepository.getSaleById(companyId, saleId);
+const findSale = async (tx, companyId, saleId) => {
+  const sale = await salesRepository.getSaleById(tx, companyId, saleId);
   if (!sale) throw new AppError('Venta no encontrada', 404);
   return sale;
 };
 
-module.exports = { createSale, getSales, getSaleById };
+const getSaleById = (companyId, saleId) => findSale(prisma, companyId, saleId);
+
+const voidSale = ({ companyId, id: userId }, saleId, body) => {
+  const { reason } = validate(voidSchema, body);
+  return runSerializable(async (tx) => {
+    await returnsRepository.voidSale(tx, await findSale(tx, companyId, saleId), userId, reason);
+    return findSale(tx, companyId, saleId);
+  });
+};
+
+const createReturn = ({ companyId, id: userId }, saleId, body) => {
+  const data = validate(returnSchema, body);
+  const resolveRefundSessionId = async (tx, method) => method === 'CASH'
+    ? (await cashService.requireOpenSession(tx, { companyId, userId })).id
+    : (await cashService.findOpenSession(tx, { companyId, userId }))?.id ?? null;
+  return runSerializable(async (tx) =>
+    returnsRepository.createReturn(tx, await findSale(tx, companyId, saleId), { ...data, userId }, resolveRefundSessionId));
+};
+
+module.exports = { createSale, getSales, getSaleById, voidSale, createReturn };

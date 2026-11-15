@@ -6,16 +6,26 @@ const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'MIXED', 'OTHER'];
 
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
 
+const quantitySchema = z.number().positive().max(100000).multipleOf(0.01, 'La cantidad admite máximo 2 decimales');
+
 const saleSchema = z.object({
-  items: z.array(z.object({
-    productId: z.uuid(),
-    quantity: z.number().positive().max(100000).multipleOf(0.01, 'La cantidad admite máximo 2 decimales'),
-  })).min(1, 'La venta debe incluir al menos un producto').max(100, 'La venta no puede incluir más de 100 productos'),
+  items: z.array(z.object({ productId: z.uuid(), quantity: quantitySchema }))
+    .min(1, 'La venta debe incluir al menos un producto').max(100, 'La venta no puede incluir más de 100 productos'),
   payment_method: z.enum(PAYMENT_METHODS).default('CASH'),
   customer_id: z.string().nullish(),
   idempotency_key: z.string().min(8).max(100).optional(),
   paid_amount: z.number().min(0).optional().transform((value) => value === undefined ? value : round2(value)),
   notes: z.string().max(500).optional(),
+});
+
+const voidSchema = z.object({ reason: z.string().trim().min(5).max(300) });
+
+const returnSchema = z.object({
+  items: z.array(z.object({ saleItemId: z.uuid(), quantity: quantitySchema }))
+    .min(1, 'La devolución debe incluir al menos una línea').max(100, 'La devolución no puede incluir más de 100 líneas')
+    .refine((items) => new Set(items.map(({ saleItemId }) => saleItemId)).size === items.length, 'Cada línea solo puede aparecer una vez'),
+  refundMethod: z.enum(['CASH', 'ORIGINAL']),
+  reason: z.string().trim().max(300).optional(),
 });
 
 const listQuerySchema = z.object({
@@ -56,4 +66,6 @@ const computeTotals = (lines, paymentMethod, paidAmount) => {
   return { ...amounts, paidAmount: paid, changeAmount: round2(paid - total) };
 };
 
-module.exports = { TAX_RATES, PAYMENT_METHODS, round2, splitTax, saleSchema, listQuerySchema, mergeItems, computeTotals };
+module.exports = {
+  TAX_RATES, PAYMENT_METHODS, round2, splitTax, saleSchema, voidSchema, returnSchema, listQuerySchema, mergeItems, computeTotals,
+};

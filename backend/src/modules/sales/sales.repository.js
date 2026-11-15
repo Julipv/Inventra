@@ -1,6 +1,6 @@
 const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
-const { computeTotals } = require('./sales.validators');
+const { computeTotals, round2 } = require('./sales.validators');
 const { applyStockChange } = require('../inventory/inventory.repository');
 
 const SALE_INCLUDE = {
@@ -97,10 +97,23 @@ const getSales = async (companyId, { limit, cursor, from, to }) => {
   return { items, nextCursor: rows.length > limit ? items[limit - 1].id : null };
 };
 
-const getSaleById = (companyId, saleId) =>
-  prisma.sale.findFirst({
-    where: { companyId, id: saleId },
-    include: { ...SALE_INCLUDE, movements: { select: { id: true, type: true, quantity: true, status: true, createdAt: true } } },
-  });
+const DETAIL_INCLUDE = {
+  ...SALE_INCLUDE,
+  returns: { include: { items: true }, orderBy: { createdAt: 'asc' } },
+  movements: { select: { id: true, type: true, quantity: true, status: true, createdAt: true } },
+};
+
+const withReturnedQuantities = (sale) => {
+  const returnedItems = sale.returns.flatMap(({ items }) => items);
+  const returnedQuantity = (saleItemId) => round2(returnedItems
+    .filter((item) => item.saleItemId === saleItemId)
+    .reduce((acc, { quantity }) => acc + Number(quantity), 0));
+  return { ...sale, items: sale.items.map((item) => ({ ...item, returnedQuantity: returnedQuantity(item.id) })) };
+};
+
+const getSaleById = async (tx, companyId, saleId) => {
+  const sale = await tx.sale.findFirst({ where: { companyId, id: saleId }, include: DETAIL_INCLUDE });
+  return sale && withReturnedQuantities(sale);
+};
 
 module.exports = { createSale, findByIdempotencyKey, getSales, getSaleById };

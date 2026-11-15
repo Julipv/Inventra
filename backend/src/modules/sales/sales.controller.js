@@ -40,8 +40,28 @@ const getSaleById = async (req, res, next) => {
   }
 };
 
+const voidSale = async (req, res, next) => {
+  try {
+    const sale = await salesService.voidSale(req.user, req.params.id, req.body);
+    res.json({ status: 'success', data: sale });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createReturn = async (req, res, next) => {
+  try {
+    const saleReturn = await salesService.createReturn(req.user, req.params.id, req.body);
+    res.status(201).json({ status: 'success', data: saleReturn });
+  } catch (error) {
+    next(error);
+  }
+};
+
 module.exports = {
   createSale,
   getSales,
   getSaleById,
+  voidSale,
+  createReturn,
 };

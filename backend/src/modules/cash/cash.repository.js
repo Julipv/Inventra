@@ -18,6 +18,9 @@ const salesByMethod = (tx, cashSessionId) =>
     _sum: { total: true, taxTotal: true },
   });
 
+const refundsByMethod = (tx, cashSessionId) =>
+  tx.saleReturn.groupBy({ by: ['refundMethod'], where: { cashSessionId }, _sum: { total: true } });
+
 const list = async (companyId, { status, limit, cursor }) => {
   const rows = await prisma.cashSession.findMany({
     where: { companyId, status },
@@ -30,4 +33,4 @@ const list = async (companyId, { status, limit, cursor }) => {
   return { items, nextCursor: rows.length > limit ? items[limit - 1].id : null };
 };
 
-module.exports = { findOpen, findById, create, close, salesByMethod, list };
+module.exports = { findOpen, findById, create, close, salesByMethod, refundsByMethod, list };
