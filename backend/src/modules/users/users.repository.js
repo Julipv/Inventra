@@ -1,24 +1,34 @@
+const AppError = require('../../core/errors/AppError');
 const prisma = require('../../core/database/prisma');
 const { ROLES } = require('../../shared/constants/roles.constants');
 
 const REVOKE_SESSIONS = { tokenVersion: { increment: 1 } };
 
-const findUserByEmail = async (email) => {
-  return prisma.user.findUnique({
-    where: { email }
+const findUserByUsername = (username) => prisma.user.findUnique({ where: { username } });
+
+// Correo y usuario son únicos en toda la instalación; avisa antes de chocar con el índice.
+const assertCredentialsFree = async ({ email, username }, exceptUserId = null, client = prisma) => {
+  const taken = await client.user.findFirst({
+    where: { OR: [email ? { email } : null, username ? { username } : null].filter(Boolean), NOT: exceptUserId ? { id: exceptUserId } : undefined },
+    select: { email: true, username: true },
   });
+  if (!taken) return;
+  throw taken.username === username
+    ? new AppError('Ese usuario ya existe, elige otro', 409, 'USERNAME_TAKEN')
+    : new AppError('El correo electrónico ya se encuentra registrado', 409);
 };
 
 const findUserById = async (id) => {
   return prisma.user.findUnique({ where: { id } });
 };
 
-const createUser = async ({ companyId, name, email, passwordHash, role }) => {
+const createUser = async ({ companyId, name, username, email, passwordHash, role }) => {
   // Nunca se devuelve passwordHash para no exponer credenciales en respuestas HTTP.
   return prisma.user.create({
     data: {
       companyId,
       name,
+      username,
       email,
       passwordHash,
       role: role || ROLES.WORKER
@@ -26,6 +36,7 @@ const createUser = async ({ companyId, name, email, passwordHash, role }) => {
     select: {
       id: true,
       name: true,
+      username: true,
       email: true,
       role: true,
       isActive: true,
@@ -80,6 +91,7 @@ const userSafeSelect = {
   id: true,
   companyId: true,
   name: true,
+  username: true,
   email: true,
   role: true,
   isActive: true,
@@ -89,7 +101,8 @@ const userSafeSelect = {
 module.exports = {
   REVOKE_SESSIONS,
   findUserById,
-  findUserByEmail,
+  findUserByUsername,
+  assertCredentialsFree,
   createUser,
   listUsersByCompany,
   findUserByIdAndCompany,

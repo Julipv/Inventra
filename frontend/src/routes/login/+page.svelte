@@ -1,4 +1,5 @@
 <script lang="ts">
+	import FullscreenButton from "$lib/components/layout/FullscreenButton.svelte";
 	import { errorMessage } from "$lib/format";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
@@ -10,7 +11,7 @@
 	import LegalFooter from "$features/legal/LegalFooter.svelte";
 	import { authStore } from "$lib/stores/auth.store";
 
-	let email = $state("");
+	let username = $state("");
 	let password = $state("");
 	let error = $state<string | null>(null);
 	let loading = $state(false);
@@ -24,7 +25,7 @@
 		error = null;
 		loading = true;
 		try {
-			await authStore.login(email.trim(), password);
+			await authStore.login(username.trim(), password);
 		} catch (err) {
 			error = errorMessage(err, "No se pudo iniciar sesión");
 		} finally {
@@ -35,6 +36,7 @@
 
 <main class="relative isolate grid h-dvh place-items-center overflow-hidden bg-bg p-4">
 	<div class="aurora" aria-hidden="true"></div>
+	<div class="absolute top-4 right-4"><FullscreenButton /></div>
 	<div class="grid w-full max-w-sm gap-8">
 		<header class="grid justify-items-center gap-3 text-center">
 			<img src={logo} alt="" class="size-14 object-contain" draggable="false" />
@@ -45,8 +47,9 @@
 		</header>
 
 		<form onsubmit={submit} class="grid gap-4 rounded-lg border border-border bg-surface p-6">
-			<Field label="Correo">
-				<input bind:value={email} type="email" required autocomplete="email" disabled={loading} class="input" />
+			<Field label="Usuario">
+				<!-- svelte-ignore a11y_autofocus -->
+				<input bind:value={username} required autocomplete="username" autocapitalize="off" spellcheck="false" autofocus disabled={loading} class="input" />
 			</Field>
 			<Field label="Contraseña">
 				<input bind:value={password} type="password" required autocomplete="current-password" disabled={loading} class="input" />

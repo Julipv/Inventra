@@ -16,6 +16,7 @@
 	let companyName = $state("");
 	let adminName = $state("");
 	let adminEmail = $state("");
+	let adminUsername = $state("");
 	let adminPassword = $state("");
 	let adminConfirm = $state("");
 	let error = $state<string | null>(null);
@@ -49,6 +50,7 @@
 			await authApi.setup({
 				company_name: companyName.trim(),
 				admin_name: adminName.trim(),
+				username: adminUsername.trim().toLowerCase(),
 				email: adminEmail.trim().toLowerCase(),
 				password: adminPassword,
 				acceptTerms: true,
@@ -78,7 +80,10 @@
 		<Field label="Tu nombre (administrador)">
 			<input bind:value={adminName} required minlength="2" autocomplete="name" disabled={loading} class="input" />
 		</Field>
-		<Field label="Correo">
+		<Field label="Usuario" hint="Para entrar. De 3 a 30 letras o números, sin espacios (ej.: caja1)">
+			<input bind:value={adminUsername} required minlength="3" maxlength="30" pattern="[A-Za-z0-9._\-]+" autocapitalize="off" spellcheck="false" autocomplete="username" disabled={loading} class="input" />
+		</Field>
+		<Field label="Correo" hint="Para recuperar la cuenta">
 			<input bind:value={adminEmail} type="email" required autocomplete="email" disabled={loading} class="input" />
 		</Field>
 		<Field label="Contraseña" hint="Entre 8 y 72 caracteres">

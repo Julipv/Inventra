@@ -34,6 +34,7 @@ const requireAuth = async (req, res, next) => {
         id: true,
         companyId: true,
         name: true,
+        username: true,
         email: true,
         role: true,
         isActive: true,

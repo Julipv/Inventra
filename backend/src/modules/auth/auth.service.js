@@ -15,6 +15,7 @@ const sanitizeUser = (user) => ({
   companyId: user.companyId,
   name: user.name,
   email: user.email,
+  username: user.username,
   role: user.role,
   isActive: user.isActive,
   createdAt: user.createdAt,
@@ -28,7 +29,7 @@ const setupInitialAdmin = async (body) => {
       'TERMS_REQUIRED',
     );
   }
-  const { company_name, admin_name, email, password } = validate(setupSchema, body);
+  const { company_name, admin_name, username, email, password } = validate(setupSchema, body);
   const passwordHash = await hashPassword(password);
 
   return prisma.$transaction(async (tx) => {
@@ -43,13 +44,7 @@ const setupInitialAdmin = async (body) => {
       throw new AppError('La empresa inicial ya fue configurada en esta instalación', 409);
     }
 
-    const existingUser = await tx.user.findUnique({
-      where: { email },
-    });
-
-    if (existingUser) {
-      throw new AppError('El correo electrónico ya se encuentra registrado', 409);
-    }
+    await usersRepository.assertCredentialsFree({ email, username }, null, tx);
 
     const company = await tx.company.create({
       data: {
@@ -61,6 +56,7 @@ const setupInitialAdmin = async (body) => {
       data: {
         companyId: company.id,
         name: admin_name,
+        username,
         email,
         passwordHash,
         role: ROLES.ADMIN,
@@ -69,6 +65,7 @@ const setupInitialAdmin = async (body) => {
         id: true,
         companyId: true,
         name: true,
+        username: true,
         email: true,
         role: true,
         isActive: true,
@@ -89,17 +86,13 @@ const setupInitialAdmin = async (body) => {
 };
 
 const register = async (companyId, body) => {
-  const { name, email, password, role } = validate(registerSchema, body);
-
-  // Evita duplicados antes de llegar a la restricción unica de la base de datos.
-  const existingUser = await usersRepository.findUserByEmail(email);
-  if (existingUser) {
-    throw new AppError('El correo electrónico ya se encuentra registrado', 409);
-  }
+  const { name, username, email, password, role } = validate(registerSchema, body);
+  await usersRepository.assertCredentialsFree({ email, username });
 
   return usersRepository.createUser({
     companyId,
     name,
+    username,
     email,
     passwordHash: await hashPassword(password),
     role,
@@ -107,8 +100,8 @@ const register = async (companyId, body) => {
 };
 
 const login = async (body) => {
-  const { email, password } = validate(loginSchema, body);
-  const user = await usersRepository.findUserByEmail(email);
+  const { username, password } = validate(loginSchema, body);
+  const user = await usersRepository.findUserByUsername(username);
 
   const passwordMatches = await verifyPassword(password, user?.passwordHash);
   if (!user || !user.isActive || !passwordMatches) {

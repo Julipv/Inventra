@@ -1,23 +1,25 @@
 const { z } = require('zod');
 const { ALLOWED_ROLES } = require('../../shared/constants/roles.constants');
-const { passwordField, emailField, nameField } = require('../../core/validation/fields');
+const { passwordField, emailField, nameField, usernameField } = require('../../core/validation/fields');
 
 const setupSchema = z.object({
   company_name: nameField,
   admin_name: nameField,
+  username: usernameField,
   email: emailField,
   password: passwordField,
 });
 
 const registerSchema = z.object({
   name: nameField,
+  username: usernameField,
   email: emailField,
   password: passwordField,
   role: z.enum(ALLOWED_ROLES).optional(),
 });
 
 const loginSchema = z.object({
-  email: emailField,
+  username: z.string().trim().toLowerCase().min(1),
   password: z.string().min(1),
 });
 

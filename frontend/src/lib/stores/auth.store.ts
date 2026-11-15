@@ -40,10 +40,10 @@ export const authStore = {
     }
   },
 
-  async login(email: string, password: string) {
+  async login(username: string, password: string) {
     state.update((s) => ({ ...s, status: "loading", error: null }));
     try {
-      const { token, user } = await authApi.login({ email, password });
+      const { token, user } = await authApi.login({ username, password });
       state.set({ token, user, status: "authenticated", error: null });
       return user;
     } catch (err) {

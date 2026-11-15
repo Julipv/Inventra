@@ -22,6 +22,7 @@ const createUser = (companyId, suffix, role) =>
       companyId,
       name: `${role} Test`,
       email: `${role.toLowerCase()}-${suffix}@example.com`,
+      username: `${role.toLowerCase()}-${suffix}`,
       passwordHash: 'not-used-in-tests',
       role,
     },

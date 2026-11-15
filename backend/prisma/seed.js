@@ -45,6 +45,7 @@ async function main() {
     data: {
       companyId: company.id,
       name: 'Carlos Martinez',
+      username: 'admin',
       email: DEMO_ADMIN_EMAIL,
       passwordHash,
       role: 'ADMIN',
@@ -55,6 +56,7 @@ async function main() {
     data: {
       companyId: company.id,
       name: 'Ana Lopez',
+      username: 'ana.lopez',
       email: 'ana.lopez@laesquina.local',
       passwordHash: await hashPassword('supervisor123'),
       role: 'SUPERVISOR',
@@ -65,6 +67,7 @@ async function main() {
     data: {
       companyId: company.id,
       name: 'Pedro Ramirez',
+      username: 'pedro.ramirez',
       email: 'pedro.ramirez@laesquina.local',
       passwordHash: await hashPassword('cajero12345'),
       role: 'CASHIER',
@@ -75,6 +78,7 @@ async function main() {
     data: {
       companyId: company.id,
       name: 'Lucia Gomez',
+      username: 'lucia.gomez',
       email: 'lucia.gomez@laesquina.local',
       passwordHash: await hashPassword('cajero12345'),
       role: 'CASHIER',
@@ -82,10 +86,10 @@ async function main() {
   });
 
   console.log('Usuarios creados:');
-  console.log(`  Admin:      ${admin.email} / ${DEMO_ADMIN_PASSWORD}`);
-  console.log(`  Supervisor: ${supervisor.email} / supervisor123`);
-  console.log(`  Cajero 1:   ${cajero1.email} / cajero12345`);
-  console.log(`  Cajero 2:   ${cajero2.email} / cajero12345`);
+  console.log(`  Admin:      ${admin.username} / ${DEMO_ADMIN_PASSWORD}`);
+  console.log(`  Supervisor: ${supervisor.username} / supervisor123`);
+  console.log(`  Cajero 1:   ${cajero1.username} / cajero12345`);
+  console.log(`  Cajero 2:   ${cajero2.username} / cajero12345`);
 
   const proveedores = await Promise.all([
     prisma.provider.create({

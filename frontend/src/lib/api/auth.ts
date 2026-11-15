@@ -4,6 +4,7 @@ export interface AuthUser {
   id: string;
   companyId: string;
   name: string;
+  username: string;
   email: string;
   role: "ADMIN" | "SUPERVISOR" | "CASHIER" | "BILLETERA" | "WORKER";
   isActive: boolean;
@@ -13,6 +14,7 @@ export interface AuthUser {
 export interface SetupPayload {
   company_name: string;
   admin_name: string;
+  username: string;
   email: string;
   password: string;
   acceptTerms: true;
@@ -20,7 +22,7 @@ export interface SetupPayload {
 }
 
 export interface LoginPayload {
-  email: string;
+  username: string;
   password: string;
 }
 
@@ -65,6 +67,7 @@ export const authApi = {
 
   async register(payload: {
     name: string;
+    username: string;
     email: string;
     password: string;
     role: AuthUser["role"];

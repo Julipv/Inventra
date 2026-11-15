@@ -31,13 +31,10 @@ const updateUser = async ({ companyId, targetUserId, actorUserId, body }) => {
     updateData.name = data.name;
   }
 
-  if (data.email !== undefined) {
-    const userWithEmail = await usersRepository.findUserByEmail(data.email);
-    if (userWithEmail && userWithEmail.id !== targetUserId) {
-      throw new AppError('El correo electrónico ya se encuentra registrado', 409);
-    }
-
-    updateData.email = data.email;
+  if (data.email !== undefined || data.username !== undefined) {
+    await usersRepository.assertCredentialsFree({ email: data.email, username: data.username }, targetUserId);
+    if (data.email !== undefined) updateData.email = data.email;
+    if (data.username !== undefined) updateData.username = data.username;
   }
 
   if (data.role !== undefined) {

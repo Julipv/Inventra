@@ -9,6 +9,7 @@ const { LEGAL_VERSION } = require('../../src/shared/constants/legal.constants');
 const body = {
   company_name: 'Acme',
   admin_name: 'Admin',
+  username: 'admin',
   email: 'a@b.co',
   password: 'password123',
   acceptTerms: true,
@@ -52,7 +53,7 @@ test('setupInitialAdmin guarda version, fecha y administrador que aceptaron', as
       update: async ({ where, data }) => { accepted = { where, data }; return { id: where.id, ...data }; },
     },
     user: {
-      findUnique: async () => null,
+      findFirst: async () => null,
       create: async ({ data }) => ({ id: 'admin-1', ...data }),
     },
   });

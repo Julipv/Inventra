@@ -6,6 +6,7 @@ export interface User {
   id: string;
   companyId: string;
   name: string;
+  username: string;
   email: string;
   role: UserRole;
   isActive: boolean;
@@ -14,6 +15,7 @@ export interface User {
 
 export interface CreateUserPayload {
   name: string;
+  username: string;
   email: string;
   password: string;
   role: UserRole;
@@ -24,7 +26,7 @@ export const usersApi = {
     const res = await api.get("/users");
     return unwrap<User[]>(res);
   },
-  update: async (id: string, data: Partial<Pick<User, "name" | "email" | "role" | "isActive">>): Promise<User> => {
+  update: async (id: string, data: Partial<Pick<User, "name" | "username" | "email" | "role" | "isActive">>): Promise<User> => {
     const res = await api.patch(`/users/${id}`, data);
     return unwrap<User>(res);
   },
