@@ -5,17 +5,14 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
-	import { formatCOP, formatDate, localDayRange, UNIT_LABEL } from "$lib/format";
-
-	const LOW_STOCK_THRESHOLD = 5;
-	const isoDay = (d: Date) => d.toLocaleDateString("en-CA");
+	import { formatCOP, formatDate, localDay, localDayRange, LOW_STOCK_THRESHOLD, UNIT_LABEL } from "$lib/format";
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 	const monthAgo = new Date();
 	monthAgo.setDate(monthAgo.getDate() - 30);
 
 	let tab = $state<"sales" | "top" | "stock">("sales");
-	let from = $state(isoDay(monthAgo));
-	let to = $state(isoDay(new Date()));
+	let from = $state(localDay(monthAgo));
+	let to = $state(localDay(new Date()));
 	let sales = $state<SalesByDayPoint[]>([]);
 	let top = $state<TopProduct[]>([]);
 	let lowStock = $state<LowStockItem[]>([]);

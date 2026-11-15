@@ -17,6 +17,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
+	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
 	import { formatDateTime, MOVEMENT_LABEL, UNIT_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
@@ -47,7 +48,7 @@
 	let submitting = $state(false);
 
 	const role = $derived($authStore.user?.role);
-	const canReview = $derived(role === "ADMIN" || role === "SUPERVISOR");
+	const canReview = $derived(hasRole(MANAGER_ROLES, role));
 	const movementTypes = $derived(MOVEMENT_TYPES.filter((t) => t !== "RETURN" || role !== "WORKER"));
 	const needsApproval = $derived(APPROVAL_TYPES.includes(movement.type));
 

@@ -18,14 +18,15 @@
 	let moreError = $state<string | null>(null);
 	let from = $state("");
 	let to = $state("");
-
-	const range = () => localDayRange(from, to);
+	// "Cargar mas" sigue el rango ya aplicado, no lo que este escrito en los filtros.
+	let applied = localDayRange("", "");
 
 	async function load() {
 		loading = true;
 		error = null;
+		applied = localDayRange(from, to);
 		try {
-			({ items: sales, nextCursor } = await salesApi.list({ limit: PAGE_SIZE, ...range() }));
+			({ items: sales, nextCursor } = await salesApi.list({ limit: PAGE_SIZE, ...applied }));
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudieron cargar las ventas";
 		} finally {
@@ -38,7 +39,7 @@
 		loadingMore = true;
 		moreError = null;
 		try {
-			const page = await salesApi.list({ limit: PAGE_SIZE, cursor: nextCursor, ...range() });
+			const page = await salesApi.list({ limit: PAGE_SIZE, cursor: nextCursor, ...applied });
 			sales = [...sales, ...page.items];
 			nextCursor = page.nextCursor;
 		} catch (err) {

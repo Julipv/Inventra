@@ -5,6 +5,7 @@
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { homeFor } from "$lib/components/layout/nav";
 	import { authStore } from "$lib/stores/auth.store";
 
 	let email = $state("");
@@ -13,7 +14,7 @@
 	let loading = $state(false);
 
 	$effect(() => {
-		if ($authStore.status === "authenticated") goto(resolve("/dashboard"), { replaceState: true });
+		if ($authStore.user) goto(resolve(homeFor($authStore.user.role)), { replaceState: true });
 	});
 
 	async function submit(event: SubmitEvent) {

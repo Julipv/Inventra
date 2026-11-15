@@ -9,6 +9,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
+	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
 	import { formatCOP, UNIT_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
@@ -31,7 +32,7 @@
 	let saving = $state(false);
 	let deactivating = $state<Product | null>(null);
 
-	const canManage = $derived(["ADMIN", "SUPERVISOR"].includes($authStore.user?.role ?? ""));
+	const canManage = $derived(hasRole(MANAGER_ROLES, $authStore.user?.role));
 	const filtered = $derived.by(() => {
 		const term = search.trim().toLowerCase();
 		if (!term) return products;

@@ -4,12 +4,10 @@
 	import { reportsApi, type InventorySummary, type LowStockItem, type SalesByDayPoint } from "$lib/api/reports";
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
-	import { formatCOP, formatCOPShort, UNIT_LABEL } from "$lib/format";
+	import { ADMIN_ROLES, hasRole } from "$lib/components/layout/nav";
+	import { formatCOP, formatCOPShort, formatWeekday, localDay, LOW_STOCK_THRESHOLD, UNIT_LABEL } from "$lib/format";
+	import { authStore } from "$lib/stores/auth.store";
 	import { companyStore } from "$lib/stores/company.store";
-
-	const LOW_STOCK_THRESHOLD = 5;
-	const dayKey = (d: Date) => d.toLocaleDateString("en-CA");
-	const dayLabel = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric" });
 
 	let summary = $state<InventorySummary | null>(null);
 	let lowStock = $state<LowStockItem[]>([]);
@@ -24,8 +22,8 @@
 			// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 			const date = new Date();
 			date.setDate(date.getDate() - 6 + i);
-			const point = byDay.get(dayKey(date));
-			return { label: dayLabel.format(date), total: point?.total ?? 0, count: point?.count ?? 0 };
+			const point = byDay.get(localDay(date));
+			return { label: formatWeekday(date), total: point?.total ?? 0, count: point?.count ?? 0 };
 		});
 	});
 	const today = $derived(week[6]);
@@ -39,7 +37,7 @@
 				reportsApi.inventorySummary(),
 				reportsApi.lowStock(LOW_STOCK_THRESHOLD),
 				reportsApi.salesByDay(),
-				companyStore.load(),
+				hasRole(ADMIN_ROLES, $authStore.user?.role) && companyStore.load(),
 			]);
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudieron cargar las metricas";

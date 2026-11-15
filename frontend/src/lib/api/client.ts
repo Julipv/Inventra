@@ -42,9 +42,9 @@ export class ApiError extends Error {
 const timeout = Number(import.meta.env.VITE_API_TIMEOUT) || 15000;
 
 const toApiError = (error: AxiosError<ApiErrorPayload>): ApiError => {
-  const data = error.response?.data;
-  const message = data?.message || error.message || "Error de red";
-  return new ApiError(message, error.response?.status || 0, data?.code ?? null);
+  if (!error.response) return new ApiError("Sin conexion con el servidor", 0);
+  const data = error.response.data;
+  return new ApiError(data?.message || error.message, error.response.status, data?.code ?? null);
 };
 
 const createClient = (): AxiosInstance => {

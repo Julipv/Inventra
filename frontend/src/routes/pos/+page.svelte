@@ -5,14 +5,13 @@
 	import { productsApi, type Product } from "$lib/api/products";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
+	import { hasRole, SALE_ROLES } from "$lib/components/layout/nav";
 	import { formatCOP } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 	import Cart from "$features/pos/Cart.svelte";
 	import Catalog from "$features/pos/Catalog.svelte";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
 	import { addProduct, emptyCart, removeLine, setQty } from "$features/pos/cart";
-
-	const SELLER_ROLES = ["ADMIN", "SUPERVISOR", "CASHIER", "BILLETERA"];
 
 	let products = $state<Product[]>([]);
 	let customers = $state<Customer[]>([]);
@@ -24,7 +23,7 @@
 	let result = $state<CheckoutResult | null>(null);
 	let catalog = $state<Catalog>();
 
-	const canSell = $derived(SELLER_ROLES.includes($authStore.user?.role ?? ""));
+	const canSell = $derived(hasRole(SALE_ROLES, $authStore.user?.role));
 	const selectedLine = $derived(cart.lines.find((l) => l.productId === selectedId));
 
 	async function load() {

@@ -8,18 +8,18 @@ const FLUSH_INTERVAL_MS = 30_000;
 
 interface QueueState {
   pending: number;
-  conflicts: QueuedSale[];
+  issues: QueuedSale[];
   flushing: boolean;
   lastSyncAt: string | null;
 }
 
-const state = writable<QueueState>({ pending: 0, conflicts: [], flushing: false, lastSyncAt: null });
+const state = writable<QueueState>({ pending: 0, issues: [], flushing: false, lastSyncAt: null });
 
 function refresh() {
   const sales = offlineQueue.list();
-  const conflicts = sales.filter((s) => s.lastStatus === "CONFLICT");
-  const pending = sales.length - conflicts.length;
-  state.update((s) => ({ ...s, pending, conflicts }));
+  const issues = sales.filter((s) => s.lastStatus !== "PENDING");
+  const pending = sales.filter((s) => s.lastStatus !== "CONFLICT").length;
+  state.update((s) => ({ ...s, pending, issues }));
   connectionStore.setPending(pending);
 }
 
@@ -28,6 +28,17 @@ async function flush() {
   const synced = await offlineQueue.flush(networkApi.submitSync);
   state.update((s) => ({ ...s, flushing: false, lastSyncAt: synced ? new Date().toISOString() : s.lastSyncAt }));
   refresh();
+}
+
+function heartbeat() {
+  const { nodeId } = configService.load();
+  if (!nodeId) return;
+  networkApi.heartbeat(nodeId, { status: "ONLINE" }).catch((err) => console.warn("Heartbeat fallido", err));
+}
+
+function cycle() {
+  heartbeat();
+  return flush();
 }
 
 let stop: (() => void) | null = null;
@@ -57,8 +68,8 @@ export const queueStore = {
     if (configService.load().nodeRole !== "SECONDARY") return () => {};
     if (stop) return stop;
     refresh();
-    flush();
-    const timer = setInterval(flush, FLUSH_INTERVAL_MS);
+    cycle();
+    const timer = setInterval(cycle, FLUSH_INTERVAL_MS);
     window.addEventListener("online", flush);
     stop = () => {
       clearInterval(timer);

@@ -1,6 +1,7 @@
 import { goto } from "$app/navigation";
 import { resolve } from "$app/paths";
 import { healthApi } from "$lib/api";
+import { homeFor } from "$lib/components/layout/nav";
 import { configService } from "$lib/services/config";
 import { authStore } from "$lib/stores/auth.store";
 import { splashStore } from "../stores/splash.store";
@@ -40,5 +41,6 @@ export async function startup(): Promise<void> {
 	await authStore.bootstrap();
 
 	splashStore.step("Listo", 100);
-	await goto(resolve(authStore.current().status === "authenticated" ? "/dashboard" : "/login"), { replaceState: true });
+	const { user } = authStore.current();
+	await goto(resolve(user ? homeFor(user.role) : "/login"), { replaceState: true });
 }

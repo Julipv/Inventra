@@ -34,7 +34,7 @@ export const authStore = {
       const user = await authApi.me();
       state.set({ token, user, status: "authenticated", error: null });
     } catch {
-      tokenStore.clear();
+      // Solo un 401 invalida el token y el interceptor ya lo borra; sin red se conserva.
       state.set({ ...initial, status: "unauthenticated" });
     }
   },
@@ -63,14 +63,6 @@ export const authStore = {
     } finally {
       state.set({ ...initial, status: "unauthenticated" });
     }
-  },
-
-  setUser(user: AuthUser) {
-    state.update((s) => ({ ...s, user, status: "authenticated" }));
-  },
-
-  reset() {
-    state.set(initial);
   },
 
   current(): AuthState {

@@ -10,7 +10,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE, SYNC_ENTITY_LABEL, SYNC_EVENT_LABEL } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { networkStore } from "$lib/stores/network.store";
 	import { queueStore } from "$features/offline/queue.store";
@@ -33,6 +33,7 @@
 	let issued = $state<{ nodeName: string; token: string } | null>(null);
 	let tokenOpen = $state(false);
 	let copied = $state(false);
+	let copyFailed = $state(false);
 	let rotating = $state<Node | null>(null);
 	let discarding = $state<QueuedSale | null>(null);
 
@@ -79,7 +80,7 @@
 	function showToken({ token, ...node }: NodeWithToken) {
 		networkStore.upsert(node);
 		issued = { nodeName: node.name, token };
-		copied = false;
+		copied = copyFailed = false;
 		tokenOpen = true;
 	}
 
@@ -110,8 +111,12 @@
 
 	async function copyToken() {
 		if (!issued) return;
-		await navigator.clipboard.writeText(issued.token);
-		copied = true;
+		try {
+			await navigator.clipboard.writeText(issued.token);
+			copied = true;
+		} catch {
+			copyFailed = true;
+		}
 	}
 </script>
 
@@ -138,16 +143,19 @@
 					<strong>{$queueStore.pending}</strong> {$queueStore.pending === 1 ? "venta espera" : "ventas esperan"} conexion con la caja principal.
 				{/if}
 			</p>
-			{#if $queueStore.conflicts.length > 0}
-				<h3 class="mt-6 mb-2 font-semibold text-warning">Ventas rechazadas por la caja principal</h3>
+			{#if $queueStore.issues.length > 0}
+				<h3 class="mt-6 mb-2 font-semibold text-warning">Ventas con problemas de sincronizacion</h3>
 				<ul class="divide-y divide-border rounded-lg border border-border">
-					{#each $queueStore.conflicts as sale (sale.idempotencyKey)}
+					{#each $queueStore.issues as sale (sale.idempotencyKey)}
 						<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
 							<div class="min-w-0">
 								<p class="font-medium tabular-nums">
 									{formatDateTime(sale.createdAt)} · {sale.data.items.length} productos · {PAYMENT_LABEL[sale.data.paymentMethod as keyof typeof PAYMENT_LABEL] ?? sale.data.paymentMethod}
 								</p>
-								<p class="text-sm text-fg-muted">{sale.lastReason ?? "Sin motivo informado"}</p>
+								<p class="text-sm text-fg-muted">
+									{sale.lastStatus === "CONFLICT" ? "Rechazada" : "Error del servidor, se reintentara"}: {sale.lastReason ??
+										"Sin motivo informado"}
+								</p>
 							</div>
 							<div class="flex gap-2">
 								<Button variant="ghost" onclick={() => (discarding = sale)}>Descartar</Button>
@@ -225,8 +233,8 @@
 				{@const status = STATUS_BADGE[entry.status]}
 				<tr>
 					<td class="whitespace-nowrap">{formatDateTime(entry.createdAt)}</td>
-					<td>{entry.eventType}</td>
-					<td>{entry.entityType}</td>
+					<td>{SYNC_EVENT_LABEL[entry.eventType] ?? entry.eventType}</td>
+					<td>{SYNC_ENTITY_LABEL[entry.entityType] ?? entry.entityType}</td>
 					<td class="text-right">{entry.attempts}</td>
 					<td><Badge tone={status.tone}>{status.label}</Badge></td>
 					<td class="text-sm text-fg-muted">{entry.lastError ?? "—"}</td>
@@ -273,6 +281,9 @@
 				{copied ? "Copiado" : "Copiar"}
 			</Button>
 		</div>
+		{#if copyFailed}
+			<Notice>No se pudo copiar el token: seleccionalo y copialo manualmente.</Notice>
+		{/if}
 	</div>
 	{#snippet footer()}
 		<Button variant="primary" onclick={() => (tokenOpen = false)}>Listo</Button>
