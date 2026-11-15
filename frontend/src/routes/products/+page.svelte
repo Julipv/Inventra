@@ -108,7 +108,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div class="relative w-full max-w-sm">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" aria-label="Buscar por nombre, codigo o categoria" class="input pl-10" />
+			<input bind:value={search} type="search" placeholder="Buscar por nombre, codigo o categoria" aria-label="Buscar por nombre, codigo o categoria" class="input pl-10" />
 		</div>
 		<div class="flex items-center gap-4">
 			<p class="text-sm text-fg-muted tabular-nums">

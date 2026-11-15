@@ -198,7 +198,7 @@
 	{#if tab === "stock"}
 		<div class="relative w-full max-w-sm">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" aria-label="Buscar por nombre o codigo" class="input pl-10" />
+			<input bind:value={search} type="search" placeholder="Buscar por nombre o codigo" aria-label="Buscar por nombre o codigo" class="input pl-10" />
 		</div>
 		<Table
 			label="Existencias"
@@ -213,7 +213,7 @@
 				<th>Producto</th>
 				<th class="text-right">Existencias</th>
 			{/snippet}
-			{#each filteredStock as item (item.product.id)}
+			{#each filteredStock as item (item.productId)}
 				{@const quantity = Number(item.quantity)}
 				<tr>
 					<td class="text-sm text-fg-muted">{item.product.code}</td>
@@ -265,8 +265,8 @@
 		<Field label="Producto" class="sm:col-span-2">
 			<select bind:value={movement.productId} required class="input">
 				<option value="" disabled>Elige un producto</option>
-				{#each stock as item (item.product.id)}
-					<option value={item.product.id}>{item.product.name} · {item.product.code}</option>
+				{#each stock as item (item.productId)}
+					<option value={item.productId}>{item.product.name} · {item.product.code}</option>
 				{/each}
 			</select>
 		</Field>
@@ -305,10 +305,10 @@
 		<p class="text-fg-muted">Escribe lo que contaste en el estante. Los productos sin cantidad no se incluyen.</p>
 		<div class="relative">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={countSearch} type="search" aria-label="Buscar producto a contar" class="input pl-10" />
+			<input bind:value={countSearch} type="search" placeholder="Buscar producto a contar" aria-label="Buscar producto a contar" class="input pl-10" />
 		</div>
 		<ul class="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-			{#each countRows as item (item.product.id)}
+			{#each countRows as item (item.productId)}
 				<li class="flex items-center justify-between gap-4 px-4 py-2">
 					<span class="min-w-0">
 						<span class="block truncate font-medium">{item.product.name}</span>
@@ -317,7 +317,7 @@
 						</span>
 					</span>
 					<input
-						bind:value={counted[item.product.id]}
+						bind:value={counted[item.productId]}
 						type="number"
 						min="0"
 						step="0.01"

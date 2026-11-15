@@ -2,8 +2,9 @@ import { api, unwrap } from "./client";
 import type { ProductUnit } from "./products";
 
 export interface StockItem {
+  productId: string;
   quantity: string | number;
-  product: { id: string; name: string; code: string; unit: ProductUnit };
+  product: { name: string; code: string; unit: ProductUnit };
 }
 
 export const MOVEMENT_TYPES = ["PURCHASE", "RETURN", "LOSS", "DAMAGE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"] as const;
