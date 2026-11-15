@@ -10,6 +10,7 @@
 		type NewMovementType,
 		type StockItem,
 	} from "$lib/api/inventory";
+	import Counts from "$features/inventory/Counts.svelte";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -27,7 +28,7 @@
 	const countFormId = `${movementFormId}-count`;
 	const emptyMovement = (): MovementForm => ({ productId: "", type: "PURCHASE", quantity: null, unitPrice: null, notes: "" });
 
-	let tab = $state<"stock" | "pending">("stock");
+	let tab = $state<"stock" | "pending" | "counts">("stock");
 	let stock = $state<StockItem[]>([]);
 	let pending = $state<Movement[]>([]);
 	let loading = $state(true);
@@ -50,6 +51,11 @@
 	const role = $derived($authStore.user?.role);
 	const canReview = $derived(hasRole(MANAGER_ROLES, role));
 	const movementTypes = $derived(MOVEMENT_TYPES.filter((t) => t !== "RETURN" || role !== "WORKER"));
+	const tabs = $derived([
+		{ id: "stock" as const, label: "Existencias" },
+		...(canReview ? [{ id: "pending" as const, label: "Por aprobar", count: pending.length }] : []),
+		{ id: "counts" as const, label: "Conteos" },
+	]);
 	const needsApproval = $derived(APPROVAL_TYPES.includes(movement.type));
 
 	const matches = (item: StockItem, term: string) =>
@@ -170,16 +176,7 @@
 
 <div class="flex h-full min-h-0 flex-col gap-4">
 	<div class="flex flex-wrap items-end justify-between gap-3">
-		{#if canReview}
-			<Tabs
-				label="Vistas de inventario"
-				bind:value={tab}
-				tabs={[
-					{ id: "stock", label: "Existencias" },
-					{ id: "pending", label: "Por aprobar", count: pending.length },
-				]}
-			/>
-		{/if}
+		<Tabs label="Vistas de inventario" bind:value={tab} {tabs} />
 		<div class="ml-auto flex gap-2">
 			<Button onclick={openCount}>
 				<ClipboardList size={18} aria-hidden="true" />
@@ -225,7 +222,7 @@
 				</tr>
 			{/each}
 		</Table>
-	{:else}
+	{:else if tab === "pending"}
 		<Table
 			label="Movimientos por aprobar"
 			rows={pending.length}
@@ -258,6 +255,8 @@
 				</tr>
 			{/each}
 		</Table>
+	{:else}
+		<Counts onreviewed={loadStock} />
 	{/if}
 </div>
 

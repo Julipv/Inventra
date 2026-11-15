@@ -58,9 +58,46 @@ export const inventoryApi = {
   },
 };
 
+export interface CountSummary {
+  id: string;
+  status: Movement["status"];
+  notes: string | null;
+  createdAt: string;
+  reviewedAt: string | null;
+  createdBy: { id: string; name: string };
+  reviewedBy: { id: string; name: string } | null;
+  _count: { items: number };
+}
+
+export interface CountItem {
+  id: string;
+  systemQuantity: string | number;
+  physicalQuantity: string | number;
+  difference: string | number;
+  product: { id: string; name: string; code: string; unit: ProductUnit };
+}
+
+export interface CountDetail extends CountSummary {
+  items: CountItem[];
+}
+
 export const countsApi = {
   // El servidor toma la cantidad del sistema al registrar: solo viaja lo contado.
   create: async (data: { items: Array<{ productId: string; physicalQuantity: number }>; notes?: string }): Promise<void> => {
     await api.post("/counts", data);
+  },
+  list: async (): Promise<CountSummary[]> => {
+    const res = await api.get("/counts");
+    return unwrap<CountSummary[]>(res);
+  },
+  get: async (id: string): Promise<CountDetail> => {
+    const res = await api.get(`/counts/${id}`);
+    return unwrap<CountDetail>(res);
+  },
+  approve: async (id: string): Promise<void> => {
+    await api.patch(`/counts/${id}/approve`);
+  },
+  reject: async (id: string, reason: string): Promise<void> => {
+    await api.patch(`/counts/${id}/reject`, { reason });
   },
 };
