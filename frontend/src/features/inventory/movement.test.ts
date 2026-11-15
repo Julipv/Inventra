@@ -9,3 +9,11 @@ describe("previewStock", () => {
   it("correction to the same quantity does nothing", () => expect(previewStock(12, 12, "set")).toEqual({ after: 12, change: 0, valid: false }));
   it("empty quantity is not valid", () => expect(previewStock(12, null, "in").valid).toBe(false));
 });
+
+import { reasonsFor } from "./movement";
+
+describe("reasonsFor", () => {
+  it("billetera cannot subtract", () => expect(reasonsFor("out", "BILLETERA")).toEqual([]));
+  it("billetera only receives merchandise", () => expect(reasonsFor("in", "BILLETERA").map((r) => r.type)).toEqual(["PURCHASE"]));
+  it("worker has no customer returns", () => expect(reasonsFor("in", "WORKER").map((r) => r.type)).toEqual(["PURCHASE", "ADJUSTMENT_IN"]));
+});

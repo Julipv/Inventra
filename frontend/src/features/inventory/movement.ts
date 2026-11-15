@@ -22,6 +22,12 @@ export const REASONS: Reason[] = [
 // Tipos que nunca pasan por aprobación (espejo de MOVEMENT_TYPES_REQUIRING_APPROVAL del backend).
 export const ALWAYS_APPLIES: NewMovementType[] = ["PURCHASE", "RETURN"];
 
+// Espejo de MOVEMENT_CREATE_ROLES del backend.
+export const reasonsFor = (direction: Direction, role: string | undefined) =>
+  REASONS.filter(
+    (r) => r.direction === direction && (role !== "BILLETERA" || r.type === "PURCHASE") && (role !== "WORKER" || r.type !== "RETURN"),
+  );
+
 export function previewStock(current: number, amount: number | null, direction: Direction) {
   const qty = amount ?? 0;
   const after = direction === "set" ? qty : direction === "in" ? current + qty : current - qty;

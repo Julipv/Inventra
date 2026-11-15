@@ -172,3 +172,9 @@ test('with approvals disabled movements and counts apply immediately', async () 
   assert.equal(count.body.data.status, 'APPROVED');
   assert.equal(await stockOf(company, product), 5);
 });
+
+test('pending outgoing movement larger than stock is rejected up front', async () => {
+  const { worker$, product } = await setup(10);
+  const res = await worker$.post('/inventory/movement', { product_id: product.id, type: 'LOSS', quantity: 50 });
+  assert.equal(res.status, 400);
+});

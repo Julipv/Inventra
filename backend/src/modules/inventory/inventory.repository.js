@@ -63,7 +63,9 @@ const createMovement = ({ company_id, product_id, created_by, type, quantity, un
     const stock = await tx.inventoryStock.findUnique({
       where: { companyId_productId: { companyId: company_id, productId: product_id } },
     });
-    const hasHistory = Number(stock?.quantity ?? 0) > 0 || Boolean(await tx.inventoryMovement.findFirst({
+    const available = Number(stock?.quantity ?? 0);
+    if (calculateNewStockQuantity(type, available, quantity) < 0) throw insufficientStock(available);
+    const hasHistory = available > 0 || Boolean(await tx.inventoryMovement.findFirst({
       where: { companyId: company_id, productId: product_id, status: 'APPROVED' },
       select: { id: true },
     }));

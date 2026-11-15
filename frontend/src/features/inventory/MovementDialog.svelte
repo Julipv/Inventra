@@ -7,7 +7,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { UNIT_LABEL } from "$lib/format";
-	import { ALWAYS_APPLIES, previewStock, REASONS, type Direction } from "./movement";
+	import { ALWAYS_APPLIES, previewStock, reasonsFor, type Direction } from "./movement";
 
 	let {
 		open = $bindable(false),
@@ -54,12 +54,11 @@
 		error = null;
 	});
 
-	// Roles con permisos limitados (espejo de MOVEMENT_CREATE_ROLES del backend).
-	const reasons = $derived(
-		REASONS.filter((r) => r.direction === direction && (role !== "BILLETERA" || r.type === "PURCHASE") && (role !== "WORKER" || r.type !== "RETURN")),
-	);
+	const reasons = $derived(reasonsFor(direction, role));
+	// Corregir usa ajustes: requiere el mismo permiso que un ajuste en contra.
+	const allowed = $derived(direction === "set" ? reasonsFor("out", role).some((r) => r.type === "ADJUSTMENT_OUT") : reasons.length > 0);
 	$effect(() => {
-		if (direction !== "set" && !reasons.some((r) => r.type === type)) type = reasons[0]?.type ?? "PURCHASE";
+		if (reasons.length && !reasons.some((r) => r.type === type)) type = reasons[0].type;
 	});
 
 	const product = $derived(stock.find((s) => s.productId === selectedId));
@@ -73,6 +72,10 @@
 		term ? stock.filter((s) => s.product.name.toLowerCase().includes(term) || s.product.code.toLowerCase().includes(term)).slice(0, 6) : [],
 	);
 	const allowedDirections = $derived(role === "BILLETERA" ? DIRECTIONS.filter((d) => d.id === "in") : DIRECTIONS);
+	// Así BILLETERA nunca queda en "Restar" con un motivo de suma.
+	$effect(() => {
+		if (!allowedDirections.some((d) => d.id === direction)) direction = "in";
+	});
 	const quantityLabel = $derived(
 		{ in: "¿Cuántas unidades entran?", out: "¿Cuántas unidades salen?", set: "¿Cuántas hay realmente?" }[direction],
 	);
@@ -81,6 +84,7 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		if (!product) return void (error = "Elige un producto");
+		if (!allowed) return void (error = "Tu rol no permite este movimiento");
 		if (!preview.valid) {
 			error = preview.after < 0 ? `Solo hay ${current} ${unit}; no puedes restar más de eso` : "La cantidad no cambia el stock";
 			return;
@@ -205,7 +209,7 @@
 	</form>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>Cancelar</Button>
-		<Button type="submit" form={formId} variant={direction === "out" || (direction === "set" && preview.change < 0) ? "danger" : "primary"} disabled={submitting || !product || !preview.valid}>
+		<Button type="submit" form={formId} variant={direction === "out" || (direction === "set" && preview.change < 0) ? "danger" : "primary"} disabled={submitting || !product || !preview.valid || !allowed}>
 			{submitting ? "Guardando…" : direction === "in" ? "Guardar entrada" : direction === "out" ? "Guardar salida" : "Guardar corrección"}
 		</Button>
 	{/snippet}

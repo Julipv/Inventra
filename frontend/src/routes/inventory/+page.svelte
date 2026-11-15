@@ -210,12 +210,14 @@
 						<Button variant="ghost" iconOnly aria-label="Sumar a {item.product.name}" title="Sumar al stock" onclick={() => openMovement(item.productId, "in")}>
 							<Plus size={18} aria-hidden="true" class="text-success" />
 						</Button>
+						{#if role !== "BILLETERA"}
 						<Button variant="ghost" iconOnly aria-label="Restar de {item.product.name}" title="Restar del stock" disabled={quantity <= 0} onclick={() => openMovement(item.productId, "out")}>
 							<Minus size={18} aria-hidden="true" class="text-danger" />
 						</Button>
 						<Button variant="ghost" iconOnly aria-label="Corregir cantidad de {item.product.name}" title="Corregir cantidad" onclick={() => openMovement(item.productId, "set")}>
 							<PencilLine size={18} aria-hidden="true" />
 						</Button>
+						{/if}
 					</td>
 				</tr>
 			{/each}
