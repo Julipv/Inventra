@@ -14,7 +14,7 @@ const get = async (req, res, next) => {
 
 const create = async (req, res, next) => {
   try {
-    const c = await service.createCount(req.user.companyId, req.user.id, req.body);
+    const c = await service.createCount(req.user.companyId, req.user, req.body);
     res.status(201).json({ status: 'success', data: c });
   } catch (e) { next(e); }
 };

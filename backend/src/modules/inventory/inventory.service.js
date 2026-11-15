@@ -2,7 +2,7 @@ const inventoryRepository = require('./inventory.repository');
 const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
 const { movementSchema } = require('./inventory.validators');
-const { MOVEMENT_CREATE_ROLES, MOVEMENT_TYPES_REQUIRING_APPROVAL } = require('../../shared/constants/roles.constants');
+const { MOVEMENT_CREATE_ROLES } = require('../../shared/constants/roles.constants');
 
 const createMovement = async (data) => {
   const { product_id, type, quantity, unit_price, notes } = validate(movementSchema, data);
@@ -18,7 +18,6 @@ const createMovement = async (data) => {
     type,
     quantity,
     unit_price,
-    status: MOVEMENT_TYPES_REQUIRING_APPROVAL.includes(type) ? 'PENDING' : 'APPROVED',
     allowed_roles: MOVEMENT_CREATE_ROLES[type],
     notes,
   });

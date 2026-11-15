@@ -9,6 +9,7 @@ const updateCompanySchema = z.object({
   address: optionalText(200),
   phone: optionalText(30),
   ivaResponsible: z.boolean().optional(),
+  requireMovementApproval: z.boolean().optional(),
 });
 
 module.exports = { updateCompanySchema };

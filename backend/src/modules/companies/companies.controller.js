@@ -13,6 +13,15 @@ const getCurrentCompany = async (req, res, next) => {
   }
 };
 
+const getPolicy = async (req, res, next) => {
+  try {
+    const { requireMovementApproval } = await companiesService.getCompany(req.user.companyId);
+    res.json({ status: 'success', data: { requireMovementApproval } });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getReceiptHeader = async (req, res, next) => {
   try {
     const { name, nit, address, phone, ivaResponsible } = await companiesService.getCompany(req.user.companyId);
@@ -42,5 +51,6 @@ const updateCurrentCompany = async (req, res, next) => {
 module.exports = {
   getCurrentCompany,
   getReceiptHeader,
+  getPolicy,
   updateCurrentCompany,
 };

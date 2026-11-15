@@ -142,3 +142,33 @@ test('a reviewed count cannot be rejected', async () => {
   assert.equal((await admin$.patch(`/counts/${created.body.data.id}/approve`)).status, 200);
   assert.equal((await admin$.patch(`/counts/${created.body.data.id}/reject`, {})).status, 400);
 });
+
+test('admin outgoing adjustment applies immediately', async () => {
+  const { admin$, company, product } = await setup(10);
+  const res = await admin$.post('/inventory/movement', { product_id: product.id, type: 'ADJUSTMENT_OUT', quantity: 4 });
+  assert.equal(res.body.data.status, 'APPROVED');
+  assert.equal(await stockOf(company, product), 6);
+});
+
+test('first stock load by a worker applies immediately, later ones wait', async () => {
+  const { worker$, company, product } = await setup(0);
+  const first = await worker$.post('/inventory/movement', { product_id: product.id, type: 'ADJUSTMENT_IN', quantity: 5 });
+  assert.equal(first.body.data.status, 'APPROVED');
+  const second = await worker$.post('/inventory/movement', { product_id: product.id, type: 'ADJUSTMENT_IN', quantity: 1 });
+  assert.equal(second.body.data.status, 'PENDING');
+  assert.equal(await stockOf(company, product), 5);
+});
+
+test('with approvals disabled movements and counts apply immediately', async () => {
+  const { admin$, cashier$, worker$, company, product } = await setup(10);
+  assert.equal((await cashier$.get('/companies/me/policy')).body.data.requireMovementApproval, true);
+  const toggled = await admin$.patch('/companies/me', { name: company.name, requireMovementApproval: false });
+  assert.equal(toggled.status, 200);
+  assert.equal((await cashier$.get('/companies/me/policy')).body.data.requireMovementApproval, false);
+
+  const loss = await worker$.post('/inventory/movement', { product_id: product.id, type: 'LOSS', quantity: 2 });
+  assert.equal(loss.body.data.status, 'APPROVED');
+  const count = await cashier$.post('/counts', { items: [{ productId: product.id, physicalQuantity: 5 }] });
+  assert.equal(count.body.data.status, 'APPROVED');
+  assert.equal(await stockOf(company, product), 5);
+});

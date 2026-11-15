@@ -1,9 +1,10 @@
 const prisma = require('../../core/database/prisma');
 const { runSerializable } = require('../../core/database/serializable');
 const AppError = require('../../core/errors/AppError');
-const { applyStockChange } = require('../inventory/inventory.repository');
+const { applyStockChange, approvalsRequired } = require('../inventory/inventory.repository');
+const { ROLES } = require('../../shared/constants/roles.constants');
 
-const createCount = ({ companyId, createdById, notes, items }) =>
+const createCount = ({ companyId, createdById, createdByRole, notes, items }) =>
   runSerializable(async (tx) => {
     const productIds = items.map((item) => item.productId);
     const products = await tx.product.findMany({
@@ -33,6 +34,10 @@ const createCount = ({ companyId, createdById, notes, items }) =>
       },
     });
 
+    // ADMIN o empresa sin aprobaciones: el conteo se aplica al crearlo.
+    if (createdByRole === ROLES.ADMIN || !(await approvalsRequired(tx, companyId))) {
+      return applyCount(tx, { companyId, countId: count.id, reviewedById: createdById });
+    }
     return getCountById(tx, companyId, count.id);
   });
 
@@ -71,40 +76,43 @@ const findPendingCount = async (tx, companyId, countId) => {
 const approveCount = ({ companyId, countId, reviewedById }) =>
   runSerializable(async (tx) => {
     await findPendingCount(tx, companyId, countId);
+    return applyCount(tx, { companyId, countId, reviewedById });
+  });
 
-    const items = await tx.physicalCountItem.findMany({ where: { physicalCountId: countId } });
+async function applyCount(tx, { companyId, countId, reviewedById }) {
+  const items = await tx.physicalCountItem.findMany({ where: { physicalCountId: countId } });
 
-    for (const { productId, difference } of items) {
-      const diff = Number(difference);
-      if (diff === 0) continue;
+  for (const { productId, difference } of items) {
+    const diff = Number(difference);
+    if (diff === 0) continue;
 
-      const type = diff > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT';
-      const quantity = Math.abs(diff);
-      await applyStockChange(tx, { companyId, productId, type, quantity }, () =>
-        new AppError('El stock cambio desde el conteo; realiza un conteo nuevo', 409, 'COUNT_STALE'));
+    const type = diff > 0 ? 'ADJUSTMENT_IN' : 'ADJUSTMENT_OUT';
+    const quantity = Math.abs(diff);
+    await applyStockChange(tx, { companyId, productId, type, quantity }, () =>
+      new AppError('El stock cambio desde el conteo; realiza un conteo nuevo', 409, 'COUNT_STALE'));
 
-      await tx.inventoryMovement.create({
-        data: {
-          companyId,
-          productId,
-          createdById: reviewedById,
-          type,
-          quantity,
-          status: 'APPROVED',
-          notes: `Ajuste por conteo físico ${countId}`,
-        },
-      });
-    }
-
-    return tx.physicalCount.update({
-      where: { id: countId },
-      data: { status: 'APPROVED', reviewedById, reviewedAt: new Date() },
-      include: {
-        items: { include: { product: { select: { name: true, code: true, unit: true } } } },
-        createdBy: { select: { id: true, name: true } },
+    await tx.inventoryMovement.create({
+      data: {
+        companyId,
+        productId,
+        createdById: reviewedById,
+        type,
+        quantity,
+        status: 'APPROVED',
+        notes: `Ajuste por conteo físico ${countId}`,
       },
     });
+  }
+
+  return tx.physicalCount.update({
+    where: { id: countId },
+    data: { status: 'APPROVED', reviewedById, reviewedAt: new Date() },
+    include: {
+      items: { include: { product: { select: { name: true, code: true, unit: true } } } },
+      createdBy: { select: { id: true, name: true } },
+    },
   });
+}
 
 const rejectCount = ({ companyId, countId, reviewedById, reason }) =>
   runSerializable(async (tx) => {

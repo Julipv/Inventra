@@ -4,7 +4,7 @@ const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
 const { countSchema } = require('./counts.validators');
 
-const createCount = async (companyId, createdById, data) => {
+const createCount = async (companyId, user, data) => {
   const { items, notes } = validate(countSchema, data);
 
   const productIds = items.map((item) => item.productId);
@@ -12,7 +12,7 @@ const createCount = async (companyId, createdById, data) => {
     throw new AppError('El conteo contiene productos duplicados', 400, 'DUPLICATE_ITEM');
   }
 
-  return repository.createCount({ companyId, createdById, notes, items });
+  return repository.createCount({ companyId, createdById: user.id, createdByRole: user.role, notes, items });
 };
 
 const listCounts = (companyId) => repository.listCounts(companyId);

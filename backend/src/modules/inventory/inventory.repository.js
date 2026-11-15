@@ -2,12 +2,24 @@ const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
 const { runSerializable } = require('../../core/database/serializable');
 const { findActiveUserWithRole } = require('../../core/security/users');
-const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES, MOVEMENT_TYPES_REQUIRING_APPROVAL, ROLES } = require('../../shared/constants/roles.constants');
 
 const STOCK_INCREASING_TYPES = ['PURCHASE', 'RETURN', 'ADJUSTMENT_IN'];
 
 const calculateNewStockQuantity = (type, currentQty, movementQty) =>
   STOCK_INCREASING_TYPES.includes(type) ? currentQty + movementQty : currentQty - movementQty;
+
+// Se aplica ya si lo hace un ADMIN, la empresa no exige aprobación o es la primera carga (entrada sin historial).
+const resolveMovementStatus = ({ type, role, approvalsRequired, hasHistory }) => {
+  const autoApplies = !MOVEMENT_TYPES_REQUIRING_APPROVAL.includes(type)
+    || role === ROLES.ADMIN
+    || !approvalsRequired
+    || (!hasHistory && STOCK_INCREASING_TYPES.includes(type));
+  return autoApplies ? 'APPROVED' : 'PENDING';
+};
+
+const approvalsRequired = async (tx, companyId) =>
+  (await tx.company.findUnique({ where: { id: companyId }, select: { requireMovementApproval: true } })).requireMovementApproval;
 
 const insufficientStock = (available) =>
   new AppError(`Operación rechazada por stock insuficiente. Existencias disponibles: ${available}`, 400);
@@ -33,19 +45,33 @@ const validateMovementReferences = async (tx, { companyId, productId, userId, ro
   if (!product) {
     throw new AppError('El producto no existe o no pertenece a la empresa indicada', 404);
   }
-  await findActiveUserWithRole(tx, { companyId, userId, roles, forbiddenMessage });
+  return findActiveUserWithRole(tx, { companyId, userId, roles, forbiddenMessage });
 };
 
 const REVIEW_FORBIDDEN = 'El usuario no tiene permisos para revisar este movimiento';
 
-const createMovement = ({ company_id, product_id, created_by, type, quantity, unit_price, status, allowed_roles, notes }) =>
+const createMovement = ({ company_id, product_id, created_by, type, quantity, unit_price, allowed_roles, notes }) =>
   runSerializable(async (tx) => {
-    await validateMovementReferences(tx, {
+    const user = await validateMovementReferences(tx, {
       companyId: company_id,
       productId: product_id,
       userId: created_by,
       roles: allowed_roles,
       forbiddenMessage: 'El usuario no tiene permisos para crear este tipo de movimiento',
+    });
+    // Primera carga: sin existencias y sin ningún movimiento aplicado antes.
+    const stock = await tx.inventoryStock.findUnique({
+      where: { companyId_productId: { companyId: company_id, productId: product_id } },
+    });
+    const hasHistory = Number(stock?.quantity ?? 0) > 0 || Boolean(await tx.inventoryMovement.findFirst({
+      where: { companyId: company_id, productId: product_id, status: 'APPROVED' },
+      select: { id: true },
+    }));
+    const status = resolveMovementStatus({
+      type,
+      role: user.role,
+      approvalsRequired: await approvalsRequired(tx, company_id),
+      hasHistory,
     });
 
     const movement = await tx.inventoryMovement.create({
@@ -129,6 +155,8 @@ const getPendingMovements = (companyId) =>
 
 module.exports = {
   calculateNewStockQuantity,
+  resolveMovementStatus,
+  approvalsRequired,
   applyStockChange,
   createMovement,
   approveMovement,
