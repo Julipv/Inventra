@@ -1,9 +1,9 @@
 import { normalizeApiUrl } from "$lib/services/config";
 import { api, unwrap } from "./client";
-import { customersApi, providersApi, type Customer, type Provider } from "./company";
+import { customersApi, type Customer } from "./company";
 
-export { customersApi, providersApi };
-export type { Customer, Provider };
+export { customersApi };
+export type { Customer };
 
 export interface Company {
   id: string;

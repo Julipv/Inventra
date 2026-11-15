@@ -6,7 +6,6 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { configService } from "$lib/services/config";
-	import { setupService } from "../services/setup.service";
 	import { setupStore } from "../stores/setup.store";
 
 	let masterEndpoint = $state("");
@@ -31,8 +30,7 @@
 					nodeId: node.id,
 					nodeName: node.name,
 				});
-				setupStore.update((s) => ({ ...s, data: { ...s.data, nodeName: node.name } }));
-				setupService.next("SUMMARY");
+				setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, nodeName: node.name } }));
 			} catch (err) {
 				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de caja invalido";
 			}
@@ -61,7 +59,7 @@
 			<Notice>{error}</Notice>
 		{/if}
 		<div class="mt-2 flex justify-between gap-3">
-			<Button variant="ghost" disabled={loading} onclick={() => setupService.next("NODE_TYPE")}>Atras</Button>
+			<Button variant="ghost" disabled={loading} onclick={() => setupStore.update((s) => ({ ...s, step: "NODE_TYPE" }))}>Atras</Button>
 			<Button type="submit" variant="primary" disabled={loading}>{loading ? "Validando…" : "Conectar"}</Button>
 		</div>
 	</form>

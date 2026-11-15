@@ -7,7 +7,6 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { configService } from "$lib/services/config";
-	import { setupService } from "../services/setup.service";
 	import { setupStore } from "../stores/setup.store";
 
 	let companyName = $state("");
@@ -43,8 +42,7 @@
 				password: adminPassword,
 			});
 			markInstalled();
-			setupStore.update((s) => ({ ...s, data: { ...s.data, companyName: companyName.trim() } }));
-			setupService.next("SUMMARY");
+			setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, companyName: companyName.trim() } }));
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudo completar la instalacion";
 			alreadyConfigured = err instanceof ApiError && err.status === 409;
@@ -96,7 +94,7 @@
 		{/if}
 
 		<div class="mt-2 flex justify-between gap-3 sm:col-span-2">
-			<Button variant="ghost" disabled={loading} onclick={() => setupService.next("NODE_TYPE")}>Atras</Button>
+			<Button variant="ghost" disabled={loading} onclick={() => setupStore.update((s) => ({ ...s, step: "NODE_TYPE" }))}>Atras</Button>
 			<Button type="submit" variant="primary" disabled={loading}>{loading ? "Creando…" : "Crear empresa"}</Button>
 		</div>
 	</form>

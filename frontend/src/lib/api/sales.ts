@@ -45,8 +45,4 @@ export const salesApi = {
     const res = await api.get("/sales", { params });
     return unwrap<SalePage>(res);
   },
-  get: async (id: string): Promise<Sale> => {
-    const res = await api.get(`/sales/${id}`);
-    return unwrap<Sale>(res);
-  },
 };

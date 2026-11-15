@@ -15,7 +15,6 @@ export interface Product {
   isActive: boolean;
   createdAt: string;
   stocks?: Array<{ quantity: string | number; updatedAt: string }>;
-  stock?: number;
   provider?: { name: string; phone: string | null } | null;
 }
 
@@ -25,17 +24,12 @@ export interface ProductInput {
   category?: string;
   unit: ProductUnit;
   price: number;
-  provider_id?: string | null;
 }
 
 export const productsApi = {
   list: async (includeInactive = false): Promise<Product[]> => {
     const res = await api.get("/products", { params: includeInactive ? { includeInactive: true } : {} });
     return unwrap<Product[]>(res);
-  },
-  get: async (id: string): Promise<Product> => {
-    const res = await api.get(`/products/${id}`);
-    return unwrap<Product>(res);
   },
   create: async (data: ProductInput): Promise<Product> => {
     const res = await api.post("/products", data);

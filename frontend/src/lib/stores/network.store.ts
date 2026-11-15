@@ -30,12 +30,4 @@ export const networkStore = {
       return { ...s, nodes };
     });
   },
-
-  remove(id: string) {
-    state.update((s) => ({ ...s, nodes: s.nodes.filter((n) => n.id !== id) }));
-  },
-
-  reset() {
-    state.set({ nodes: [], loading: false, error: null });
-  },
 };

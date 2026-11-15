@@ -82,9 +82,8 @@ export const networkApi = {
     const res = await api.get("/network/sync/queue");
     return unwrap<SyncQueueEntry[]>(res);
   },
-  processSync: async (nodeId?: string): Promise<SyncQueueEntry[]> => {
-    const url = nodeId ? `/network/sync/queue/process/${nodeId}` : "/network/sync/queue/process";
-    const res = await api.post(url);
+  processSync: async (): Promise<SyncQueueEntry[]> => {
+    const res = await api.post("/network/sync/queue/process");
     return unwrap<SyncQueueEntry[]>(res);
   },
   submitSync: async (operations: unknown[]): Promise<SyncResult> => {

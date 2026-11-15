@@ -30,12 +30,4 @@ export const companyStore = {
     state.update((s) => ({ ...s, current: company }));
     return company;
   },
-
-  setCurrent(company: Company | null) {
-    state.update((s) => ({ ...s, current: company }));
-  },
-
-  reset() {
-    state.set({ current: null, loading: false, error: null });
-  },
 };

@@ -2,7 +2,6 @@
 	import { Monitor, Server } from "@lucide/svelte";
 	import type { NodeRole } from "$lib/api/network";
 	import Button from "$lib/components/ui/Button.svelte";
-	import { setupService } from "../services/setup.service";
 	import { setupStore } from "../stores/setup.store";
 
 	const OPTIONS = [
@@ -23,8 +22,7 @@
 	] as const;
 
 	function select(nodeRole: NodeRole) {
-		setupStore.update((s) => ({ ...s, data: { ...s.data, nodeRole } }));
-		setupService.next(nodeRole);
+		setupStore.update((s) => ({ ...s, step: nodeRole, data: { ...s.data, nodeRole } }));
 	}
 </script>
 
@@ -57,6 +55,6 @@
 	</div>
 
 	<div>
-		<Button variant="ghost" onclick={() => setupService.next("WELCOME")}>Atras</Button>
+		<Button variant="ghost" onclick={() => setupStore.update((s) => ({ ...s, step: "WELCOME" }))}>Atras</Button>
 	</div>
 </div>
