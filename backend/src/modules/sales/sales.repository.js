@@ -105,10 +105,12 @@ const DETAIL_INCLUDE = {
 
 const withReturnedQuantities = (sale) => {
   const returnedItems = sale.returns.flatMap(({ items }) => items);
-  const returnedQuantity = (saleItemId) => round2(returnedItems
-    .filter((item) => item.saleItemId === saleItemId)
-    .reduce((acc, { quantity }) => acc + Number(quantity), 0));
-  return { ...sale, items: sale.items.map((item) => ({ ...item, returnedQuantity: returnedQuantity(item.id) })) };
+  const returned = (saleItemId) => {
+    const lines = returnedItems.filter((line) => line.saleItemId === saleItemId);
+    const sum = (key) => round2(lines.reduce((acc, line) => acc + Number(line[key]), 0));
+    return { returnedQuantity: sum('quantity'), returnedAmount: sum('amount'), returnedTaxAmount: sum('taxAmount') };
+  };
+  return { ...sale, items: sale.items.map((item) => ({ ...item, ...returned(item.id) })) };
 };
 
 const getSaleById = async (tx, companyId, saleId) => {

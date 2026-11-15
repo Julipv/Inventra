@@ -56,9 +56,9 @@ const openSession = ({ companyId, id: userId }, body) => {
 
 const findOpenSession = (tx, { companyId, userId }) => repository.findOpen(tx, companyId, userId);
 
-const requireOpenSession = async (tx, actor) => {
+const requireOpenSession = async (tx, actor, message = 'Abre la caja antes de vender') => {
   const session = await findOpenSession(tx, actor);
-  if (!session) throw new AppError('Abre la caja antes de vender', 409, 'CASH_SESSION_REQUIRED');
+  if (!session) throw new AppError(message, 409, 'CASH_SESSION_REQUIRED');
   return session;
 };
 

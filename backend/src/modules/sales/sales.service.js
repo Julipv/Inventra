@@ -74,7 +74,7 @@ const voidSale = ({ companyId, id: userId }, saleId, body) => {
 const createReturn = ({ companyId, id: userId }, saleId, body) => {
   const data = validate(returnSchema, body);
   const resolveRefundSessionId = async (tx, method) => method === 'CASH'
-    ? (await cashService.requireOpenSession(tx, { companyId, userId })).id
+    ? (await cashService.requireOpenSession(tx, { companyId, userId }, 'Abre la caja antes de hacer un reintegro en efectivo')).id
     : (await cashService.findOpenSession(tx, { companyId, userId }))?.id ?? null;
   return runSerializable(async (tx) =>
     returnsRepository.createReturn(tx, await findSale(tx, companyId, saleId), { ...data, userId }, resolveRefundSessionId));

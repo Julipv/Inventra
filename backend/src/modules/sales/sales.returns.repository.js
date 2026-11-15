@@ -48,8 +48,16 @@ const priceLine = (sale, { saleItemId, quantity }) => {
   if (round2(item.returnedQuantity + quantity) > sold) {
     throw new AppError(`Se devuelve más de lo vendido. Disponible: ${round2(sold - item.returnedQuantity)}`, 400, 'RETURN_EXCEEDS_SOLD');
   }
-  const share = (amount) => round2(Number(amount) * quantity / sold);
-  return { item, quantity, amount: share(item.lineTotal), taxAmount: share(item.taxAmount) };
+  // The line's last return takes the remainder so partial refunds add up to the exact line amounts.
+  const isLast = round2(item.returnedQuantity + quantity) === sold;
+  const share = (amount, alreadyReturned) =>
+    round2(isLast ? Number(amount) - alreadyReturned : Number(amount) * quantity / sold);
+  return {
+    item,
+    quantity,
+    amount: share(item.lineTotal, item.returnedAmount),
+    taxAmount: share(item.taxAmount, item.returnedTaxAmount),
+  };
 };
 
 const createReturn = async (tx, sale, { userId, items, refundMethod, reason }, resolveCashSessionId) => {
@@ -68,7 +76,7 @@ const createReturn = async (tx, sale, { userId, items, refundMethod, reason }, r
       refundMethod: method,
       total: sum('amount'),
       taxTotal: sum('taxAmount'),
-      reason: reason ?? null,
+      reason: reason || null,
       items: { create: lines.map(({ item, quantity, amount, taxAmount }) => ({ saleItemId: item.id, quantity, amount, taxAmount })) },
     },
     include: { items: true },

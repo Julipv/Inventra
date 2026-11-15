@@ -130,3 +130,38 @@ test('an ORIGINAL refund keeps the sale method and returns the proportional IVA'
   const summary = (await ctx.admin$.get(`/cash/${ctx.session.id}/summary`)).body.data;
   assert.deepEqual([summary.refundsCash, summary.refundsOther], [0, 1000]);
 });
+
+const returnInParts = async (ctx, saleQuantity, partQuantity) => {
+  const sale = await sell(ctx, saleQuantity);
+  const parts = [];
+  for (let i = 0; i < 3; i += 1) parts.push((await returnItems(ctx.admin$, sale, partQuantity)).body.data);
+  const sum = (key) => Math.round(parts.reduce((acc, part) => acc + Number(part[key]), 0) * 100) / 100;
+  return { sale, total: sum('total'), taxTotal: sum('taxTotal') };
+};
+
+test('the last partial return refunds exactly what is left of the line', async () => {
+  const ctx = await setup({ price: 3333.38 });
+  const { sale, total } = await returnInParts(ctx, 0.3, 0.1);
+  assert.equal(Number(sale.total), 1000.01);
+  assert.equal(total, 1000.01);
+});
+
+test('the last partial return refunds exactly what is left of the IVA', async () => {
+  const ctx = await setup({ price: 1000, taxRate: 19 });
+  const { sale, total, taxTotal } = await returnInParts(ctx, 3, 1);
+  assert.deepEqual([total, taxTotal], [3000, Number(sale.taxTotal)]);
+  assert.equal(taxTotal, 478.99);
+});
+
+test('a blank return reason is stored as null and a cash refund without session explains why', async () => {
+  const ctx = await setup();
+  const sale = await sell(ctx, 2);
+  const res = await ctx.admin$.post(`/sales/${sale.id}/returns`, {
+    items: [{ saleItemId: sale.items[0].id, quantity: 1 }], refundMethod: 'CASH', reason: '   ',
+  });
+  assert.equal(res.body.data.reason, null);
+
+  await ctx.admin$.post(`/cash/${ctx.session.id}/close`, { countedCash: 1000 });
+  const blocked = await returnItems(ctx.admin$, sale, 1);
+  assert.equal(blocked.body.message, 'Abre la caja antes de hacer un reintegro en efectivo');
+});
