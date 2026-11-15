@@ -15,8 +15,6 @@ Cada instalador va **firmado**: sin la firma correcta ninguna caja lo instala.
 1. Sube el número de versión en `frontend/src-tauri/tauri.conf.json` (`"version"`), por ejemplo `1.2.0`.
 2. Construye el instalador firmado (PowerShell, en la raíz del proyecto):
    ```powershell
-   $env:TAURI_SIGNING_PRIVATE_KEY = Get-Content "$env:USERPROFILE\.tauri\inventra-updater.key" -Raw
-   $env:TAURI_SIGNING_PRIVATE_KEY_PASSWORD = ""
    powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
    ```
    Resultado en `frontend\src-tauri\target\release\bundle\nsis\`:

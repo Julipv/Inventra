@@ -5,6 +5,9 @@
   ; Las cajas encuentran la Master por anuncios UDP en la red local.
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Descubrimiento"'
   nsExec::Exec 'netsh advfirewall firewall add rule name="Inventra Descubrimiento" dir=in action=allow protocol=UDP localport=41234 profile=private,domain'
+  ; Regla a nombre del programa: Windows no le pregunta al cajero si permite el acceso a la red.
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra App"'
+  nsExec::Exec 'netsh advfirewall firewall add rule name="Inventra App" dir=in action=allow program="$INSTDIR\${MAINBINARYNAME}.exe" profile=private,domain'
 
   ; Si esta PC ya es la Master, se actualiza su servidor: respaldo, migraciones,
   ; verificación y vuelta atrás automática si algo falla.
@@ -28,4 +31,5 @@
   nsExec::Exec 'sc.exe delete InventraDB'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Descubrimiento"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Servidor"'
+  nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra App"'
 !macroend
