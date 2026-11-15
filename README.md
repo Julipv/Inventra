@@ -22,6 +22,13 @@ multinodo (Master + Secundarias) y sincronizacion offline idempotente.
 
 ---
 
+## Instalacion en una tienda (Windows)
+
+Para instalar la caja principal y las cajas secundarias en una red local, sigue
+[docs/instalacion.md](docs/instalacion.md) (instalador `scripts/windows/install-master.ps1`).
+
+---
+
 ## Arranque rapido (desarrollo)
 
 ```bash
@@ -212,7 +219,7 @@ Inventra/
 │   │   ├── lib/        API, stores, componentes
 │   │   └── routes/     Paginas (login, dashboard, products, etc.)
 │   └── src-tauri/      Configuracion Tauri (Rust)
-├── scripts/            initdb.sql
+├── scripts/            initdb.sql, windows/ (instalador de la caja principal)
 ├── docker-compose.yml
 └── .github/workflows/  CI
 ```
