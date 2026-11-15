@@ -1,8 +1,17 @@
+import type { AuthUser } from "$lib/api/auth";
+import type { MovementType } from "$lib/api/inventory";
 import type { ProductUnit } from "$lib/api/products";
+import type { PaymentMethod } from "$lib/api/sales";
 
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
+const copShort = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
+const dateTime = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" });
+const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium" });
 
 export const formatCOP = (value: number | string) => cop.format(Number(value));
+export const formatCOPShort = (value: number) => "$" + copShort.format(value);
+export const formatDateTime = (value: string) => dateTime.format(new Date(value));
+export const formatDate = (value: string) => date.format(new Date(value));
 
 export const UNIT_LABEL: Record<ProductUnit, string> = {
   UNIT: "und",
@@ -10,4 +19,46 @@ export const UNIT_LABEL: Record<ProductUnit, string> = {
   BOX: "caja",
   PACK: "paq",
   BUNDLE: "bulto",
+};
+
+export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
+  CASH: "Efectivo",
+  CARD: "Tarjeta",
+  TRANSFER: "Transferencia",
+  MIXED: "Mixto",
+  OTHER: "Otro",
+};
+
+export const MOVEMENT_LABEL: Record<MovementType, string> = {
+  PURCHASE: "Compra",
+  RETURN: "Devolucion",
+  LOSS: "Perdida",
+  DAMAGE: "Averia",
+  ADJUSTMENT_IN: "Entrada por ajuste",
+  ADJUSTMENT_OUT: "Salida por ajuste",
+  SALE: "Venta",
+  ADJUSTMENT: "Ajuste",
+};
+
+export const ROLE_LABEL: Record<AuthUser["role"], string> = {
+  ADMIN: "Administrador",
+  SUPERVISOR: "Supervisor",
+  CASHIER: "Cajero",
+  BILLETERA: "Billetera",
+  WORKER: "Operario",
+};
+
+export type Tone = "neutral" | "success" | "warning" | "danger";
+
+export const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
+  PENDING: { label: "Pendiente", tone: "warning" },
+  APPROVED: { label: "Aprobado", tone: "success" },
+  REJECTED: { label: "Rechazado", tone: "danger" },
+  COMPLETED: { label: "Completada", tone: "success" },
+  VOIDED: { label: "Anulada", tone: "danger" },
+  PROCESSING: { label: "Procesando", tone: "neutral" },
+  FAILED: { label: "Fallida", tone: "danger" },
+  ONLINE: { label: "En linea", tone: "success" },
+  OFFLINE: { label: "Sin conexion", tone: "danger" },
+  PAUSED: { label: "En pausa", tone: "neutral" },
 };

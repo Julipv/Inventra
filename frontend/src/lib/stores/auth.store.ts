@@ -52,6 +52,11 @@ export const authStore = {
     }
   },
 
+  async changePassword(currentPassword: string, newPassword: string) {
+    const token = await authApi.changePassword({ currentPassword, newPassword });
+    state.update((s) => ({ ...s, token }));
+  },
+
   async logout() {
     try {
       await authApi.logout();

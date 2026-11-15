@@ -1,15 +1,8 @@
 <script lang="ts">
 	import { goto } from "$app/navigation";
 	import { ChevronDown, LogOut } from "@lucide/svelte";
+	import { ROLE_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
-
-	const ROLE_LABELS = {
-		ADMIN: "Administrador",
-		SUPERVISOR: "Supervisor",
-		CASHIER: "Cajero",
-		BILLETERA: "Billetera",
-		WORKER: "Operario",
-	} as const;
 
 	const user = $derived($authStore.user);
 
@@ -31,7 +24,7 @@
 		>
 		<span class="flex flex-col items-start text-left leading-tight">
 			<span class="text-sm font-medium text-fg">{user.name}</span>
-			<span class="text-xs text-fg-muted">{ROLE_LABELS[user.role]}</span>
+			<span class="text-xs text-fg-muted">{ROLE_LABEL[user.role]}</span>
 		</span>
 		<ChevronDown size={16} aria-hidden="true" class="text-fg-muted" />
 	</button>

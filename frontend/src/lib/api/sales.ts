@@ -41,8 +41,8 @@ export const salesApi = {
     const res = await api.post("/sales", payload);
     return unwrap<Sale>(res);
   },
-  list: async (): Promise<SalePage> => {
-    const res = await api.get("/sales");
+  list: async (params: { limit?: number; cursor?: string; from?: string; to?: string } = {}): Promise<SalePage> => {
+    const res = await api.get("/sales", { params });
     return unwrap<SalePage>(res);
   },
   get: async (id: string): Promise<Sale> => {

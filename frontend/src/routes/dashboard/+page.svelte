@@ -1,233 +1,128 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { goto } from "$app/navigation";
-	import { authStore } from "$lib/stores/auth.store";
-	import { companyStore } from "$lib/stores/company.store";
 	import { reportsApi, type InventorySummary, type LowStockItem, type SalesByDayPoint } from "$lib/api/reports";
+	import ListState from "$lib/components/ui/ListState.svelte";
+	import Panel from "$lib/components/ui/Panel.svelte";
+	import { formatCOP, formatCOPShort, UNIT_LABEL } from "$lib/format";
+	import { companyStore } from "$lib/stores/company.store";
 
-	let inventorySummary: InventorySummary | null = null;
-	let lowStock: LowStockItem[] = [];
-	let salesByDay: SalesByDayPoint[] = [];
-	let loading = true;
-	let error: string | null = null;
+	const LOW_STOCK_THRESHOLD = 5;
+	const dayKey = (d: Date) => d.toLocaleDateString("en-CA");
+	const dayLabel = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric" });
 
-	$: if ($authStore.status === "unauthenticated") {
-		goto("/login", { replaceState: true });
-	}
+	let summary = $state<InventorySummary | null>(null);
+	let lowStock = $state<LowStockItem[]>([]);
+	let salesByDay = $state<SalesByDayPoint[]>([]);
+	let loading = $state(true);
+	let error = $state<string | null>(null);
 
-	onMount(async () => {
+	// El reporte omite los dias sin ventas: la semana se arma completa con ceros.
+	const week = $derived.by(() => {
+		const byDay = new Map(salesByDay.map((p) => [p.day, p]));
+		return Array.from({ length: 7 }, (_, i) => {
+			const date = new Date();
+			date.setDate(date.getDate() - 6 + i);
+			const point = byDay.get(dayKey(date));
+			return { label: dayLabel.format(date), total: point?.total ?? 0, count: point?.count ?? 0 };
+		});
+	});
+	const today = $derived(week[6]);
+	const weekMax = $derived(Math.max(1, ...week.map((d) => d.total)));
+
+	async function load() {
+		loading = true;
+		error = null;
 		try {
-			await companyStore.load();
-			[inventorySummary, lowStock, salesByDay] = await Promise.all([
+			[summary, lowStock, salesByDay] = await Promise.all([
 				reportsApi.inventorySummary(),
-				reportsApi.lowStock(5),
+				reportsApi.lowStock(LOW_STOCK_THRESHOLD),
 				reportsApi.salesByDay(),
+				companyStore.load(),
 			]);
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudieron cargar las metricas";
 		} finally {
 			loading = false;
 		}
-	});
-
-	function formatCurrency(value: number) {
-		return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
 	}
 
-	$: todaySales = salesByDay.at(-1) || { total: 0, count: 0 };
-	$: last7 = salesByDay.slice(-7);
-	$: maxSale = Math.max(1, ...last7.map((p) => p.total));
+	onMount(load);
 </script>
 
-<div class="dashboard">
-	<header>
-		<h1>Dashboard</h1>
-		{#if $companyStore.current}
-			<p>{$companyStore.current.name}</p>
-		{/if}
-	</header>
+<div class="mx-auto grid max-w-6xl gap-6">
+	{#if $companyStore.current}
+		<p class="text-fg-muted">{$companyStore.current.name}</p>
+	{/if}
 
-	{#if loading}
-		<p class="loading">Cargando metricas...</p>
-	{:else if error}
-		<p class="error">{error}</p>
-	{:else}
-		<div class="cards">
-			<div class="card">
-				<span class="label">Ventas de hoy</span>
-				<strong>{formatCurrency(todaySales.total)}</strong>
-				<small>{todaySales.count} {todaySales.count === 1 ? "venta" : "ventas"}</small>
+	<ListState {loading} {error} onretry={load} empty={false} emptyText="">
+		<dl class="grid rounded-xl border border-border bg-surface sm:grid-cols-[1.4fr_1fr_1fr_1fr] sm:divide-x sm:divide-border">
+			<div class="grid gap-1 p-5">
+				<dt class="text-sm text-fg-muted">Ventas de hoy</dt>
+				<dd class="text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(today.total)}</dd>
+				<dd class="text-sm text-fg-muted tabular-nums">{today.count} {today.count === 1 ? "venta" : "ventas"}</dd>
 			</div>
-			<div class="card">
-				<span class="label">SKUs activos</span>
-				<strong>{inventorySummary?.totalSkus ?? 0}</strong>
-				<small>{inventorySummary?.outOfStock ?? 0} sin stock</small>
+			<div class="grid content-start gap-1 p-5">
+				<dt class="text-sm text-fg-muted">Valor del inventario</dt>
+				<dd class="text-xl font-semibold tabular-nums">{formatCOP(summary?.totalValue ?? 0)}</dd>
 			</div>
-			<div class="card">
-				<span class="label">Valor inventario</span>
-				<strong>{formatCurrency(inventorySummary?.totalValue ?? 0)}</strong>
-				<small>Precio x existencia</small>
+			<div class="grid content-start gap-1 p-5">
+				<dt class="text-sm text-fg-muted">Productos activos</dt>
+				<dd class="text-xl font-semibold tabular-nums">{summary?.totalSkus ?? 0}</dd>
 			</div>
-			<div class="card">
-				<span class="label">Stock bajo</span>
-				<strong>{lowStock.length}</strong>
-				<small>Productos con &le; 5 unidades</small>
+			<div class="grid content-start gap-1 p-5">
+				<dt class="text-sm text-fg-muted">Sin existencias</dt>
+				<dd class="text-xl font-semibold tabular-nums {summary?.outOfStock ? 'text-danger' : ''}">
+					{summary?.outOfStock ?? 0}
+				</dd>
 			</div>
-		</div>
+		</dl>
 
-		<section>
-			<h2>Ventas ultimos 7 dias</h2>
-			{#if last7.length === 0}
-				<p class="muted">Aun no hay ventas registradas</p>
-			{:else}
-				<div class="bars">
-					{#each last7 as point}
-						<div class="bar-wrap" title={`${point.day}: ${formatCurrency(point.total)} (${point.count})`}>
-							<div class="bar" style="height: {(point.total / maxSale) * 100}%"></div>
-							<small>{point.day.slice(5)}</small>
-						</div>
-					{/each}
-				</div>
-			{/if}
-		</section>
-
-		<section>
-			<h2>Productos con stock bajo</h2>
-			{#if lowStock.length === 0}
-				<p class="muted">No hay productos con stock bajo</p>
-			{:else}
-				<ul class="stock-list">
-					{#each lowStock.slice(0, 8) as item}
-						<li>
-							<span>{item.name} <small>({item.code})</small></span>
-							<strong class:critical={item.quantity <= 0}>{item.quantity}</strong>
+		<div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+			<Panel title="Ventas de la semana">
+				<ol class="grid h-56 grid-cols-7 items-end gap-3">
+					{#each week as day, i (day.label)}
+						<li class="flex h-full flex-col justify-end gap-2 text-center">
+							<span class="sr-only">{day.label}: {formatCOP(day.total)}, {day.count} ventas</span>
+							<span class="text-xs text-fg-muted tabular-nums" aria-hidden="true">
+								{day.total > 0 ? formatCOPShort(day.total) : ""}
+							</span>
+							<span
+								class="rounded-t-md {i === 6 ? 'bg-accent' : 'bg-[color-mix(in_srgb,var(--accent)_40%,var(--surface-2))]'}"
+								style="height: {Math.max(2, (day.total / weekMax) * 100)}%"
+								aria-hidden="true"
+							></span>
+							<span class="text-xs capitalize {i === 6 ? 'font-medium text-fg' : 'text-fg-muted'}" aria-hidden="true">
+								{day.label}
+							</span>
 						</li>
 					{/each}
-				</ul>
-			{/if}
-		</section>
-	{/if}
+				</ol>
+			</Panel>
+
+			<Panel title="Pocas existencias" description="{LOW_STOCK_THRESHOLD} unidades o menos">
+				{#snippet actions()}
+					<a href="/inventory" class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface-2">
+						Ver inventario
+					</a>
+				{/snippet}
+				{#if lowStock.length === 0}
+					<p class="py-8 text-center text-fg-muted">Todos los productos tienen existencias suficientes</p>
+				{:else}
+					<ul class="-my-2 divide-y divide-border">
+						{#each lowStock.slice(0, 8) as item (item.id)}
+							<li class="flex items-baseline justify-between gap-4 py-2.5">
+								<span class="min-w-0">
+									<span class="block truncate font-medium">{item.name}</span>
+									<span class="text-xs text-fg-muted">{item.code}</span>
+								</span>
+								<span class="shrink-0 tabular-nums {item.quantity <= 0 ? 'font-medium text-danger' : ''}">
+									{item.quantity <= 0 ? "Sin stock" : `${item.quantity} ${UNIT_LABEL[item.unit]}`}
+								</span>
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			</Panel>
+		</div>
+	</ListState>
 </div>
-
-<style>
-	.dashboard {
-		display: flex;
-		flex-direction: column;
-		gap: 28px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.8rem;
-	}
-
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.loading,
-	.muted {
-		color: #94a3b8;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-		gap: 14px;
-	}
-
-	.card {
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-		padding: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-
-	.label {
-		color: #94a3b8;
-		font-size: 0.85rem;
-	}
-
-	.card strong {
-		font-size: 1.6rem;
-	}
-
-	.card small {
-		color: #64748b;
-		font-size: 0.8rem;
-	}
-
-	section h2 {
-		margin: 0 0 14px;
-		font-size: 1.05rem;
-		color: #cbd5e1;
-	}
-
-	.bars {
-		display: flex;
-		align-items: flex-end;
-		gap: 12px;
-		height: 160px;
-		padding: 14px;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-	}
-
-	.bar-wrap {
-		flex: 1;
-		display: flex;
-		flex-direction: column;
-		align-items: center;
-		justify-content: flex-end;
-		gap: 6px;
-		height: 100%;
-	}
-
-	.bar {
-		width: 100%;
-		background: linear-gradient(180deg, #22c55e 0%, #16a34a 100%);
-		border-radius: 6px 6px 0 0;
-		min-height: 4px;
-		transition: height 0.4s ease;
-	}
-
-	.bar-wrap small {
-		color: #64748b;
-		font-size: 0.75rem;
-	}
-
-	.stock-list {
-		list-style: none;
-		padding: 0;
-		margin: 0;
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
-
-	.stock-list li {
-		display: flex;
-		justify-content: space-between;
-		padding: 12px 16px;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 10px;
-	}
-
-	.stock-list small {
-		color: #64748b;
-	}
-
-	.critical {
-		color: #ef4444;
-	}
-</style>

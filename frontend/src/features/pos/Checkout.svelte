@@ -11,7 +11,8 @@
 	import { salesApi, type PaymentMethod } from "$lib/api/sales";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
-	import { formatCOP } from "$lib/format";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import { formatCOP, PAYMENT_LABEL } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import { queueStore } from "$features/offline/queue.store";
@@ -24,13 +25,7 @@
 		ondone,
 	}: { open: boolean; cart: Cart; customers: Customer[]; ondone: (result: CheckoutResult) => void } = $props();
 
-	const METHODS: Array<[PaymentMethod, string]> = [
-		["CASH", "Efectivo"],
-		["CARD", "Tarjeta"],
-		["TRANSFER", "Transferencia"],
-		["MIXED", "Mixto"],
-		["OTHER", "Otro"],
-	];
+	const METHODS = Object.entries(PAYMENT_LABEL) as Array<[PaymentMethod, string]>;
 
 	const formId = $props.id();
 	let method = $state<PaymentMethod>("CASH");
@@ -177,7 +172,7 @@
 		</label>
 
 		{#if error}
-			<p role="alert" class="rounded-lg border border-danger bg-surface-2 px-4 py-3 font-medium text-danger">{error}</p>
+			<Notice>{error}</Notice>
 		{/if}
 	</form>
 

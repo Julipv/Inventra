@@ -1,4 +1,5 @@
 import { api, unwrap } from "./client";
+import type { ProductUnit } from "./products";
 
 export interface SalesByDayPoint {
   day: string;
@@ -10,7 +11,7 @@ export interface TopProduct {
   productId: string;
   name: string;
   code: string;
-  unit: string;
+  unit: ProductUnit;
   quantity: number;
   revenue: number;
 }
@@ -33,7 +34,7 @@ export interface LowStockItem {
   id: string;
   name: string;
   code: string;
-  unit: string;
+  unit: ProductUnit;
   quantity: number;
 }
 

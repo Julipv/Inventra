@@ -45,6 +45,14 @@ export const authApi = {
     return unwrap<{ user: AuthUser }>(res).user;
   },
 
+  // El servidor revoca las sesiones anteriores: el token nuevo reemplaza al actual.
+  async changePassword(payload: { currentPassword: string; newPassword: string }): Promise<string> {
+    const res = await api.patch("/auth/me/password", payload);
+    const { token } = unwrap<{ token: string }>(res);
+    tokenStore.set(token);
+    return token;
+  },
+
   async logout(): Promise<void> {
     try {
       await api.post("/auth/logout");

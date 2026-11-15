@@ -1,0 +1,61 @@
+<script lang="ts">
+	import type { Snippet } from "svelte";
+	import ListState from "./ListState.svelte";
+
+	let {
+		label,
+		rows,
+		empty,
+		loading = false,
+		error = null,
+		onretry,
+		head,
+		children,
+		footer,
+	}: {
+		label: string;
+		rows: number;
+		empty: string;
+		loading?: boolean;
+		error?: string | null;
+		onretry?: () => void;
+		head: Snippet;
+		children: Snippet;
+		footer?: Snippet;
+	} = $props();
+</script>
+
+<!-- Con la pagina en columna flexible, la tabla desplaza su propio cuerpo y el encabezado queda fijo. -->
+<div class="isolate min-h-0 flex-1 overflow-auto rounded-xl border border-border bg-surface">
+	<ListState {loading} {error} {onretry} empty={rows === 0} emptyText={empty}>
+		<table class="data w-full border-collapse text-left" aria-label={label}>
+			<thead><tr>{@render head()}</tr></thead>
+			<tbody>{@render children()}</tbody>
+		</table>
+		{@render footer?.()}
+	</ListState>
+</div>
+
+<style>
+	.data :global(th) {
+		position: sticky;
+		top: 0;
+		z-index: 1;
+		background: var(--surface);
+		box-shadow: inset 0 -1px var(--border);
+		padding: 0.75rem 1rem;
+		font-size: var(--text-sm);
+		font-weight: 500;
+		color: var(--text-muted);
+		white-space: nowrap;
+	}
+
+	.data :global(td) {
+		padding: 0.625rem 1rem;
+		vertical-align: middle;
+	}
+
+	.data :global(tbody tr:nth-child(even)) {
+		background: var(--surface-2);
+	}
+</style>

@@ -1,3 +1,4 @@
+import { normalizeApiUrl } from "$lib/services/config";
 import { api, unwrap } from "./client";
 import { customersApi, providersApi, type Customer, type Provider } from "./company";
 
@@ -32,3 +33,15 @@ export const healthApi = {
     return res.data;
   },
 };
+
+// Una direccion solo se guarda si el servidor responde: devuelve la URL normalizada o falla con el motivo.
+export async function reachServer(rawUrl: string): Promise<string> {
+  const url = normalizeApiUrl(rawUrl);
+  if (!url) throw new Error("Ingresa la direccion del servidor");
+  try {
+    await healthApi.check(url);
+  } catch {
+    throw new Error(`No se puede conectar con el servidor en ${url}`);
+  }
+  return url;
+}

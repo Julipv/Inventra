@@ -104,6 +104,12 @@
 	}
 }
 
+@layer components {
+	.input {
+		@apply min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,
