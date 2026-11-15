@@ -54,7 +54,23 @@ export interface SyncResult {
   results: SyncOperationResult[];
 }
 
+export interface Discrepancy {
+  id: string;
+  kind: "NEGATIVE_STOCK" | "OLD_PRICE" | "INACTIVE_PRODUCT";
+  detail: { quantity: number; stockAfter?: number; charged?: number; current?: number };
+  createdAt: string;
+  product: { name: string; code: string };
+  sale: { id: string; createdAt: string; node: { name: string } | null };
+}
+
 export const networkApi = {
+  discrepancies: async (): Promise<Discrepancy[]> => {
+    const res = await api.get("/network/discrepancies");
+    return unwrap<Discrepancy[]>(res);
+  },
+  resolveDiscrepancy: async (id: string): Promise<void> => {
+    await api.patch(`/network/discrepancies/${id}/resolve`);
+  },
   listNodes: async (): Promise<Node[]> => {
     const res = await api.get("/network/nodes");
     return unwrap<Node[]>(res);

@@ -14,6 +14,7 @@
 	import { configService } from "$lib/services/config";
 	import { networkStore } from "$lib/stores/network.store";
 	import { queueStore } from "$features/offline/queue.store";
+	import Discrepancies from "$features/offline/Discrepancies.svelte";
 	import type { QueuedSale } from "$features/offline/queue";
 
 	const ROLE_NAME: Record<NodeRole, string> = { MASTER: "Principal", SECONDARY: "Secundaria" };
@@ -148,6 +149,7 @@
 	{#if notice}
 		<Notice>{notice}</Notice>
 	{/if}
+	<Discrepancies />
 
 	{#if isSecondary}
 		<Panel
