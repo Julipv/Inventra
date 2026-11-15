@@ -11,8 +11,8 @@
 	const titleId = $props.id();
 </script>
 
-<section aria-labelledby={titleId} class="rounded-xl border border-border bg-surface">
-	<header class="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3">
+<section aria-labelledby={titleId}>
+	<header class="flex flex-wrap items-end justify-between gap-3 border-b-2 border-fg pb-2">
 		<div>
 			<h2 id={titleId} class="text-lg font-semibold">{title}</h2>
 			{#if description}
@@ -21,7 +21,7 @@
 		</div>
 		{@render actions?.()}
 	</header>
-	<div class="p-5">
+	<div class="pt-5">
 		{@render children()}
 	</div>
 </section>

@@ -29,7 +29,7 @@
 	}
 </script>
 
-<section aria-labelledby="cart-title" class="flex min-h-0 flex-col rounded-xl border border-border bg-surface">
+<section aria-labelledby="cart-title" class="flex min-h-0 flex-col rounded-lg border border-border bg-surface">
 	<header class="flex items-center justify-between gap-3 border-b border-border py-2 pr-2 pl-5">
 		<h2 id="cart-title" class="text-lg font-semibold">
 			Venta actual

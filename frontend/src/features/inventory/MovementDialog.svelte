@@ -31,7 +31,7 @@
 	const DIRECTIONS = [
 		{ id: "in" as const, label: "Sumar al stock", note: "Entra mercancía", icon: Plus },
 		{ id: "out" as const, label: "Restar del stock", note: "Sale sin venderse", icon: Minus },
-		{ id: "set" as const, label: "Corregir cantidad", note: "Contaste y no cuadra", icon: PencilLine },
+		{ id: "set" as const, label: "Corregir", note: "Contaste y no cuadra", icon: PencilLine },
 	];
 
 	let direction = $state<Direction>("in");
@@ -187,7 +187,7 @@
 				<ArrowRight size={16} aria-hidden="true" class="text-fg-muted" />
 				<span class:up={preview.change > 0} class:down={preview.change < 0}><span class="lbl">Cambio</span><b>{sign(preview.change)}</b></span>
 				<ArrowRight size={16} aria-hidden="true" class="text-fg-muted" />
-				<span><span class="lbl">Quedarían</span><b>{preview.after}</b> <span class="text-sm text-fg-muted">{unit}</span></span>
+				<span><span class="lbl">Quedarían</span><span><b>{preview.after}</b> <span class="text-sm text-fg-muted">{unit}</span></span></span>
 			</div>
 			<p class="flex items-center gap-2 text-sm text-fg-muted">
 				{applies ? "Se aplica de inmediato." : "Queda pendiente hasta que un supervisor lo apruebe."}

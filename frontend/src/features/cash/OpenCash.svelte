@@ -47,7 +47,7 @@
 
 <section
 	aria-labelledby="open-cash-title"
-	class="mx-auto grid w-full max-w-md content-start gap-6 rounded-xl border border-border bg-surface p-6"
+	class="mx-auto grid w-full max-w-md content-start gap-6 rounded-lg border border-border bg-surface p-6"
 >
 	<header class="grid gap-2">
 		<Vault size={28} strokeWidth={1.5} class="text-accent" aria-hidden="true" />

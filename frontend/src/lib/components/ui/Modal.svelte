@@ -42,7 +42,7 @@
 	bind:this={dialog}
 	aria-labelledby={titleId}
 	onclose={handleClose}
-	class="modal m-auto w-[calc(100%-2rem)] {WIDTHS[size]} rounded-xl border border-border bg-surface p-0 text-fg shadow-float"
+	class="modal m-auto w-[calc(100%-2rem)] {WIDTHS[size]} rounded-lg border border-border bg-surface p-0 text-fg shadow-float"
 >
 	<header class="flex items-center justify-between gap-4 border-b border-border py-2 pr-2 pl-6">
 		<h2 id={titleId} class="text-lg font-semibold">{title}</h2>

@@ -42,7 +42,7 @@
 			</div>
 		</header>
 
-		<form onsubmit={submit} class="grid gap-4 rounded-xl border border-border bg-surface p-6">
+		<form onsubmit={submit} class="grid gap-4 rounded-lg border border-border bg-surface p-6">
 			<Field label="Correo">
 				<input bind:value={email} type="email" required autocomplete="email" disabled={loading} class="input" />
 			</Field>

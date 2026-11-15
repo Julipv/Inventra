@@ -38,7 +38,7 @@
 			<button
 				type="button"
 				onclick={() => select(option.role)}
-				class="grid cursor-pointer content-start gap-3 rounded-xl border border-border bg-bg p-5 text-left transition-colors duration-100 hover:border-accent hover:bg-surface-2"
+				class="grid cursor-pointer content-start gap-3 rounded-lg border border-border bg-bg p-5 text-left transition-colors duration-100 hover:border-accent hover:bg-surface-2"
 			>
 				<span class="flex items-center gap-2 text-lg font-semibold">
 					<Icon size={22} class="text-accent" aria-hidden="true" />

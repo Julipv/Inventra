@@ -4,37 +4,42 @@
 @media screen {
 	:root[data-theme="dark"] {
 		color-scheme: dark;
-		--bg: #131416;
-		--surface: #1b1c1f;
-		--surface-2: #232428;
-		--border: #2e3035;
-		--text: #e7e3da;
-		--text-muted: #a19d93;
-		--accent: #d4a35a;
-		--accent-contrast: #1a1408;
-		--success: #8bbf94;
-		--warning: #e0915a;
-		--danger: #e07b70;
-		--focus: #e9c27f;
-		--elevation: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+		--bg: #111413;
+		--surface: #171b19;
+		--surface-2: #1f2421;
+		--border: #2c332f;
+		--text: #e6ebe7;
+		--text-muted: #9aa39e;
+		--accent: #5cc08d;
+		--accent-contrast: #07140d;
+		--success: #6cc793;
+		--warning: #e2a15a;
+		--danger: #f07a6e;
+		--focus: #7fd3a6;
+		--ink: #0b0d0c;
+		--ink-text: #c9d1cc;
+		--elevation: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
 	}
 }
 
 :root {
 	color-scheme: light;
-	--bg: #f4f1ea;
-	--surface: #fdfbf6;
-	--surface-2: #efebe2;
-	--border: #ddd7cb;
-	--text: #2b2924;
-	--text-muted: #6d685e;
-	--accent: #9a6a1f;
-	--accent-contrast: #fffaf0;
-	--success: #3f7a4b;
-	--warning: #a85a20;
-	--danger: #a8463c;
-	--focus: #9a6a1f;
-	--elevation: 0 12px 32px rgb(60 48 30 / 0.14), 0 2px 6px rgb(60 48 30 / 0.08);
+	--bg: #f7f8f6;
+	--surface: #ffffff;
+	--surface-2: #eef1ee;
+	--border: #dce0db;
+	--text: #16191a;
+	--text-muted: #59615d;
+	--accent: #1e7a4f;
+	--accent-contrast: #ffffff;
+	--success: #1e7a4f;
+	--warning: #9a5410;
+	--danger: #b3261e;
+	--focus: #1e7a4f;
+	/* Barra lateral en tinta en ambos temas: la "tapa" de la libreta. */
+	--ink: #16191a;
+	--ink-text: #b9c1bc;
+	--elevation: 0 16px 40px rgb(22 25 26 / 0.14), 0 2px 6px rgb(22 25 26 / 0.08);
 }
 
 @theme inline {
@@ -54,7 +59,7 @@
 }
 
 @theme {
-	--font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+	--font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
 	--text-*: initial;
 	--text-xs: 0.8125rem;
 	--text-xs--line-height: 1.4;
@@ -88,8 +93,15 @@
 		overflow: hidden;
 	}
 
-	table {
+	table,
+	input[type="number"] {
 		font-variant-numeric: tabular-nums;
+	}
+
+	h1,
+	h2 {
+		text-wrap: balance;
+		letter-spacing: -0.01em;
 	}
 
 	::selection {
@@ -109,7 +121,7 @@
 
 @layer components {
 	.input {
-		@apply min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
+		@apply min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
 	}
 }
 
