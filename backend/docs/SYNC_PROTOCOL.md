@@ -76,9 +76,19 @@ otro.
 }
 ```
 
-Máximo 200 operaciones por envío. Los precios y totales los calcula el Master desde
-`Product.price`; `unitPrice` y demás campos de precio de la caja se ignoran. Cada venta
-queda con `Sale.nodeId` = nodo de origen.
+Máximo 200 operaciones por envío. Cada venta queda con `Sale.nodeId` = nodo de origen.
+
+Las ventas que llegan por sincronización **ya se cobraron en la caja**, así que el Master las acepta:
+
+- se respeta el precio cobrado (`unitPrice` por línea); si difiere del precio actual queda una
+  diferencia `OLD_PRICE`;
+- el stock puede quedar negativo; queda una diferencia `NEGATIVE_STOCK`;
+- un producto desactivado mientras la caja estaba sin conexión se acepta como `INACTIVE_PRODUCT`;
+- `data.soldAt` (ISO) es la hora real de la venta (`Sale.createdAt`); `Sale.syncedAt` es la hora de llegada.
+
+Las diferencias se listan en `GET /network/discrepancies` (Red → Diferencias por revisar) y se marcan
+como revisadas con `PATCH /network/discrepancies/:id/resolve`. Las ventas en línea (`POST /sales`)
+no cambian: precio de la base de datos y stock que nunca baja de cero.
 
 `user` (o `userId`/`data.userId`) es obligatorio por operación: es el usuario real que
 registró la venta en la caja, no el nodo. El servidor lo valida contra la empresa del nodo
@@ -123,11 +133,10 @@ Cada entrada de `results` tiene `status` en uno de:
 
 | code               | Cuándo ocurre                                                         |
 |--------------------|-------------------------------------------------------------------------|
-| `INSUFFICIENT_STOCK` | El stock actual en el Master ya no alcanza para la venta offline.     |
 | `SYNC_PENDING`       | (No debería aparecer en este flujo; reservado para ventas directas.) |
 | `INVALID_USER`       | El `user` de la operación no existe, está inactivo o es de otra empresa. |
 | `INVALID_CUSTOMER`   | El cliente referenciado no existe en la empresa.                     |
-| `INVALID_PRODUCT`    | Un producto referenciado no existe o está inactivo.                  |
+| `INVALID_PRODUCT`    | Un producto referenciado no existe en la empresa.                    |
 | `FORBIDDEN_ROLE`     | El usuario existe pero su rol no puede registrar ventas.              |
 
 Cualquier otro rechazo 4xx (por ejemplo `PAID_INSUFFICIENT` o `VALIDATION_ERROR`) también es

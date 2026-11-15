@@ -1,231 +1,198 @@
 # Inventra
 
-Sistema de gestion de inventario y punto de venta (POS) para tiendas, con soporte
-multinodo (Master + Secundarias) y sincronización offline idempotente.
+**Inventario y punto de venta para tiendas**, pensado para que cualquier persona lo use sin capacitación.
+Funciona en una o varias cajas dentro del mismo local, **sigue vendiendo aunque se caiga la red** y se
+actualiza solo sin perder datos.
 
-- **Backend**: Node.js + Express 5 + Prisma 6 + PostgreSQL 16
-- **Frontend**: SvelteKit + Svelte 5 (modo SPA con `adapter-static`)
-- **Desktop**: Tauri 2 (multiplataforma)
-- **Auth**: JWT con `issuer`/`audience` + bcrypt para passwords
-- **Sync**: nodos secundarios con tokens SHA-256 (`nsk_...`), POST a `/network/sync/submit`
-- **POS**: ventas idempotentes con `idempotencyKey`; el servidor calcula precios y totales desde `Product.price`
-- **Auditoría**: trazabilidad de movimientos de inventario y ventas
+- **Punto de venta** rápido con lector de código de barras, efectivo/tarjeta y comprobante.
+- **Inventario claro**: cantidad grande por producto y botones **＋ Entrada**, **− Salida** y **✎ Corregir**,
+  con vista previa *"Hay 12 → −3 → Quedarían 9"* antes de guardar.
+- **Aprobaciones opcionales**: el negocio decide si ajustes y pérdidas los revisa un supervisor.
+- **Varias cajas**: las cajas secundarias encuentran solas a la caja principal en la red local.
+- **Sin conexión**: si la caja principal no responde, las demás siguen vendiendo y sincronizan al volver.
+- **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
+- **Actualizaciones seguras**: respaldo automático antes de actualizar y vuelta atrás si algo falla.
 
----
-
-## Requisitos
-
-- Node.js 22+
-- PostgreSQL 14+ (16 recomendado)
-- npm 10+
-- (Opcional) Docker + Docker Compose para producción
-
----
-
-## Instalación en una tienda (Windows)
-
-Para instalar la caja principal y las cajas secundarias en una red local, sigue
-[docs/instalacion.md](docs/instalacion.md) (instalador generado con `scripts/windows/build-installer.ps1`; publicar: [docs/publicar-version.md](docs/publicar-version.md)).
+| Para… | Lee |
+|---|---|
+| Instalar en una tienda | [docs/instalacion.md](docs/instalacion.md) |
+| Publicar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
+| Protocolo de sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
 
 ---
 
-## Arranque rápido (desarrollo)
+## Cómo funciona
+
+```
+              Red local del negocio (no necesita internet)
+ ┌──────────────────────────────┐        ┌───────────────────────────┐
+ │ Caja principal (Master)       │◄──────►│ Caja secundaria           │
+ │ • App Inventra                │  HTTP  │ • App Inventra            │
+ │ • Servidor (servicio Windows) │        │ • Copia local del catálogo│
+ │ • PostgreSQL propio           │◄─UDP───│ • Cola de ventas sin envío│
+ │ • Se anuncia en la red        │ 41234  └───────────────────────────┘
+ └──────────────────────────────┘
+```
+
+- **Caja principal (Master):** guarda todo. El instalador le pone su propio servidor y su propia base de
+  datos como servicios de Windows; arrancan solos al prender el PC.
+- **Cajas secundarias:** solo la app. Se conectan una vez con un **código de 6 dígitos** que muestra la
+  Master (Red → Conectar caja) y desde ahí se reconectan solas aunque la Master cambie de IP.
+- **Si se cae la red:** la secundaria vende con su última copia del catálogo y guarda las ventas en una cola.
+  Al volver, la Master las acepta todas (ya se cobraron), nunca duplica una venta y deja en
+  **Red → Diferencias por revisar** lo inusual: stock que quedó negativo, precio anterior o producto
+  desactivado.
+
+### Reglas de inventario
+
+| Movimiento | Efecto | ¿Necesita aprobación? |
+|---|---|---|
+| Llegó mercancía (`PURCHASE`) | Suma | No |
+| Devolución de cliente (`RETURN`) | Suma | No |
+| Ajuste a favor (`ADJUSTMENT_IN`) | Suma | Sí* |
+| Vencido o perdido (`LOSS`) | Resta | Sí* |
+| Dañado (`DAMAGE`) | Resta | Sí* |
+| Ajuste en contra (`ADJUSTMENT_OUT`) | Resta | Sí* |
+
+\* Se aplica de inmediato si lo hace un **administrador**, si es la **primera carga** del producto (stock 0 y
+sin movimientos previos) o si la empresa **desactivó las aprobaciones** (Empresa → Exigir aprobación de
+movimientos). Todo movimiento queda registrado en Auditoría. El stock nunca queda negativo, salvo ventas
+sin conexión ya cobradas, que quedan señaladas para revisión. Las ventas se registran desde el punto de venta.
+
+### Roles
+
+| Rol | Puede |
+|---|---|
+| **Administrador** | Todo, incluidos usuarios, empresa y aprobaciones |
+| **Supervisor** | Productos, inventario, reportes, aprobar movimientos, red |
+| **Cajero** | Vender, productos, conteos y todos los movimientos de inventario |
+| **Billetera** | Vender |
+| **Trabajador** | Conteos y movimientos (sin devoluciones de cliente) |
+
+Cada usuario entra con su **usuario** (por ejemplo `caja1`) y contraseña; el correo se guarda para
+recuperar la cuenta.
+
+---
+
+## Desarrollo
+
+**Requisitos:** Node.js 22+, npm 10+, PostgreSQL 16 (o `docker compose up -d postgres`) y, para la app de
+escritorio, Rust estable.
 
 ```bash
-# 1. Backend
+# 1. Servidor
 cd backend
-cp .env.example .env       # ajusta DATABASE_URL; el JWT_SECRET de ejemplo es solo para desarrollo local
+cp .env.example .env        # ajusta DATABASE_URL
 npm install
 npx prisma migrate dev
-npm run seed               # empresa demo; si ya existe, no cambia nada (`npm run seed:reset` la reinicia)
-npm run dev                # http://localhost:3000
+npm run seed                # empresa demo (npm run seed:reset la reinicia; bloqueado en producción)
+npm run dev                 # http://localhost:3000  ·  documentación: /docs
 
-# 2. Frontend (en otra terminal)
+# 2. App (otra terminal)
 cd frontend
-cp .env.example .env       # VITE_API_BASE_URL=http://localhost:3000
+cp .env.example .env        # VITE_API_BASE_URL=http://localhost:3000
 npm install
-npm run dev                # http://localhost:5173
+npm run tauri dev           # app de escritorio (o `npm run dev` para el navegador en :1420)
 ```
 
-Credenciales demo tras `npm run seed`:
-- Admin: `admin@laesquina.local` / `admin12345`
-- Supervisor: `ana.lopez@laesquina.local` / `supervisor123`
-- Cajero: `pedro.ramirez@laesquina.local` / `cajero12345`
+Usuarios demo tras `npm run seed`:
 
-`seed:reset` borra la empresa y resiembra; esta bloqueado con `NODE_ENV=production`.
+| Usuario | Contraseña | Rol |
+|---|---|---|
+| `admin` | `admin12345` | Administrador |
+| `ana.lopez` | `supervisor123` | Supervisor |
+| `pedro.ramirez` | `cajero12345` | Cajero |
+| `lucia.gomez` | `cajero12345` | Cajero |
 
----
-
-## Despliegue con Docker
+### Pruebas
 
 ```bash
-# 1. Genera un secreto JWT seguro
-node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
-
-# 2. Crea tu .env con ese secreto
-cp .env.example .env
-# Edita .env y pega el secreto en JWT_SECRET=...
-
-# 3. Levanta los servicios
-docker compose up -d --build
-
-# 4. (Opcional) Datos demo (no modifica una BD ya sembrada):
-docker compose exec backend node prisma/seed.js
+cd backend && npm test        # unitarias + integración (backend/.env.test apunta a la BD inventra_test)
+cd frontend && npx vitest run && npm run check
 ```
 
-Servicios:
-- PostgreSQL: `localhost:5432`
-- Backend: `localhost:3000`
-- Swagger UI: `http://localhost:3000/docs` (en producción solo con `ENABLE_SWAGGER=true`)
+### Construir el instalador
+
+```powershell
+powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
+```
+
+Descarga (con caché y verificación de hash) Node, PostgreSQL y WinSW, arma el servidor y genera
+`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe` firmado para el
+actualizador. Detalle en [docs/publicar-version.md](docs/publicar-version.md).
 
 ---
 
-## Variables de entorno
+## Referencia técnica
 
-### Backend (`backend/.env`)
+**Pila:** Node.js + Express 5 + Prisma 6 + PostgreSQL 16 · SvelteKit + Svelte 5 (SPA) · Tauri 2 (Rust) ·
+JWT + bcrypt · Tailwind 4.
 
-| Variable | Descripción | Ejemplo |
-|---|---|---|
-| `NODE_ENV` | `development` o `production` | `production` |
-| `PORT` | Puerto HTTP | `3000` |
-| `DATABASE_URL` | URL Postgres | `postgresql://user:pass@host:5432/inventra?schema=public` |
-| `JWT_SECRET` | Secreto JWT; en producción es obligatorio, >= 32 caracteres y no puede ser un placeholder | `<output de crypto.randomBytes>` |
-| `JWT_EXPIRES_IN` | Tiempo de vida del token | `12h` |
-| `CORS_ORIGIN` | Lista separada por comas | `http://localhost:5173,tauri://localhost,http://tauri.localhost` |
-| `LOG_LEVEL` | `trace\|debug\|info\|warn\|error` | `info` |
-| `TRUST_PROXY` | Saltos de proxy inverso de confianza (IP real del cliente) | `1` |
-| `REPORT_TZ` | Zona horaria de los reportes | `America/Bogota` (defecto) |
-| `ENABLE_SWAGGER` | Publica `/docs` en producción | `false` |
-
-### Frontend (`frontend/.env`)
-
-| Variable | Descripción | Ejemplo |
-|---|---|---|
-| `VITE_API_BASE_URL` | URL del backend | `http://localhost:3000` |
-| `VITE_API_TIMEOUT` | Timeout axios (ms) | `15000` |
-
----
-
-## Roles
-
-| Rol | Permisos clave |
-|---|---|
-| **ADMIN** | Todo, incluyendo gestion de usuarios |
-| **SUPERVISOR** | Productos, inventario, reportes, aprobar movimientos, red |
-| **CASHIER** | POS, ver productos, conteos, movimientos PURCHASE/RETURN/LOSS/DAMAGE/ADJUSTMENT_* |
-| **BILLETERA** | POS, movimientos PURCHASE |
-| **WORKER** | Conteos fisicos, movimientos PURCHASE/LOSS/DAMAGE/ADJUSTMENT_* |
-
-Tipos de movimiento: `PURCHASE`, `RETURN`, `LOSS`, `DAMAGE`, `ADJUSTMENT_IN`,
-`ADJUSTMENT_OUT`. `LOSS`, `DAMAGE` y `ADJUSTMENT_*` requieren aprobación de
-ADMIN/SUPERVISOR. `SALE` manual se rechaza (`SALE_VIA_POS`): las ventas van por `/sales`.
-Clientes y proveedores solo los elimina ADMIN/SUPERVISOR; si tienen referencias, `409 IN_USE`.
-
----
-
-## Endpoints principales
+### Endpoints principales
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/auth/setup` | Crea empresa + primer admin (solo una vez) |
-| `POST` | `/auth/login` | Inicia sesión |
-| `POST` | `/auth/logout` | Cierra sesión (revoca los tokens emitidos) |
-| `PATCH` | `/auth/me/password` | Cambia password (`currentPassword`, `newPassword` de 8 a 72 caracteres); devuelve token nuevo |
-| `GET` | `/auth/me` | Usuario actual |
-| `GET`/`POST`/`PATCH`/`DELETE` | `/products` | CRUD productos |
-| `GET` | `/inventory/stock` | Stock actual |
-| `POST` | `/inventory/movement` | Crea movimiento |
-| `GET` | `/inventory/movements/pending` | Bandeja de aprobación |
-| `POST` | `/sales` | Crea venta POS (idempotente) |
-| `GET` | `/sales?limit=&cursor=&from=&to=` | Historial paginado: `{ items, nextCursor }` |
-| `GET` | `/customers` `/providers` | Terceros |
-| `POST` | `/counts` | Conteo fisico |
+| `POST` | `/auth/setup` | Crea empresa + primer administrador (una sola vez) |
+| `POST` | `/auth/login` | Inicia sesión con `username` y `password` |
+| `GET` | `/auth/me` · `PATCH /auth/me/password` | Usuario actual · cambiar contraseña |
+| `GET`/`POST`/`PATCH`/`DELETE` | `/products` | Productos |
+| `GET` | `/inventory/stock` | Existencias |
+| `POST` | `/inventory/movement` | Movimiento de inventario (aplica las reglas de aprobación) |
+| `GET` | `/inventory/movements/pending` | Movimientos por aprobar |
+| `POST` | `/counts` | Conteo físico |
+| `POST` | `/sales` · `GET /sales` | Venta (idempotente) · historial paginado |
+| `GET` | `/companies/me/policy` | ¿La empresa exige aprobación de movimientos? |
+| `POST` | `/network/pairing-codes` | Código de 6 dígitos para conectar una caja (admin) |
+| `POST` | `/network/pair` · `/network/proof` | Emparejar caja · prueba de identidad de la Master |
+| `POST` | `/network/sync/submit` | Ventas sin conexión de una caja (máx. 200) |
+| `GET` | `/network/discrepancies` | Diferencias por revisar tras sincronizar |
+| `GET` | `/reports/*` · `/audit/recent` | Reportes · auditoría (ventas agrupadas con sus productos) |
 | `GET` | `/health` | `{ status, database }` |
-| `GET` | `/network/nodes` | Nodos de la red |
-| `POST` | `/network/nodes` | Registra nodo (devuelve token una sola vez) |
-| `POST` | `/network/sync/submit` | Sincroniza operaciones desde una caja (max 200) |
-| `POST` | `/network/sync/queue/process[/:nodeId]` | Procesa la cola pendiente (ADMIN/SUPERVISOR) |
-| `GET` | `/reports/sales-by-day` | Ventas por día |
-| `GET` | `/reports/top-products` | Productos más vendidos |
-| `GET` | `/reports/inventory-summary` | Valor y SKUs |
-| `GET` | `/reports/low-stock` | Stock bajo umbral |
-| `GET` | `/audit/recent` | Log reciente (Admin/Supervisor) |
 
-Documentación interactiva: `GET /docs` (ver `ENABLE_SWAGGER`).
+### Variables de entorno (`backend/.env`)
 
-Ventas: el servidor ignora los precios del cliente. En pago `CASH`, `paid_amount` es
-opcional (por defecto el total); si es menor, `400 PAID_INSUFFICIENT`. Un reset de
-password, desactivación o cambio de rol por un admin revoca las sesiones del usuario.
+| Variable | Descripción | Ejemplo |
+|---|---|---|
+| `DATABASE_URL` | Conexión a PostgreSQL | `postgresql://user:pass@127.0.0.1:5432/inventra?schema=public` |
+| `JWT_SECRET` | Obligatorio en producción, ≥ 32 caracteres | salida de `crypto.randomBytes(64)` |
+| `PORT` · `HOST` | Puerto y dirección de escucha | `3000` · `0.0.0.0` |
+| `JWT_EXPIRES_IN` | Duración de la sesión | `12h` |
+| `CORS_ORIGIN` | Orígenes permitidos, separados por comas | `http://localhost:1420,tauri://localhost,http://tauri.localhost` |
+| `REPORT_TZ` | Zona horaria de reportes | `America/Bogota` |
+| `LOG_LEVEL` · `ENABLE_SWAGGER` · `TRUST_PROXY` | Registro · `/docs` en producción · proxies | `info` · `false` · `1` |
 
----
+En una instalación real el instalador genera este archivo solo (contraseñas aleatorias, puertos libres) en
+`C:\ProgramData\Inventra\secrets\server.env`.
 
-## Sincronización Master <-> Secundarias
+### Respaldos
 
-Ver [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) para el detalle
-completo. Resumen:
+La caja principal guarda un respaldo automático en `C:\ProgramData\Inventra\backups` antes de cada
+actualización (se conservan los 5 últimos). Para uno manual, con el PostgreSQL de Inventra:
 
-1. El admin registra la caja secundaria desde la Master (`POST /network/nodes`).
-2. El backend devuelve un token en texto plano (`nsk_...`). **Solo se muestra una vez**.
-3. La caja guarda ese token y lo envia en cada request como header `X-Node-Token`.
-4. Las ventas offline se encolan localmente y se envian en bloques a
-   `POST /network/sync/submit` con `idempotencyKey`. El servidor responde:
-   - `OK` → la operación se aplicó (o ya existía).
-   - `CONFLICT` → rechazo de negocio (4xx); requiere revisión manual del supervisor.
-   - `ERROR` → fallo del servidor; la caja reintenta cada 30 s.
-   - `SKIPPED` → tipo no soportado todavia.
-
-   Un nodo `PAUSED` recibe `403 NODE_PAUSED`; los tokens de nodos MASTER se rechazan.
-
----
-
-## Tests
-
-```bash
-cd backend
-npm run test:unit         # sin base de datos
-npm run test:integration  # requiere backend/.env.test apuntando a la BD inventra_test
-npm test                  # ambos
+```powershell
+$port = (Get-Content C:\ProgramData\Inventra\master.json | ConvertFrom-Json).pgPort
+& "C:\ProgramData\Inventra\pgsql\bin\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d inventra -F c -f respaldo.dump
 ```
 
----
+La contraseña del usuario `postgres` está en `C:\ProgramData\Inventra\secrets\postgres.pw` (solo administradores).
 
-## Respaldos
-
-```bash
-pg_dump -U postgres -d inventra -F c -f backup-$(date +%F).dump
-```
-
-Para restaurar:
-```bash
-pg_restore -U postgres -d inventra --clean backup-YYYY-MM-DD.dump
-```
-
----
-
-## Estructura
+### Estructura
 
 ```
 Inventra/
-├── backend/            API Express + Prisma
-│   ├── prisma/         Schema y migraciones
-│   ├── src/
-│   │   ├── core/       Logger, errores, middlewares, tokens
-│   │   └── modules/    auth, products, sales, inventory, counts, network, audit, reports
-│   ├── tests/
-│   └── docs/
-├── frontend/           SvelteKit (SPA) + Tauri
-│   ├── src/
-│   │   ├── features/   Wizards, splash
-│   │   ├── lib/        API, stores, componentes
-│   │   └── routes/     Paginas (login, dashboard, products, etc.)
-│   └── src-tauri/      Configuración Tauri (Rust)
-├── scripts/            initdb.sql, windows/ (instalador de la caja principal)
-├── docker-compose.yml
-└── .github/workflows/  CI
+├── backend/              API (Express + Prisma): modules/ auth, products, inventory, sales, counts,
+│                         network (emparejamiento, sincronización, anuncio), audit, reports
+├── frontend/             App (SvelteKit + Tauri)
+│   ├── src/              routes/ pantallas · features/ pos, inventory, offline, setup… · lib/ ui y API
+│   └── src-tauri/        Rust (descubrimiento, preparar Master), instalador NSIS e imágenes
+├── scripts/windows/      build-installer, provision-master (instalar/actualizar), imágenes del instalador
+└── docs/                 Instalación, publicación de versiones y textos legales
 ```
 
 ---
 
 ## Licencia
 
-Software propietario. Copyright (c) 2026 Julipv. Todos los derechos reservados. Queda prohibido copiarlo, modificarlo, distribuirlo, venderlo o sublicenciarlo sin permiso escrito de la autora; cada tienda recibe solo un derecho de uso no exclusivo e intransferible. Ver [LICENSE](LICENSE) y los textos legales en [docs/legal](docs/legal) (se regeneran desde la app con `node scripts/export-legal.mjs`).
+Software propietario. Todos los derechos reservados. Queda prohibido copiarlo, modificarlo, distribuirlo,
+venderlo o sublicenciarlo sin permiso escrito; cada tienda recibe un derecho de uso no exclusivo e
+intransferible. Ver [LICENSE](LICENSE) y [docs/legal](docs/legal).
