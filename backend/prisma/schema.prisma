@@ -55,6 +55,11 @@ enum SaleStatus {
   VOIDED
 }
 
+enum CashSessionStatus {
+  OPEN
+  CLOSED
+}
+
 enum PaymentMethod {
   CASH
   CARD
@@ -101,6 +106,7 @@ model Company {
   providers      Provider[]          // Relación inversa: Proveedores de la empresa
   customers      Customer[]          // Relación inversa: Clientes de la empresa
   sales          Sale[]
+  cashSessions   CashSession[]
   nodes          Node[]
   syncQueueEntries SyncQueueEntry[]
 }
@@ -165,6 +171,8 @@ model User {
   createdPhysicalCounts  PhysicalCount[]     @relation("PhysicalCountCreatedBy")
   reviewedPhysicalCounts PhysicalCount[]     @relation("PhysicalCountReviewedBy")
   sales                  Sale[]              @relation("SaleCreatedBy")
+  openedCashSessions     CashSession[]       @relation("CashSessionUser")
+  closedCashSessions     CashSession[]       @relation("CashSessionClosedBy")
 }
 
 // ==========================================
@@ -287,6 +295,9 @@ model Sale {
   nodeId String?
   node   Node?   @relation(fields: [nodeId], references: [id])
 
+  cashSessionId String?
+  cashSession   CashSession? @relation(fields: [cashSessionId], references: [id])
+
   idempotencyKey String
   status         SaleStatus    @default(COMPLETED)
   paymentMethod  PaymentMethod @default(CASH)
@@ -303,6 +314,32 @@ model Sale {
 
   @@unique([companyId, idempotencyKey])
   @@index([companyId, createdAt])
+}
+
+model CashSession {
+  id        String  @id @default(uuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+
+  userId String
+  user   User   @relation("CashSessionUser", fields: [userId], references: [id])
+
+  status        CashSessionStatus @default(OPEN)
+  openingAmount Decimal           @db.Decimal(12, 2)
+  openedAt      DateTime          @default(now())
+
+  closedAt     DateTime?
+  closedById   String?
+  closedBy     User?     @relation("CashSessionClosedBy", fields: [closedById], references: [id])
+  countedCash  Decimal?  @db.Decimal(12, 2)
+  expectedCash Decimal?  @db.Decimal(12, 2)
+  difference   Decimal?  @db.Decimal(12, 2)
+  notes        String?
+
+  sales Sale[]
+
+  @@index([companyId, userId, status])
+  @@index([companyId, openedAt])
 }
 
 model SaleItem {

@@ -29,7 +29,7 @@ const assertCustomer = async (tx, companyId, customerId) => {
   }
 };
 
-const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items }) => {
+const createSale = async (tx, { companyId, userId, nodeId, cashSessionId, customer_id, idempotency_key, payment_method, paid_amount, notes, items }) => {
   const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
   if (existing) return { sale: existing, created: false };
 
@@ -47,6 +47,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
       createdById: userId,
       customerId: customer_id ?? null,
       nodeId,
+      cashSessionId,
       idempotencyKey: idempotency_key,
       status: 'COMPLETED',
       paymentMethod: payment_method,

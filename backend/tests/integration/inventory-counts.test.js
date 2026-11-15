@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 const prisma = require('../../src/core/database/prisma');
-const { startServer, createCompany, cleanupCompanies, api } = require('../helpers/fixtures');
+const { startServer, createCompany, cleanupCompanies, api, openCash } = require('../helpers/fixtures');
 
 let server;
 
@@ -97,6 +97,7 @@ test('count baseline is read from the server and approval applies the delta', as
   assert.equal(created.status, 201);
   assert.equal(Number(created.body.data.items[0].systemQuantity), 10);
 
+  await openCash(cashier$);
   const sale = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 2 }], paid_amount: 5000 });
   assert.equal(sale.status, 201);
 
@@ -116,6 +117,7 @@ test('approving a stale count returns COUNT_STALE', async () => {
   const created = await cashier$.post('/counts', { items: [{ productId: product.id, physicalQuantity: 0 }] });
   assert.equal(created.status, 201);
 
+  await openCash(cashier$);
   const sale = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 3 }], paid_amount: 5000 });
   assert.equal(sale.status, 201);
 

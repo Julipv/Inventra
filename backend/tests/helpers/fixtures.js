@@ -57,6 +57,7 @@ const cleanupCompanies = async () => {
   await prisma.saleItem.deleteMany({ where: { sale: where } });
   await prisma.inventoryMovement.deleteMany({ where });
   await prisma.sale.deleteMany({ where });
+  await prisma.cashSession.deleteMany({ where });
   await prisma.physicalCountItem.deleteMany({ where: { physicalCount: where } });
   await prisma.physicalCount.deleteMany({ where });
   await prisma.inventoryStock.deleteMany({ where });
@@ -91,4 +92,6 @@ const api = (baseUrl, token) => {
   };
 };
 
-module.exports = { startServer, createCompany, cleanupCompanies, api };
+const openCash = (http, openingAmount = 0) => http.post('/cash/open', { openingAmount });
+
+module.exports = { startServer, createCompany, cleanupCompanies, api, openCash };

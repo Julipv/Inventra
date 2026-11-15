@@ -56,4 +56,4 @@ const computeTotals = (lines, paymentMethod, paidAmount) => {
   return { ...amounts, paidAmount: paid, changeAmount: round2(paid - total) };
 };
 
-module.exports = { TAX_RATES, round2, splitTax, saleSchema, listQuerySchema, mergeItems, computeTotals };
+module.exports = { TAX_RATES, PAYMENT_METHODS, round2, splitTax, saleSchema, listQuerySchema, mergeItems, computeTotals };

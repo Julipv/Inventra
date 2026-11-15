@@ -4,7 +4,7 @@ const assert = require('node:assert/strict');
 const { randomUUID } = require('node:crypto');
 
 const prisma = require('../../src/core/database/prisma');
-const { startServer, createCompany, cleanupCompanies, api } = require('../helpers/fixtures');
+const { startServer, createCompany, cleanupCompanies, api, openCash } = require('../helpers/fixtures');
 
 let server;
 
@@ -25,7 +25,9 @@ const stockOf = async (company, product) =>
 
 const setup = async (options = { stock: 5, price: 1000 }) => {
   const ctx = await createCompany(options);
-  return { ...ctx, http: api(server.baseUrl, ctx.tokens.cashier) };
+  const http = api(server.baseUrl, ctx.tokens.cashier);
+  await openCash(http);
+  return { ...ctx, http };
 };
 
 test('server price wins over client unitPrice', async () => {

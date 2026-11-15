@@ -3,7 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 const prisma = require('../../src/core/database/prisma');
-const { startServer, createCompany, cleanupCompanies, api } = require('../helpers/fixtures');
+const { startServer, createCompany, cleanupCompanies, api, openCash } = require('../helpers/fixtures');
 
 let server;
 
@@ -102,7 +102,9 @@ test('customer of another company is not found on update', async () => {
 test('deleting a customer with sales returns 409 IN_USE', async () => {
   const { tokens, company, product } = await createCompany();
   const customer = await prisma.customer.create({ data: { companyId: company.id, name: 'Cliente' } });
-  const sale = await api(server.baseUrl, tokens.cashier).post('/sales', {
+  const cashier$ = api(server.baseUrl, tokens.cashier);
+  await openCash(cashier$);
+  const sale = await cashier$.post('/sales', {
     items: [{ productId: product.id, quantity: 1 }],
     customer_id: customer.id,
   });

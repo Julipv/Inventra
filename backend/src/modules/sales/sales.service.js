@@ -5,6 +5,7 @@ const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
 const { runSerializable } = require('../../core/database/serializable');
 const { saleSchema, listQuerySchema, mergeItems } = require('./sales.validators');
+const cashService = require('../cash/cash.service');
 const networkService = require('../network/network.service');
 
 const isDuplicateKey = (error) =>
@@ -12,7 +13,10 @@ const isDuplicateKey = (error) =>
 
 const persistSale = async (sale) => {
   try {
-    return await runSerializable((tx) => salesRepository.createSale(tx, sale));
+    return await runSerializable(async (tx) => {
+      const session = sale.nodeId ? null : await cashService.requireOpenSession(tx, sale);
+      return salesRepository.createSale(tx, { ...sale, cashSessionId: session?.id ?? null });
+    });
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
     const existing = await salesRepository.findByIdempotencyKey(sale.companyId, sale.idempotency_key);
