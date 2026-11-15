@@ -46,7 +46,7 @@ test('product cannot reference a provider of another company', async () => {
   const b = await createCompany();
   const provider = await prisma.provider.create({ data: { companyId: b.company.id, name: 'Ajeno' } });
   const res = await api(server.baseUrl, a.tokens.admin).post('/products', {
-    name: 'Nuevo', code: 'NEW-3', unit: 'UNIT', price: 10, provider_id: provider.id,
+    name: 'Nuevo', code: 'NEW-3', unit: 'UNIT', price: 10, providerId: provider.id,
   });
   assert.equal(res.status, 404);
 });

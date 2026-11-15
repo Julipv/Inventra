@@ -7,4 +7,5 @@ const testEnv = path.join(root, '.env.test');
 
 dotenv.config({ path: fs.existsSync(testEnv) ? testEnv : path.join(root, '.env'), quiet: true });
 process.env.NODE_ENV = 'test';
+process.env.LOG_LEVEL = 'silent';
 process.env.JWT_SECRET ||= 'test-secret-'.padEnd(64, 'x');

@@ -14,7 +14,7 @@ const providerIdField = blankToNull(z.string().nullish());
 
 const productCreateSchema = productFields.extend({
   price: productFields.shape.price.default(0),
-  provider_id: providerIdField,
+  providerId: providerIdField,
 });
 
 const productUpdateSchema = productFields.partial().extend({

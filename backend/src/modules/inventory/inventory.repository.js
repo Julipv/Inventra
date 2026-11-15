@@ -2,7 +2,7 @@ const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
 const { runSerializable } = require('../../core/database/serializable');
 const { findActiveUserWithRole } = require('../../core/security/users');
-const { MOVEMENT_REVIEW_ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
 const STOCK_INCREASING_TYPES = ['PURCHASE', 'RETURN', 'ADJUSTMENT_IN'];
 
@@ -81,7 +81,7 @@ const findPendingMovement = async (tx, movementId, verb, reviewerId) => {
     companyId: movement.companyId,
     productId: movement.productId,
     userId: reviewerId,
-    roles: MOVEMENT_REVIEW_ROLES,
+    roles: MANAGER_ROLES,
     forbiddenMessage: REVIEW_FORBIDDEN,
   });
   return movement;
@@ -113,7 +113,7 @@ const rejectMovement = ({ movementId, reviewedBy }) =>
 
 const getStock = (companyId) =>
   prisma.inventoryStock.findMany({
-    where: { companyId },
+    where: { companyId, product: { isActive: true } },
     include: { product: { select: { name: true, code: true, unit: true } } },
   });
 

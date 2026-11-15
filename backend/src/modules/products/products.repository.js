@@ -31,9 +31,9 @@ const findProductById = async (companyId, productId) => {
   });
 };
 
-const createProduct = (companyId, { provider_id, name, code, category, unit, price }) =>
+const createProduct = (companyId, data) =>
   prisma.product.create({
-    data: { companyId, providerId: provider_id || null, name, code, category, unit, price },
+    data: { ...data, companyId, stocks: { create: { companyId, quantity: 0 } } },
   });
 
 const updateProduct = (companyId, productId, data) =>

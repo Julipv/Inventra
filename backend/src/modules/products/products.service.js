@@ -21,7 +21,7 @@ const assertProvider = async (companyId, providerId) => {
 
 const createProduct = async (companyId, body) => {
   const data = validate(productCreateSchema, body);
-  await assertProvider(companyId, data.provider_id);
+  await assertProvider(companyId, data.providerId);
   const product = await productsRepository.createProduct(companyId, data);
 
   await networkService.queueSyncEvent({

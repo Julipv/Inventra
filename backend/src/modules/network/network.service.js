@@ -7,16 +7,6 @@ const { findActiveUserWithRole } = require('../../core/security/users');
 const { SALE_ROLES } = require('../../shared/constants/roles.constants');
 const { generateNodeToken, hashNodeToken } = require('../../core/security/nodeTokens');
 
-// Codigos de AppError que representan un conflicto de datos que requiere revision (no un
-// error de payload malformado). Se usan para clasificar cada resultado de submitSyncOperations.
-const CONFLICT_CODES = new Set([
-  'INSUFFICIENT_STOCK',
-  'INVALID_USER',
-  'INVALID_CUSTOMER',
-  'INVALID_PRODUCT',
-  'FORBIDDEN_ROLE',
-]);
-
 const registerNodeSchema = z.object({
   name: z.string().trim().min(2).max(80),
   role: z.enum(['MASTER', 'SECONDARY']),
@@ -133,23 +123,11 @@ const processSyncQueue = async (companyId, nodeId) => {
   return relevantEntries;
 };
 
-const classifySyncError = (error) => {
-  const code = error.code || null;
-
-  if (code && CONFLICT_CODES.has(code)) {
-    return { status: 'CONFLICT', code };
-  }
-
-  if (error.statusCode === 409) {
-    return { status: 'CONFLICT', code };
-  }
-
-  if (error.statusCode === 404) {
-    return { status: 'CONFLICT', code };
-  }
-
-  return { status: 'ERROR', code };
-};
+// Un rechazo de negocio (4xx) no se arregla reintentando: queda para revision manual.
+const classifySyncError = (error) => ({
+  status: error instanceof AppError && error.statusCode >= 400 && error.statusCode < 500 ? 'CONFLICT' : 'ERROR',
+  code: error.code || null,
+});
 
 const resolveOperationUserId = (op, data) => {
   return op.user || op.userId || (data && data.userId) || (data && data.createdById) || null;

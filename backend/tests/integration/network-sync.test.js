@@ -111,6 +111,23 @@ test('sync/submit reports a CONFLICT with INSUFFICIENT_STOCK when stock ran out'
   assert.equal(body.data.results[0].code, 'INSUFFICIENT_STOCK');
 });
 
+test('sync/submit reports a CONFLICT for any business rejection such as PAID_INSUFFICIENT', async () => {
+  const { cashier, product, adminToken } = await setupCompany({ stockQuantity: 50 });
+  const { nodeToken } = await registerNode(adminToken);
+
+  const { body } = await submitSync(nodeToken, [
+    {
+      idempotencyKey: `op-${randomUUID()}`,
+      type: 'SALE',
+      user: cashier.id,
+      data: { items: [{ productId: product.id, quantity: 2 }], payment_method: 'CASH', paid_amount: 5 },
+    },
+  ]);
+
+  assert.equal(body.data.results[0].status, 'CONFLICT');
+  assert.equal(body.data.results[0].code, 'PAID_INSUFFICIENT');
+});
+
 test('sync/submit reports a CONFLICT with INVALID_USER for a user outside the node company', async () => {
   const { product, adminToken } = await setupCompany({ stockQuantity: 50 });
   const { nodeToken } = await registerNode(adminToken);

@@ -72,7 +72,8 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
         status: 'APPROVED',
         notes: `Venta POS ${sale.id}`,
       },
-    });  }
+    });
+  }
 
   return { sale: await tx.sale.findUnique({ where: { id: sale.id }, include: SALE_INCLUDE }), created: true };
 };

@@ -34,7 +34,7 @@ const signAccessToken = (user) => {
   };
 
   return jwt.sign(payload, getJwtSecret(), {
-    expiresIn: process.env.JWT_EXPIRES_IN || '8h',
+    expiresIn: process.env.JWT_EXPIRES_IN || '12h',
     issuer: 'inventra-local',
     audience: 'inventra-desktop',
   });

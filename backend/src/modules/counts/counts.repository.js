@@ -65,6 +65,7 @@ const findPendingCount = async (tx, companyId, countId) => {
   const count = await tx.physicalCount.findFirst({ where: { id: countId, companyId } });
   if (!count) throw new AppError('Conteo no encontrado', 404);
   if (count.status !== 'PENDING') throw new AppError('El conteo ya fue revisado', 400, 'ALREADY_REVIEWED');
+  return count;
 };
 
 const approveCount = ({ companyId, countId, reviewedById }) =>
@@ -107,7 +108,8 @@ const approveCount = ({ companyId, countId, reviewedById }) =>
 
 const rejectCount = ({ companyId, countId, reviewedById, reason }) =>
   runSerializable(async (tx) => {
-    await findPendingCount(tx, companyId, countId);
+    const count = await findPendingCount(tx, companyId, countId);
+    const rejection = reason ? `Rechazo: ${reason}` : 'Rechazado por supervisor';
 
     return tx.physicalCount.update({
       where: { id: countId },
@@ -115,7 +117,7 @@ const rejectCount = ({ companyId, countId, reviewedById, reason }) =>
         status: 'REJECTED',
         reviewedById,
         reviewedAt: new Date(),
-        notes: reason || 'Rechazado por supervisor',
+        notes: count.notes ? `${count.notes} — ${rejection}` : rejection,
       },
     });
   });

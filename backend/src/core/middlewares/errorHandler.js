@@ -3,8 +3,7 @@ const logger = require('../logger');
 
 const handlePrismaError = (err) => {
   if (err.code === 'P2002') {
-    const fields = err.meta ? err.meta.target : 'campos';
-    return new AppError(`Valor duplicado en el sistema para: ${fields}`, 409, 'DUPLICATE');
+    return new AppError('Ya existe un registro con esos datos (codigo duplicado)', 409, 'DUPLICATE');
   }
 
   if (err.code === 'P2025') {

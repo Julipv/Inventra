@@ -42,6 +42,32 @@ test('approved ADJUSTMENT_IN adds stock', async () => {
   assert.equal(await stockOf(company, product), 13);
 });
 
+test('a new product appears in stock at 0 and accepts a PURCHASE', async () => {
+  const { admin$, product } = await setup();
+  const created = await admin$.post('/products', { name: 'Nuevo', code: 'NEW-STOCK', unit: 'UNIT', price: 10 });
+  assert.equal(created.status, 201);
+  const id = created.body.data.id;
+
+  const stock = await admin$.get('/inventory/stock');
+  assert.equal(Number(stock.body.data.find((row) => row.productId === id).quantity), 0);
+
+  const purchase = await admin$.post('/inventory/movement', { product_id: id, type: 'PURCHASE', quantity: 4 });
+  assert.equal(purchase.status, 201);
+
+  assert.equal((await admin$.del(`/products/${product.id}`)).status, 204);
+  const after = await admin$.get('/inventory/stock');
+  assert.equal(Number(after.body.data.find((row) => row.productId === id).quantity), 4);
+  assert.equal(after.body.data.some((row) => row.productId === product.id), false);
+});
+
+test('rejecting a count keeps the creator notes', async () => {
+  const { admin$, cashier$, product } = await setup();
+  const created = await cashier$.post('/counts', { notes: 'Bodega 2', items: [{ productId: product.id, physicalQuantity: 9 }] });
+  const rejected = await admin$.patch(`/counts/${created.body.data.id}/reject`, { reason: 'Recontar' });
+  assert.equal(rejected.status, 200);
+  assert.equal(rejected.body.data.notes, 'Bodega 2 — Rechazo: Recontar');
+});
+
 test('worker can create a LOSS movement as PENDING', async () => {
   const { worker$, product } = await setup();
   const res = await worker$.post('/inventory/movement', { product_id: product.id, type: 'LOSS', quantity: 1 });
