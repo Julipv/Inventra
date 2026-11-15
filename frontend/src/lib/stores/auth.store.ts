@@ -2,7 +2,13 @@ import { errorMessage } from "$lib/format";
 import { writable, get } from "svelte/store";
 import { browser } from "$app/environment";
 import { authApi, type AuthUser } from "$lib/api/auth";
-import { tokenStore } from "$lib/api/client";
+import { ApiError, tokenStore } from "$lib/api/client";
+import { lastOfflineUser, rememberLogin, verifyOffline } from "$features/offline/offlineAuth";
+import { configService } from "$lib/services/config";
+
+// Solo las cajas secundarias pueden trabajar sin la Master (sin respuesta = status 0).
+const offlineCapable = (err: unknown) =>
+  err instanceof ApiError && err.status === 0 && configService.load().nodeRole === "SECONDARY";
 
 interface AuthState {
   token: string | null;
@@ -34,9 +40,10 @@ export const authStore = {
     try {
       const user = await authApi.me();
       state.set({ token, user, status: "authenticated", error: null });
-    } catch {
+    } catch (err) {
       // Solo un 401 inválida el token y el interceptor ya lo borra; sin red se conserva.
-      state.set({ ...initial, status: "unauthenticated" });
+      const user = offlineCapable(err) ? lastOfflineUser() : null;
+      state.set(user ? { token, user, status: "authenticated", error: null } : { ...initial, status: "unauthenticated" });
     }
   },
 
@@ -45,8 +52,14 @@ export const authStore = {
     try {
       const { token, user } = await authApi.login({ username, password });
       state.set({ token, user, status: "authenticated", error: null });
+      if (configService.load().nodeRole === "SECONDARY") rememberLogin(username, password, user);
       return user;
     } catch (err) {
+      const offlineUser = offlineCapable(err) ? await verifyOffline(username, password) : null;
+      if (offlineUser) {
+        state.set({ token: null, user: offlineUser, status: "authenticated", error: null });
+        return offlineUser;
+      }
       const message = errorMessage(err, "No se pudo iniciar sesión");
       state.update((s) => ({ ...s, status: "error", error: message }));
       throw err;
