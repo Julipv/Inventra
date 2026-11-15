@@ -2,6 +2,7 @@
 	import { page } from "$app/stores";
 	import { Moon, Sun } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
+	import Help from "$lib/components/ui/Help.svelte";
 	import { connectionStore } from "$lib/stores/connection.store";
 	import { queueStore } from "$features/offline/queue.store";
 	import { themeStore } from "$lib/stores/theme.store";
@@ -11,7 +12,7 @@
 	$effect(() => connectionStore.watch());
 	$effect(() => queueStore.start());
 
-	const title = $derived(NAV_ITEMS.find((item) => isActive($page.url.pathname, item.href))?.label ?? "Inventra");
+	const current = $derived(NAV_ITEMS.find((item) => isActive($page.url.pathname, item.href)));
 
 	const status = $derived.by(() => {
 		const { master, pending } = $connectionStore;
@@ -23,7 +24,12 @@
 </script>
 
 <header class="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border bg-bg px-6">
-	<h1 class="truncate text-xl font-semibold tracking-tight">{title}</h1>
+	<div class="flex min-w-0 items-center gap-2">
+		<h1 class="truncate text-xl font-semibold tracking-tight">{current?.label ?? "Inventra"}</h1>
+		{#if current}
+			<Help title={current.label}>{current.help}</Help>
+		{/if}
+	</div>
 
 	<div class="flex items-center gap-2">
 		<p class="mr-2 flex items-center gap-2 text-sm text-fg-muted" role="status">

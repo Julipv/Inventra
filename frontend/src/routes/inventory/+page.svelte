@@ -6,7 +6,6 @@
 	import Counts from "$features/inventory/Counts.svelte";
 	import MovementDialog from "$features/inventory/MovementDialog.svelte";
 	import type { Direction } from "$features/inventory/movement";
-	import Help from "$lib/components/ui/Help.svelte";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -168,10 +167,6 @@
 				<ArrowLeftRight size={18} aria-hidden="true" />
 				Nuevo movimiento
 			</Button>
-			<Help title="Inventario">
-				Aquí ves cuánto hay de cada producto. Usa <b>+</b> cuando entra mercancía, <b>−</b> cuando sale algo sin venderse
-				(vencido, dañado, perdido) y <b>✎</b> para corregir la cantidad después de contar. Las ventas descuentan el stock solas.
-			</Help>
 		</div>
 	</div>
 
