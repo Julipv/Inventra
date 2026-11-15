@@ -36,8 +36,8 @@ export const queueStore = {
   subscribe: state.subscribe,
   flush,
 
-  enqueue(data: QueuedSale["data"]) {
-    const sale = offlineQueue.enqueue(data);
+  enqueue(data: QueuedSale["data"], idempotencyKey?: string) {
+    const sale = offlineQueue.enqueue(data, idempotencyKey);
     refresh();
     return sale;
   },

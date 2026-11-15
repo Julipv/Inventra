@@ -68,9 +68,9 @@ async function sendPending(submit: Submit): Promise<boolean> {
 export const offlineQueue = {
   list: read,
 
-  enqueue(data: QueuedSale["data"]): QueuedSale {
+  enqueue(data: QueuedSale["data"], idempotencyKey: string = crypto.randomUUID()): QueuedSale {
     const sale: QueuedSale = {
-      idempotencyKey: crypto.randomUUID(),
+      idempotencyKey,
       type: "SALE",
       createdAt: new Date().toISOString(),
       attempts: 0,

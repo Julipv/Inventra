@@ -1,0 +1,183 @@
+<script lang="ts" module>
+	import type { Sale } from "$lib/api/sales";
+
+	export type CheckoutResult = { kind: "sold"; sale: Sale } | { kind: "queued" };
+</script>
+
+<script lang="ts">
+	import { tick } from "svelte";
+	import { ApiError } from "$lib/api/client";
+	import type { Customer } from "$lib/api";
+	import { salesApi, type PaymentMethod } from "$lib/api/sales";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Modal from "$lib/components/ui/Modal.svelte";
+	import { formatCOP } from "$lib/format";
+	import { configService } from "$lib/services/config";
+	import { authStore } from "$lib/stores/auth.store";
+	import { queueStore } from "$features/offline/queue.store";
+	import { quickCashAmounts, totals, type Cart } from "./cart";
+
+	let {
+		open = $bindable(false),
+		cart,
+		customers,
+		ondone,
+	}: { open: boolean; cart: Cart; customers: Customer[]; ondone: (result: CheckoutResult) => void } = $props();
+
+	const METHODS: Array<[PaymentMethod, string]> = [
+		["CASH", "Efectivo"],
+		["CARD", "Tarjeta"],
+		["TRANSFER", "Transferencia"],
+		["MIXED", "Mixto"],
+		["OTHER", "Otro"],
+	];
+
+	const formId = $props.id();
+	let method = $state<PaymentMethod>("CASH");
+	let paid = $state<number | null>(null);
+	let customerId = $state("");
+	let submitting = $state(false);
+	let error = $state<string | null>(null);
+	let paidInput = $state<HTMLInputElement>();
+
+	const total = $derived(totals(cart).subtotal);
+	const isCash = $derived(method === "CASH");
+	const shortfall = $derived(isCash && paid != null ? total - paid : 0);
+
+	$effect(() => {
+		if (open && isCash) tick().then(() => paidInput?.select());
+	});
+
+	async function submit(event: SubmitEvent) {
+		event.preventDefault();
+		if (submitting || !cart.idempotencyKey || shortfall > 0) return;
+		submitting = true;
+		error = null;
+		const items = cart.lines.map(({ productId, quantity }) => ({ productId, quantity }));
+		const paidAmount = isCash && paid != null ? paid : undefined;
+		try {
+			const sale = await salesApi.create({
+				idempotency_key: cart.idempotencyKey,
+				payment_method: method,
+				customer_id: customerId || undefined,
+				paid_amount: paidAmount,
+				items,
+			});
+			finish({ kind: "sold", sale });
+		} catch (err) {
+			if (err instanceof ApiError && err.status === 0 && configService.load().nodeRole === "SECONDARY") {
+				queueOffline(items, paidAmount);
+			} else {
+				error = err instanceof Error ? err.message : "No se pudo registrar la venta";
+			}
+		} finally {
+			submitting = false;
+		}
+	}
+
+	function queueOffline(items: Array<{ productId: string; quantity: number }>, paidAmount: number | undefined) {
+		const userId = authStore.current().user?.id;
+		if (!userId) {
+			error = "Sesion no valida: inicia sesion de nuevo para guardar la venta";
+			return;
+		}
+		try {
+			// Misma clave que el intento en linea: si ese intento si llego al servidor, la sincronizacion no lo duplica.
+			queueStore.enqueue(
+				{ userId, items, paymentMethod: method, paidAmount, customerId: customerId || null },
+				cart.idempotencyKey!,
+			);
+			finish({ kind: "queued" });
+		} catch (err) {
+			error = err instanceof Error ? err.message : "No se pudo guardar la venta sin conexion";
+		}
+	}
+
+	function finish(result: CheckoutResult) {
+		method = "CASH";
+		paid = null;
+		customerId = "";
+		open = false;
+		ondone(result);
+	}
+</script>
+
+<Modal bind:open title="Cobrar" size="md" onclose={() => (error = null)}>
+	<form id={formId} onsubmit={submit} class="grid gap-6">
+		<div class="flex items-baseline justify-between gap-4">
+			<span class="text-fg-muted">Total a cobrar</span>
+			<span class="text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(total)}</span>
+		</div>
+
+		<fieldset class="grid gap-2">
+			<legend class="mb-2 text-sm text-fg-muted">Metodo de pago</legend>
+			<div class="grid grid-cols-3 gap-2">
+				{#each METHODS as [value, label] (value)}
+					<label
+						class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-2 text-sm font-medium transition-colors duration-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus {method ===
+						value
+							? 'border-accent bg-surface-2 text-fg'
+							: 'border-border text-fg-muted hover:bg-surface-2 hover:text-fg'}"
+					>
+						<input type="radio" name="method" {value} bind:group={method} class="sr-only" />
+						{label}
+					</label>
+				{/each}
+			</div>
+		</fieldset>
+
+		{#if isCash}
+			<div class="grid gap-3">
+				<label for="{formId}-paid" class="text-sm text-fg-muted">Recibido (vacio = pago exacto)</label>
+				<input
+					bind:this={paidInput}
+					bind:value={paid}
+					id="{formId}-paid"
+					type="number"
+					min="0"
+					step="any"
+					inputmode="numeric"
+					aria-describedby="{formId}-change"
+					class="min-h-12 rounded-lg border border-border bg-bg px-4 text-xl tabular-nums"
+				/>
+				<div class="flex flex-wrap gap-2" role="group" aria-label="Montos rapidos">
+					{#each quickCashAmounts(total) as amount, i (amount)}
+						<Button class="tabular-nums" onclick={() => (paid = amount)}>
+							{i === 0 ? "Exacto" : formatCOP(amount)}
+						</Button>
+					{/each}
+				</div>
+				<p id="{formId}-change" class="flex items-baseline justify-between gap-4" aria-live="polite">
+					{#if shortfall > 0}
+						<span class="text-danger">Faltan</span>
+						<span class="text-xl font-semibold text-danger tabular-nums">{formatCOP(shortfall)}</span>
+					{:else}
+						<span class="text-fg-muted">Cambio</span>
+						<span class="text-xl font-semibold tabular-nums">{formatCOP(Math.max(0, -shortfall))}</span>
+					{/if}
+				</p>
+			</div>
+		{/if}
+
+		<label class="grid gap-1.5 text-sm text-fg-muted">
+			Cliente
+			<select bind:value={customerId} class="min-h-11 rounded-lg border border-border bg-bg px-3 text-base text-fg">
+				<option value="">Sin cliente</option>
+				{#each customers as customer (customer.id)}
+					<option value={customer.id}>{customer.name}</option>
+				{/each}
+			</select>
+		</label>
+
+		{#if error}
+			<p role="alert" class="rounded-lg border border-danger bg-surface-2 px-4 py-3 font-medium text-danger">{error}</p>
+		{/if}
+	</form>
+
+	{#snippet footer()}
+		<Button variant="ghost" onclick={() => (open = false)}>Cancelar</Button>
+		<Button type="submit" form={formId} variant="primary" class="min-w-40" disabled={submitting || shortfall > 0}>
+			{submitting ? "Registrando…" : `Cobrar ${formatCOP(total)}`}
+		</Button>
+	{/snippet}
+</Modal>

@@ -41,6 +41,11 @@ describe("offlineQueue", () => {
     expect(queued).toMatchObject({ type: "SALE", attempts: 0, lastStatus: "PENDING" });
   });
 
+  it("keeps a caller-provided idempotency key so a sale that reached the server is not duplicated", async () => {
+    const queue = await freshQueue(storage);
+    expect(queue.enqueue(sale, "pos-key-123").idempotencyKey).toBe("pos-key-123");
+  });
+
   it("removes OK, marks CONFLICT and keeps ERROR with attempts+1", async () => {
     const queue = await freshQueue(storage);
     const keys = [queue.enqueue(sale), queue.enqueue(sale), queue.enqueue(sale)].map((s) => s.idempotencyKey);

@@ -1,0 +1,73 @@
+import { describe, expect, it } from "vitest";
+import type { Product } from "$lib/api/products";
+import { addProduct, emptyCart, findByCode, quickCashAmounts, removeLine, setQty, totals } from "./cart";
+
+function product(overrides: Partial<Product> = {}): Product {
+  return {
+    id: "p1",
+    companyId: "c1",
+    providerId: null,
+    name: "Arroz Diana 500 g",
+    code: "7702001001234",
+    category: null,
+    unit: "UNIT",
+    price: "2500",
+    isActive: true,
+    createdAt: "2026-11-01T00:00:00.000Z",
+    stocks: [{ quantity: "10", updatedAt: "2026-11-01T00:00:00.000Z" }],
+    ...overrides,
+  };
+}
+
+describe("cart", () => {
+  it("adding the same product twice yields one line with quantity 2", () => {
+    const cart = addProduct(addProduct(emptyCart(), product()), product());
+    expect(cart.lines).toHaveLength(1);
+    expect(cart.lines[0].quantity).toBe(2);
+  });
+
+  it("caps quantity at available stock", () => {
+    let cart = emptyCart();
+    for (let i = 0; i < 4; i++) cart = addProduct(cart, product({ stocks: [{ quantity: "3", updatedAt: "" }] }));
+    expect(cart.lines[0].quantity).toBe(3);
+    expect(setQty(cart, "p1", 99).lines[0].quantity).toBe(3);
+  });
+
+  it("does not add a product without stock", () => {
+    expect(addProduct(emptyCart(), product({ stocks: [] })).lines).toHaveLength(0);
+  });
+
+  it("creates the idempotency key with the first line and keeps it", () => {
+    const first = addProduct(emptyCart(), product());
+    expect(first.idempotencyKey).toMatch(/^.{8,100}$/);
+    const second = addProduct(first, product({ id: "p2", code: "B" }));
+    expect(second.lines).toHaveLength(2);
+    expect(second.idempotencyKey).toBe(first.idempotencyKey);
+    expect(removeLine(second, "p1").idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("setQty keeps two decimals and ignores non-positive values", () => {
+    const cart = addProduct(emptyCart(), product({ unit: "KG" }));
+    expect(setQty(cart, "p1", 1.256).lines[0].quantity).toBe(1.26);
+    expect(setQty(cart, "p1", 0).lines[0].quantity).toBe(1);
+    expect(setQty(cart, "p1", Number.NaN).lines[0].quantity).toBe(1);
+  });
+
+  it("totals sums line prices and counts lines", () => {
+    let cart = addProduct(emptyCart(), product());
+    cart = setQty(addProduct(cart, product({ id: "p2", price: 1200 })), "p1", 3);
+    expect(totals(cart)).toEqual({ subtotal: 8700, items: 2 });
+  });
+
+  it("findByCode matches the exact code, case-insensitive", () => {
+    const products = [product(), product({ id: "p2", code: "ABC-1" })];
+    expect(findByCode(products, "7702001001234")?.id).toBe("p1");
+    expect(findByCode(products, " abc-1 ")?.id).toBe("p2");
+    expect(findByCode(products, "770200100123")).toBeUndefined();
+  });
+
+  it("quickCashAmounts offers exact plus deduped round-ups", () => {
+    expect(quickCashAmounts(8700)).toEqual([8700, 9000, 10000, 20000, 50000]);
+    expect(quickCashAmounts(20000)).toEqual([20000, 50000]);
+  });
+});

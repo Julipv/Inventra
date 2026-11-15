@@ -10,7 +10,7 @@
 		loading = true;
 		error = null;
 		try {
-			sales = await salesApi.list();
+			sales = (await salesApi.list()).items;
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudieron cargar las ventas";
 		} finally {
