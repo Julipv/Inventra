@@ -1,19 +1,21 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { reportsApi, type LowStockItem, type SalesByDayPoint, type TopProduct } from "$lib/api/reports";
+	import { reportsApi, type LowStockItem, type SalesByDayPoint, type TaxSummary, type TopProduct } from "$lib/api/reports";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
-	import { formatCOP, formatDate, localDay, localDayRange, LOW_STOCK_THRESHOLD, UNIT_LABEL } from "$lib/format";
+	import { formatCOP, formatDate, localDay, localDayRange, LOW_STOCK_THRESHOLD, TAX_RATE_LABEL, UNIT_LABEL } from "$lib/format";
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 	const monthAgo = new Date();
 	monthAgo.setDate(monthAgo.getDate() - 30);
 
-	let tab = $state<"sales" | "top" | "stock">("sales");
+	let tab = $state<"sales" | "tax" | "top" | "stock">("sales");
 	let from = $state(localDay(monthAgo));
 	let to = $state(localDay(new Date()));
 	let sales = $state<SalesByDayPoint[]>([]);
+	let tax = $state<TaxSummary | null>(null);
 	let top = $state<TopProduct[]>([]);
 	let lowStock = $state<LowStockItem[]>([]);
 	let loading = $state(true);
@@ -27,8 +29,9 @@
 		error = null;
 		const range = localDayRange(from, to);
 		try {
-			[sales, top, lowStock] = await Promise.all([
+			[sales, tax, top, lowStock] = await Promise.all([
 				reportsApi.salesByDay(range),
+				reportsApi.taxSummary(range),
 				reportsApi.topProducts({ ...range, limit: 10 }),
 				reportsApi.lowStock(LOW_STOCK_THRESHOLD),
 			]);
@@ -101,6 +104,42 @@
 					<td class="text-right font-medium">{formatCOP(point.net)}</td>
 				</tr>
 			{/each}
+		</Table>
+	{:else if tab === "tax"}
+		{#if tax && tax.historic.count > 0}
+			<Notice tone="warning">
+				{tax.historic.count} {tax.historic.count === 1 ? "venta" : "ventas"} ({formatCOP(tax.historic.total)}) anteriores al IVA no tienen desglose
+			</Notice>
+		{/if}
+		<Table label="IVA por tarifa" rows={tax?.rows.length ?? 0} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
+			{#snippet head()}
+				<th>Tarifa</th>
+				<th class="text-right">Base</th>
+				<th class="text-right">IVA</th>
+				<th class="text-right">Total</th>
+			{/snippet}
+			{#if tax}
+				{#each tax.rows as row (row.rate)}
+					<tr class="tabular-nums">
+						<td class="font-medium">{TAX_RATE_LABEL[row.rate]}</td>
+						<td class="text-right">{formatCOP(row.base)}</td>
+						<td class="text-right">{formatCOP(row.tax)}</td>
+						<td class="text-right">{formatCOP(row.total)}</td>
+					</tr>
+				{/each}
+				<tr class="tabular-nums text-fg-muted">
+					<td>Devoluciones</td>
+					<td class="text-right">{formatCOP(-tax.returns.base)}</td>
+					<td class="text-right">{formatCOP(-tax.returns.tax)}</td>
+					<td class="text-right">{formatCOP(-tax.returns.total)}</td>
+				</tr>
+				<tr class="font-semibold tabular-nums">
+					<td>Neto</td>
+					<td class="text-right">{formatCOP(tax.net.base)}</td>
+					<td class="text-right">{formatCOP(tax.net.tax)}</td>
+					<td class="text-right">{formatCOP(tax.net.total)}</td>
+				</tr>
+			{/if}
 		</Table>
 	{:else if tab === "top"}
 		<Table label="Productos mas vendidos" rows={top.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">

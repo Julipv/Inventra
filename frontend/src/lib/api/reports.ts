@@ -1,5 +1,5 @@
 import { api, unwrap } from "./client";
-import type { ProductUnit } from "./products";
+import type { ProductUnit, TaxRate } from "./products";
 
 export interface SalesByDayPoint {
   day: string;
@@ -7,6 +7,19 @@ export interface SalesByDayPoint {
   returns: number;
   net: number;
   count: number;
+}
+
+export interface TaxAmounts {
+  base: number;
+  tax: number;
+  total: number;
+}
+
+export interface TaxSummary {
+  rows: Array<TaxAmounts & { rate: TaxRate }>;
+  returns: TaxAmounts;
+  net: TaxAmounts;
+  historic: { count: number; total: number };
 }
 
 export interface TopProduct {
@@ -44,6 +57,10 @@ export const reportsApi = {
   salesByDay: async (params?: { from?: string; to?: string }): Promise<SalesByDayPoint[]> => {
     const res = await api.get("/reports/sales-by-day", { params });
     return unwrap<SalesByDayPoint[]>(res);
+  },
+  taxSummary: async (params?: { from?: string; to?: string }): Promise<TaxSummary> => {
+    const res = await api.get("/reports/tax-summary", { params });
+    return unwrap<TaxSummary>(res);
   },
   topProducts: async (params?: { from?: string; to?: string; limit?: number }): Promise<TopProduct[]> => {
     const res = await api.get("/reports/top-products", { params });
