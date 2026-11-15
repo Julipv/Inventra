@@ -11,12 +11,12 @@ const networkService = require('../network/network.service');
 const isDuplicateKey = (error) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
+const resolveCashSessionId = async (tx, sale) =>
+  sale.nodeId ? null : (await cashService.requireOpenSession(tx, sale)).id;
+
 const persistSale = async (sale) => {
   try {
-    return await runSerializable(async (tx) => {
-      const session = sale.nodeId ? null : await cashService.requireOpenSession(tx, sale);
-      return salesRepository.createSale(tx, { ...sale, cashSessionId: session?.id ?? null });
-    });
+    return await runSerializable((tx) => salesRepository.createSale(tx, sale, resolveCashSessionId));
   } catch (error) {
     if (!isDuplicateKey(error)) throw error;
     const existing = await salesRepository.findByIdempotencyKey(sale.companyId, sale.idempotency_key);

@@ -8,7 +8,7 @@ const repository = require('./cash.repository');
 const { openSchema, closeSchema, listQuerySchema } = require('./cash.validators');
 
 // shortcut: no refunds exist yet, Task 3 (returns) replaces this body with the session's refund sums.
-const sumRefunds = async () => ({ cash: 0, other: 0 });
+const sumRefunds = async (tx, cashSessionId) => ({ cash: 0, other: 0 });
 
 const loadSession = async (tx, user, id) => {
   const session = await repository.findById(tx, user.companyId, id);
@@ -72,7 +72,7 @@ const closeSession = (user, id, body) => {
       countedCash,
       expectedCash,
       difference: round2(countedCash - expectedCash),
-      ...(notes === undefined ? {} : { notes }),
+      notes: [session.notes, notes].filter(Boolean).join(' | ') || null,
     });
   });
 };

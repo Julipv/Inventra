@@ -108,3 +108,27 @@ test('synced sales from a node do not require a session', async () => {
   );
   assert.equal(sale.cashSessionId, null);
 });
+
+test('replaying a recorded sale after the session closed returns the original sale', async () => {
+  const { cashier$, product, company } = await setup();
+  const { id } = (await openCash(cashier$)).body.data;
+  const body = { items: [{ productId: product.id, quantity: 2 }], idempotency_key: 'replay-key-1' };
+  const first = await cashier$.post('/sales', body);
+  assert.equal(first.status, 201);
+  await cashier$.post(`/cash/${id}/close`, { countedCash: 2000 });
+
+  const replay = await cashier$.post('/sales', body);
+  assert.equal(replay.status, 201);
+  assert.equal(replay.body.data.id, first.body.data.id);
+  const stock = await prisma.inventoryStock.findUnique({
+    where: { companyId_productId: { companyId: company.id, productId: product.id } },
+  });
+  assert.equal(Number(stock.quantity), 48);
+});
+
+test('closing keeps the opening notes and appends the closing ones', async () => {
+  const { cashier$ } = await setup();
+  const { id } = (await cashier$.post('/cash/open', { openingAmount: 0, notes: 'abre' })).body.data;
+  const closed = await cashier$.post(`/cash/${id}/close`, { countedCash: 0, notes: 'cierra' });
+  assert.equal(closed.body.data.notes, 'abre | cierra');
+});

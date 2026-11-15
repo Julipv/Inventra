@@ -29,10 +29,12 @@ const assertCustomer = async (tx, companyId, customerId) => {
   }
 };
 
-const createSale = async (tx, { companyId, userId, nodeId, cashSessionId, customer_id, idempotency_key, payment_method, paid_amount, notes, items }) => {
+const createSale = async (tx, input, resolveCashSessionId) => {
+  const { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items } = input;
   const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
   if (existing) return { sale: existing, created: false };
 
+  const cashSessionId = await resolveCashSessionId(tx, input);
   await assertCustomer(tx, companyId, customer_id);
 
   const lines = [];
