@@ -24,13 +24,14 @@ const approvalsRequired = async (tx, companyId) =>
 const insufficientStock = (available) =>
   new AppError(`Operación rechazada por stock insuficiente. Existencias disponibles: ${available}`, 400);
 
-// Único punto que escribe InventoryStock: el stock nunca queda negativo; cada flujo aporta su error.
-const applyStockChange = async (tx, { companyId, productId, type, quantity }, onInsufficient = insufficientStock) => {
+// Único punto que escribe InventoryStock: el stock nunca queda negativo, salvo ventas sin conexión
+// ya cobradas (allowNegative), que quedan señaladas como diferencia. Cada flujo aporta su error.
+const applyStockChange = async (tx, { companyId, productId, type, quantity, allowNegative = false }, onInsufficient = insufficientStock) => {
   const where = { companyId_productId: { companyId, productId } };
   const current = await tx.inventoryStock.findUnique({ where });
   const available = current ? Number(current.quantity) : 0;
   const newQty = calculateNewStockQuantity(type, available, quantity);
-  if (newQty < 0) throw onInsufficient(available);
+  if (newQty < 0 && !allowNegative) throw onInsufficient(available);
 
   return tx.inventoryStock.upsert({
     where,

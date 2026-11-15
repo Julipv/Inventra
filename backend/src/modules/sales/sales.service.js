@@ -27,7 +27,7 @@ const persistSale = async (sale) => {
   }
 };
 
-const createSale = async (body, userId, { nodeId = null } = {}) => {
+const createSale = async (body, userId, { nodeId = null, offline = false } = {}) => {
   const { companyId } = body;
   const data = validate(saleSchema, body);
   const sale = {
@@ -35,6 +35,7 @@ const createSale = async (body, userId, { nodeId = null } = {}) => {
     companyId,
     userId,
     nodeId,
+    offline,
     idempotency_key: data.idempotency_key ?? crypto.randomUUID(),
     items: mergeItems(data.items),
   };

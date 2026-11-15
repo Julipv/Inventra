@@ -9,13 +9,14 @@ const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
 const quantitySchema = z.number().positive().max(100000).multipleOf(0.01, 'La cantidad admite máximo 2 decimales');
 
 const saleSchema = z.object({
-  items: z.array(z.object({ productId: z.uuid(), quantity: quantitySchema }))
+  items: z.array(z.object({ productId: z.uuid(), quantity: quantitySchema, unitPrice: z.number().min(0).optional() }))
     .min(1, 'La venta debe incluir al menos un producto').max(100, 'La venta no puede incluir más de 100 productos'),
   payment_method: z.enum(PAYMENT_METHODS).default('CASH'),
   customer_id: z.string().nullish(),
   idempotency_key: z.string().min(8).max(100).optional(),
   paid_amount: z.number().min(0).optional().transform((value) => value === undefined ? value : round2(value)),
   notes: z.string().max(500).optional(),
+  soldAt: z.iso.datetime().optional(),
 });
 
 const voidSchema = z.object({ reason: z.string().trim().min(5).max(300) });
@@ -35,12 +36,15 @@ const listQuerySchema = z.object({
   to: z.coerce.date().optional(),
 });
 
+// Une líneas del mismo producto; conserva el precio cobrado (solo lo usan las ventas sin conexión).
 const mergeItems = (items) => {
-  const quantities = new Map();
-  for (const { productId, quantity } of items) {
-    quantities.set(productId, (quantities.get(productId) ?? 0) + quantity);
+  const merged = new Map();
+  for (const { productId, quantity, unitPrice } of items) {
+    const line = merged.get(productId) ?? { productId, quantity: 0, ...(unitPrice !== undefined && { unitPrice }) };
+    line.quantity += quantity;
+    merged.set(productId, line);
   }
-  return [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
+  return [...merged.values()];
 };
 
 const splitTax = (lineTotal, rate) => {

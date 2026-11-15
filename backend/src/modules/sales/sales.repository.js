@@ -10,16 +10,26 @@ const SALE_INCLUDE = {
   _count: { select: { returns: true } },
 };
 
-const loadLine = async (tx, companyId, { productId, quantity }) => {
-  const product = await tx.product.findFirst({ where: { id: productId, companyId, isActive: true } });
+// En línea: precio de la base y stock suficiente. Sin conexión: la venta ya se cobró, así que se
+// respeta el precio cobrado y el stock puede quedar negativo; lo inusual queda como diferencia.
+const loadLine = async (tx, companyId, { productId, quantity, unitPrice }, offline) => {
+  const product = await tx.product.findFirst({ where: { id: productId, companyId, ...(offline ? {} : { isActive: true }) } });
   if (!product) {
     throw new AppError('Uno de los productos no existe o no está disponible para esta empresa', 404, 'INVALID_PRODUCT');
   }
 
-  await applyStockChange(tx, { companyId, productId, type: 'SALE', quantity }, (available) =>
+  const stock = await applyStockChange(tx, { companyId, productId, type: 'SALE', quantity, allowNegative: offline }, (available) =>
     new AppError(`Stock insuficiente para ${product.name}. Disponible: ${available}`, 400, 'INSUFFICIENT_STOCK'));
 
-  return { productId, quantity, unitPrice: Number(product.price), taxRate: product.taxRate };
+  const currentPrice = Number(product.price);
+  const charged = offline && unitPrice !== undefined ? unitPrice : currentPrice;
+  const discrepancies = !offline ? [] : [
+    Number(stock.quantity) < 0 && { kind: 'NEGATIVE_STOCK', detail: { quantity, stockAfter: Number(stock.quantity) } },
+    charged !== currentPrice && { kind: 'OLD_PRICE', detail: { charged, current: currentPrice, quantity } },
+    !product.isActive && { kind: 'INACTIVE_PRODUCT', detail: { quantity } },
+  ].filter(Boolean).map((d) => ({ ...d, productId }));
+
+  return { productId, quantity, unitPrice: charged, taxRate: product.taxRate, discrepancies };
 };
 
 const assertCustomer = async (tx, companyId, customerId) => {
@@ -31,7 +41,7 @@ const assertCustomer = async (tx, companyId, customerId) => {
 };
 
 const createSale = async (tx, input, resolveCashSessionId) => {
-  const { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items } = input;
+  const { companyId, userId, nodeId, customer_id, idempotency_key, payment_method, paid_amount, notes, items, offline, soldAt } = input;
   const existing = await tx.sale.findFirst({ where: { companyId, idempotencyKey: idempotency_key }, include: SALE_INCLUDE });
   if (existing) return { sale: existing, created: false };
 
@@ -41,7 +51,7 @@ const createSale = async (tx, input, resolveCashSessionId) => {
   const { ivaResponsible } = await tx.company.findUniqueOrThrow({ where: { id: companyId }, select: { ivaResponsible: true } });
   const lines = [];
   for (const item of items) {
-    const line = await loadLine(tx, companyId, item);
+    const line = await loadLine(tx, companyId, item, offline);
     lines.push(ivaResponsible ? line : { ...line, taxRate: 0 });
   }
   const { lines: priced, ...totals } = computeTotals(lines, payment_method, paid_amount);
@@ -58,8 +68,14 @@ const createSale = async (tx, input, resolveCashSessionId) => {
       paymentMethod: payment_method,
       ...totals,
       notes: notes ?? null,
+      ...(offline ? { createdAt: soldAt ? new Date(soldAt) : new Date(), syncedAt: new Date() } : {}),
     },
   });
+
+  const discrepancies = lines.flatMap((line) => line.discrepancies);
+  if (discrepancies.length) {
+    await tx.syncDiscrepancy.createMany({ data: discrepancies.map((d) => ({ ...d, companyId, saleId: sale.id })) });
+  }
 
   for (const [index, { productId, quantity, unitPrice, taxRate }] of lines.entries()) {
     const { lineTotal, base, tax } = priced[index];

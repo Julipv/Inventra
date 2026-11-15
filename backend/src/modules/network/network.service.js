@@ -207,9 +207,11 @@ const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
         notes: data.notes ?? undefined,
         paid_amount: data.paidAmount ?? data.paid_amount ?? undefined,
         items: data.items || [],
+        soldAt: data.soldAt ?? undefined,
       };
 
-      const sale = await salesService.createSale(payload, operationUserId, { nodeId });
+      // Lo que llega por sincronización ya se cobró en la caja: se acepta y lo inusual queda por revisar.
+      const sale = await salesService.createSale(payload, operationUserId, { nodeId, offline: true });
 
       results.push({
         idempotencyKey: effectiveIdempotencyKey,
@@ -247,7 +249,28 @@ const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
   return { ...summary, results };
 };
 
+const listDiscrepancies = (companyId) =>
+  prisma.syncDiscrepancy.findMany({
+    where: { companyId, resolvedAt: null },
+    include: {
+      product: { select: { name: true, code: true } },
+      sale: { select: { id: true, createdAt: true, node: { select: { name: true } } } },
+    },
+    orderBy: { createdAt: 'desc' },
+  });
+
+const resolveDiscrepancy = async (companyId, id, userId) => {
+  const { count } = await prisma.syncDiscrepancy.updateMany({
+    where: { id, companyId, resolvedAt: null },
+    data: { resolvedAt: new Date(), resolvedById: userId },
+  });
+  if (!count) throw new AppError('La diferencia no existe o ya fue revisada', 404);
+  return { id };
+};
+
 module.exports = {
+  listDiscrepancies,
+  resolveDiscrepancy,
   registerNode,
   createPairingCode,
   pairNode,

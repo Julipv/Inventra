@@ -13,6 +13,8 @@ router.post('/pair', networkController.pairNode);
 router.post('/proof', networkController.proveIdentity);
 router.post('/pairing-codes', ...requireAdminSession, networkController.createPairingCode);
 router.post('/nodes', ...requireAdminSession, networkController.registerNode);
+router.get('/discrepancies', ...requireAdminSession, networkController.listDiscrepancies);
+router.patch('/discrepancies/:id/resolve', ...requireAdminSession, networkController.resolveDiscrepancy);
 router.get('/nodes', ...requireAdminSession, networkController.listNodes);
 router.get('/nodes/self', authenticateNodeToken, networkController.getSelfNode);
 router.post('/nodes/:nodeId/rotate-token', ...requireAdminSession, networkController.rotateNodeToken);

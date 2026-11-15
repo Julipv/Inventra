@@ -21,6 +21,7 @@ async function main() {
   }
   if (existing) {
     console.log(`Reiniciando empresa "${existing.name}"...`);
+    await prisma.syncDiscrepancy.deleteMany({ where: { companyId: existing.id } });
     await prisma.saleItem.deleteMany({ where: { sale: { companyId: existing.id } } });
     await prisma.inventoryMovement.deleteMany({ where: { companyId: existing.id } });
     await prisma.sale.deleteMany({ where: { companyId: existing.id } });

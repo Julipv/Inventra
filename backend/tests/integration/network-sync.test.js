@@ -94,8 +94,8 @@ test('sync/submit is idempotent on retry (same idempotencyKey does not duplicate
   assert.equal(sales.length, 1);
 });
 
-test('sync/submit reports a CONFLICT with INSUFFICIENT_STOCK when stock ran out', async () => {
-  const { cashier, product, adminToken } = await setupCompany({ stockQuantity: 2 });
+test('una venta sin conexión con stock agotado se acepta y queda como diferencia por revisar', async () => {
+  const { company, cashier, product, adminToken } = await setupCompany({ stockQuantity: 2 });
   const { nodeToken } = await registerNode(adminToken);
 
   const { body } = await submitSync(nodeToken, [
@@ -107,8 +107,19 @@ test('sync/submit reports a CONFLICT with INSUFFICIENT_STOCK when stock ran out'
     },
   ]);
 
-  assert.equal(body.data.results[0].status, 'CONFLICT');
-  assert.equal(body.data.results[0].code, 'INSUFFICIENT_STOCK');
+  assert.equal(body.data.results[0].status, 'OK');
+  const stock = await prisma.inventoryStock.findUnique({
+    where: { companyId_productId: { companyId: company.id, productId: product.id } },
+  });
+  assert.equal(Number(stock.quantity), -8);
+
+  const admin$ = api(baseUrl, adminToken);
+  const list = (await admin$.get('/network/discrepancies')).body.data;
+  assert.deepEqual(list.map((d) => d.kind), ['NEGATIVE_STOCK']);
+  assert.equal(list[0].product.name, product.name);
+
+  assert.equal((await admin$.patch(`/network/discrepancies/${list[0].id}/resolve`)).status, 200);
+  assert.equal((await admin$.get('/network/discrepancies')).body.data.length, 0);
 });
 
 test('sync/submit reports a CONFLICT for any business rejection such as PAID_INSUFFICIENT', async () => {
@@ -256,18 +267,23 @@ test('heartbeat rejects an invalid status with 400', async () => {
   assert.equal(res.status, 400);
 });
 
-test('synced sale records the node and uses the database price', async () => {
+test('la venta sin conexión respeta el precio cobrado, su hora real y señala el precio anterior', async () => {
   const { cashier, product, adminToken } = await setupCompany({ stockQuantity: 50 });
   const { nodeId, nodeToken } = await registerNode(adminToken);
   const idempotencyKey = `op-${randomUUID()}`;
+  const soldAt = new Date(Date.now() - 2 * 3600 * 1000).toISOString();
 
   await submitSync(nodeToken, [
-    { idempotencyKey, type: 'SALE', user: cashier.id, data: { items: [{ productId: product.id, quantity: 2, unitPrice: 1 }] } },
+    { idempotencyKey, type: 'SALE', user: cashier.id, data: { soldAt, items: [{ productId: product.id, quantity: 2, unitPrice: 1 }] } },
   ]);
 
   const sale = await prisma.sale.findFirst({ where: { idempotencyKey } });
   assert.equal(sale.nodeId, nodeId);
-  assert.equal(Number(sale.total), 20);
+  assert.equal(Number(sale.total), 2);
+  assert.equal(sale.createdAt.toISOString(), soldAt);
+  assert.ok(sale.syncedAt);
+  const kinds = (await api(baseUrl, adminToken).get('/network/discrepancies')).body.data.map((d) => d.kind);
+  assert.deepEqual(kinds, ['OLD_PRICE']);
 });
 
 test('sync/submit rejects more than 200 operations with 400', async () => {

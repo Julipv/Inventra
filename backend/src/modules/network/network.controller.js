@@ -30,6 +30,9 @@ const createPairingCode = respond(201, (req) => networkService.createPairingCode
 const pairNode = respond(201, (req) => networkService.pairNode(req.body));
 const proveIdentity = respond(200, (req) => networkService.proveIdentity(req.body));
 
+const listDiscrepancies = respond(200, (req) => networkService.listDiscrepancies(req.user.companyId));
+const resolveDiscrepancy = respond(200, (req) => networkService.resolveDiscrepancy(req.user.companyId, req.params.id, req.user.id));
+
 const listNodes = async (req, res, next) => {
   try {
     const nodes = await networkService.listNodes(req.user.companyId);
@@ -113,6 +116,8 @@ const submitSyncOperations = async (req, res, next) => {
 };
 
 module.exports = {
+  listDiscrepancies,
+  resolveDiscrepancy,
   createPairingCode,
   pairNode,
   proveIdentity,
