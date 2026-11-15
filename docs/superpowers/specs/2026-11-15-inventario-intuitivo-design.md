@@ -40,4 +40,5 @@ La app se siente genérica ("hecha por IA": paleta beige/ámbar, tarjetas todas 
 ## Decisiones del constructor (mis llamadas)
 - `getStock` pasa a listar productos activos con su stock (0 si no hay fila).
 - "Corregir" calcula la diferencia en el frontend contra el stock mostrado; el backend vuelve a validar negativo.
-- El formulario general "Nuevo movimiento" se elimina (lo reemplazan las acciones por fila).
+- **"Nuevo movimiento" se mantiene** (decisión del usuario), rediseñado: primero dos botones grandes **Sumar al stock** / **Restar del stock**, luego el motivo (cada uno con su efecto explícito, p. ej. "Dañado — resta"), buscador de producto que muestra su stock actual y la misma vista previa `Hay X → ±N → Quedarían Y`. Es el **mismo componente** que abren las acciones por fila (solo cambia si el producto y la dirección vienen preseleccionados); sin código duplicado.
+- **Todo movimiento se guarda siempre**, también los aprobados al instante o con aprobaciones apagadas (estado `APPROVED`, con autor y fecha). Ya es así hoy y se mantiene; siguen visibles en Auditoría.
