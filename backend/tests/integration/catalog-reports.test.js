@@ -3,7 +3,6 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 const prisma = require('../../src/core/database/prisma');
-const { IVA_START } = require('../../src/modules/reports/reports.service');
 const { startServer, createCompany, cleanupCompanies, api, openCash } = require('../helpers/fixtures');
 
 let server;
@@ -168,21 +167,28 @@ test('tax summary groups by rate, nets returns and excludes voided sales', async
   });
   assert.equal(ret.status, 201);
 
+  const historic = await cashier$.post('/sales', { items: [{ productId: exempt.id, quantity: 1 }] });
+  await prisma.saleItem.updateMany({
+    where: { saleId: historic.body.data.id },
+    data: { taxRate: 0, baseAmount: 0, taxAmount: 0 },
+  });
+  await prisma.sale.update({ where: { id: historic.body.data.id }, data: { taxTotal: 0 } });
+
   const tax = await admin$.get('/reports/tax-summary');
   assert.equal(tax.status, 200);
   assert.deepEqual(tax.body.data, {
     rows: [
-      { rate: 0, base: 500, tax: 0, total: 500 },
+      { rate: 0, base: 500, tax: 0, total: 1000 },
       { rate: 19, base: 1680.67, tax: 319.33, total: 2000 },
     ],
     returns: { base: 840.33, tax: 159.67, total: 1000 },
-    net: { base: 1340.34, tax: 159.66, total: 1500 },
-    historicWithoutTax: new Date() < IVA_START ? 2 : 0,
+    net: { base: 1340.34, tax: 159.66, total: 2000 },
+    historicWithoutTax: 1,
   });
 
   const days = await admin$.get('/reports/sales-by-day');
   assert.deepEqual(days.body.data.map(({ gross, returns, net, count }) => ({ gross, returns, net, count })), [
-    { gross: 2500, returns: 1000, net: 1500, count: 2 },
+    { gross: 3000, returns: 1000, net: 2000, count: 3 },
   ]);
   assert.equal((await api(server.baseUrl, tokens.cashier).get('/reports/tax-summary')).status, 403);
 });

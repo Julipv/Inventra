@@ -27,9 +27,12 @@ const taxByRate = (companyId, { from, to }) =>
     orderBy: { taxRate: 'asc' },
   });
 
-const countSalesBefore = (companyId, range, before) =>
+const countHistoricSales = (companyId, range) =>
   prisma.sale.count({
-    where: { AND: [completedInRange(companyId, range), { createdAt: { lt: before } }] },
+    where: {
+      ...completedInRange(companyId, range),
+      items: { none: { OR: [{ taxRate: { not: 0 } }, { baseAmount: { not: 0 } }] } },
+    },
   });
 
 const topProducts = (companyId, { from, to, limit = 10 }) =>
@@ -75,4 +78,4 @@ const lowStock = (companyId, threshold = 5) =>
     LIMIT 50
   `;
 
-module.exports = { salesByDay, returnsInRange, taxByRate, countSalesBefore, topProducts, inventoryValue, lowStock };
+module.exports = { salesByDay, returnsInRange, taxByRate, countHistoricSales, topProducts, inventoryValue, lowStock };

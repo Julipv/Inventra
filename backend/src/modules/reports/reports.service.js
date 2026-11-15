@@ -3,8 +3,6 @@ const repository = require('./reports.repository');
 const AppError = require('../../core/errors/AppError');
 const { round2 } = require('../sales/sales.validators');
 
-const IVA_START = new Date('2026-11-15T00:00:00-05:00');
-
 const parseRange = (query) => {
   const to = query.to ? new Date(query.to) : new Date();
   const from = query.from
@@ -47,7 +45,7 @@ const taxSummary = async (companyId, query) => {
   const [groups, returns, historicWithoutTax] = await Promise.all([
     repository.taxByRate(companyId, range),
     repository.returnsInRange(companyId, range),
-    repository.countSalesBefore(companyId, range, IVA_START),
+    repository.countHistoricSales(companyId, range),
   ]);
   const rows = groups.map((g) => ({
     rate: g.taxRate,
@@ -119,4 +117,4 @@ const lowStockReport = async (companyId, threshold) => {
   return repository.lowStock(companyId, t);
 };
 
-module.exports = { IVA_START, dayKey, salesByDay, taxSummary, topProducts, inventorySummary, lowStockReport };
+module.exports = { dayKey, salesByDay, taxSummary, topProducts, inventorySummary, lowStockReport };
