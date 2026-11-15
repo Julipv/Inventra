@@ -23,7 +23,14 @@
 		cart = $bindable(),
 		customers,
 		ondone,
-	}: { open: boolean; cart: Cart; customers: Customer[]; ondone: (result: CheckoutResult) => void } = $props();
+		oncashrequired,
+	}: {
+		open: boolean;
+		cart: Cart;
+		customers: Customer[];
+		ondone: (result: CheckoutResult) => void;
+		oncashrequired: () => void;
+	} = $props();
 
 	const METHODS = Object.entries(PAYMENT_LABEL) as Array<[PaymentMethod, string]>;
 
@@ -66,7 +73,12 @@
 				queueOffline(key, items, paidAmount);
 			} else {
 				if (err instanceof ApiError && err.status >= 400 && err.status < 500) cart = rejectSubmit(cart);
-				error = err instanceof Error ? err.message : "No se pudo registrar la venta";
+				if (err instanceof ApiError && err.code === "CASH_SESSION_REQUIRED") {
+					open = false;
+					oncashrequired();
+				} else {
+					error = err instanceof Error ? err.message : "No se pudo registrar la venta";
+				}
 			}
 		} finally {
 			submitting = false;

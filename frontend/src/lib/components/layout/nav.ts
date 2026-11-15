@@ -11,6 +11,7 @@ import {
 	Settings,
 	ShoppingCart,
 	Users,
+	Vault,
 } from "@lucide/svelte";
 import type { AuthUser } from "$lib/api/auth";
 import type { Pathname } from "$app/types";
@@ -35,6 +36,7 @@ export const NAV_ITEMS: NavItem[] = [
 	{ href: "/dashboard", label: "Inicio", icon: LayoutDashboard, roles: MANAGER_ROLES },
 	{ href: "/pos", label: "Punto de venta", icon: ShoppingCart, roles: SALE_ROLES },
 	{ href: "/sales", label: "Ventas", icon: Receipt, roles: SALE_ROLES },
+	{ href: "/cash", label: "Cajas", icon: Vault, roles: MANAGER_ROLES },
 	{ href: "/products", label: "Productos", icon: Package },
 	{ href: "/inventory", label: "Inventario", icon: Boxes, roles: ["ADMIN", "SUPERVISOR", "CASHIER", "WORKER"] },
 	{ href: "/reports", label: "Reportes", icon: BarChart3, roles: MANAGER_ROLES },

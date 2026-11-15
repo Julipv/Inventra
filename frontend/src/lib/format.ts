@@ -6,6 +6,7 @@ import type { PaymentMethod, SaleItem } from "$lib/api/sales";
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const copShort = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
 const dateTime = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium", timeStyle: "short" });
+const time = new Intl.DateTimeFormat("es-CO", { hour: "2-digit", minute: "2-digit", hourCycle: "h23" });
 const date = new Intl.DateTimeFormat("es-CO", { dateStyle: "medium" });
 const weekday = new Intl.DateTimeFormat("es-CO", { weekday: "short", day: "numeric" });
 
@@ -14,6 +15,7 @@ export const LOW_STOCK_THRESHOLD = 5;
 export const formatCOP = (value: number | string) => cop.format(Number(value));
 export const formatCOPShort = (value: number) => "$" + copShort.format(value);
 export const formatDateTime = (value: string) => dateTime.format(new Date(value));
+export const formatTime = (value: string) => time.format(new Date(value));
 export const formatDate = (value: string) => date.format(new Date(value));
 export const formatWeekday = (value: Date) => weekday.format(value);
 export const localDay = (value: Date) => value.toLocaleDateString("en-CA");

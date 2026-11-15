@@ -1,17 +1,24 @@
 <script lang="ts">
-	import { onMount } from "svelte";
+	import { onMount, tick } from "svelte";
 	import { CloudOff } from "@lucide/svelte";
+	import { cashApi, type CashSession } from "$lib/api/cash";
 	import { companiesApi, customersApi, type Customer, type ReceiptHeader } from "$lib/api";
 	import { productsApi, type Product } from "$lib/api/products";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
+	import ListState from "$lib/components/ui/ListState.svelte";
 	import { hasRole, SALE_ROLES } from "$lib/components/layout/nav";
+	import { formatTime } from "$lib/format";
+	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import Cart from "$features/pos/Cart.svelte";
 	import Catalog from "$features/pos/Catalog.svelte";
 	import Receipt from "$features/pos/Receipt.svelte";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
 	import { addProduct, emptyCart, removeLine, setQty } from "$features/pos/cart";
+	import { differenceLabel, differenceTone, type ClosedNotice } from "$features/cash/cash";
+	import CloseCash from "$features/cash/CloseCash.svelte";
+	import OpenCash from "$features/cash/OpenCash.svelte";
 
 	let products = $state<Product[]>([]);
 	let customers = $state<Customer[]>([]);
@@ -24,8 +31,17 @@
 	let result = $state<CheckoutResult | null>(null);
 	let catalog = $state<Catalog>();
 
+	// Solo la Master exige caja: las ventas de una secundaria llegan por sincronizacion (D9).
+	const requiresCash = configService.load().nodeRole === "MASTER";
+	let session = $state<CashSession | null>(null);
+	let sessionLoading = $state(requiresCash);
+	let sessionError = $state<string | null>(null);
+	let closeOpen = $state(false);
+	let closedNotice = $state<ClosedNotice | null>(null);
+
 	const canSell = $derived(hasRole(SALE_ROLES, $authStore.user?.role));
 	const selectedLine = $derived(cart.lines.find((l) => l.productId === selectedId));
+	const needsCash = $derived(requiresCash && !session);
 
 	async function load() {
 		try {
@@ -45,11 +61,40 @@
 			() => {},
 		);
 
-	onMount(() => {
+	async function loadSession() {
+		sessionLoading = true;
+		sessionError = null;
+		try {
+			session = await cashApi.current();
+		} catch (err) {
+			sessionError = err instanceof Error ? err.message : "No se pudo consultar la caja";
+		} finally {
+			sessionLoading = false;
+		}
+	}
+
+	const focusCatalog = () => tick().then(() => catalog?.focus());
+
+	onMount(async () => {
 		load();
 		loadReceiptHeader();
-		catalog?.focus();
+		if (requiresCash) await loadSession();
+		focusCatalog();
 	});
+
+	function opened(next: CashSession) {
+		session = next;
+		closedNotice = null;
+		focusCatalog();
+	}
+
+	function closed(result: CashSession | null) {
+		session = null;
+		const difference = Number(result?.difference ?? 0);
+		closedNotice = result
+			? { text: `Caja cerrada: ${differenceLabel(difference).toLowerCase()}`, tone: differenceTone(difference) }
+			: { text: "Esta caja ya habia sido cerrada", tone: "success" };
+	}
 
 	function add(product: Product) {
 		const next = addProduct(cart, product);
@@ -89,7 +134,7 @@
 		!(target instanceof HTMLInputElement && target.id === "pos-search" && !target.value);
 
 	function onkeydown(event: KeyboardEvent) {
-		if (!canSell || checkoutOpen || result) return;
+		if (!canSell || needsCash || checkoutOpen || closeOpen || result) return;
 		if (event.key === "F2") {
 			event.preventDefault();
 			catalog?.focus();
@@ -108,19 +153,43 @@
 {#if !canSell}
 	<p class="text-fg-muted">Tu rol no tiene permisos para registrar ventas.</p>
 {:else}
-	<div class="grid h-full min-h-0 gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
-		<Catalog bind:this={catalog} {products} {loading} error={loadError} onadd={add} />
-		<Cart
-			{cart}
-			bind:selectedId
-			onqty={(id, qty) => (cart = setQty(cart, id, qty))}
-			onremove={remove}
-			onclear={clear}
-			oncheckout={() => (checkoutOpen = true)}
-		/>
-	</div>
+	<ListState loading={sessionLoading} error={sessionError} onretry={loadSession} empty={false} emptyText="">
+		{#if needsCash}
+			<OpenCash pendingItems={cart.lines.length} {closedNotice} onopened={opened} />
+		{:else}
+			<div class="flex h-full min-h-0 flex-col gap-4">
+				{#if session}
+					<div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
+						<p class="text-fg-muted">
+							Caja abierta desde
+							<span class="font-medium text-fg tabular-nums">{formatTime(session.openedAt)}</span>
+						</p>
+						<Button variant="secondary" onclick={() => (closeOpen = true)}>Cerrar caja</Button>
+					</div>
+					<CloseCash bind:open={closeOpen} {session} onclosed={closed} />
+				{/if}
+				<div class="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
+					<Catalog bind:this={catalog} {products} {loading} error={loadError} onadd={add} />
+					<Cart
+						{cart}
+						bind:selectedId
+						onqty={(id, qty) => (cart = setQty(cart, id, qty))}
+						onremove={remove}
+						onclear={clear}
+						oncheckout={() => (checkoutOpen = true)}
+					/>
+				</div>
+			</div>
 
-	<Checkout bind:open={checkoutOpen} bind:cart {customers} ondone={done} />
+			<Checkout
+				bind:open={checkoutOpen}
+				bind:cart
+				{customers}
+				ondone={done}
+				oncashrequired={() => (session = null)}
+			/>
+		{/if}
+	</ListState>
 {/if}
 
 {#if result}
