@@ -59,6 +59,10 @@ export const networkApi = {
     const res = await api.get("/network/nodes");
     return unwrap<Node[]>(res);
   },
+  createPairingCode: async (): Promise<{ code: string; expiresAt: string }> => {
+    const res = await api.post("/network/pairing-codes");
+    return unwrap<{ code: string; expiresAt: string }>(res);
+  },
   registerNode: async (data: { name: string; role: NodeRole; endpoint?: string }): Promise<NodeWithToken> => {
     const res = await api.post("/network/nodes", data);
     return unwrap<NodeWithToken>(res);

@@ -84,6 +84,30 @@
 		tokenOpen = true;
 	}
 
+	let pairing = $state<{ code: string; expiresAt: string } | null>(null);
+	let pairingOpen = $state(false);
+	let pairingError = $state<string | null>(null);
+	let now = $state(Date.now());
+	const secondsLeft = $derived(pairing ? Math.max(0, Math.round((Date.parse(pairing.expiresAt) - now) / 1000)) : 0);
+
+	// Cuenta regresiva mientras el código está en pantalla.
+	$effect(() => {
+		if (!pairingOpen) return;
+		const timer = setInterval(() => (now = Date.now()), 1000);
+		return () => clearInterval(timer);
+	});
+
+	async function openPairing() {
+		pairingError = null;
+		pairingOpen = true;
+		try {
+			pairing = await networkApi.createPairingCode();
+			now = Date.now();
+		} catch (err) {
+			pairingError = errorMessage(err, "No se pudo generar el código");
+		}
+	}
+
 	function openRegister() {
 		form = { name: "", role: "SECONDARY", endpoint: "" };
 		formError = null;
@@ -171,10 +195,13 @@
 	<section class="grid gap-3" aria-labelledby="{formId}-nodes">
 		<div class="flex flex-wrap items-center justify-between gap-3">
 			<h2 id="{formId}-nodes" class="text-lg font-semibold">Cajas registradas</h2>
-			<Button variant="primary" onclick={openRegister}>
-				<Plus size={18} aria-hidden="true" />
-				Registrar caja
-			</Button>
+			<div class="flex gap-2">
+				<Button variant="ghost" onclick={openRegister}>Registro manual</Button>
+				<Button variant="primary" onclick={openPairing}>
+					<Plus size={18} aria-hidden="true" />
+					Conectar caja
+				</Button>
+			</div>
 		</div>
 		<Table
 			label="Cajas registradas"
@@ -244,7 +271,27 @@
 	</section>
 </div>
 
-<Modal bind:open={registerOpen} title="Registrar caja">
+<Modal bind:open={pairingOpen} title="Conectar una caja nueva" size="sm" onclose={() => networkStore.load()}>
+	<div class="grid justify-items-center gap-4 text-center">
+		{#if pairingError}
+			<Notice>{pairingError}</Notice>
+		{:else if pairing}
+			<p class="text-fg-muted">En la caja nueva, durante la instalación, elige <b>Secundaria</b> y escribe este código:</p>
+			<p class="figure text-6xl font-semibold tracking-[0.2em] text-accent" aria-live="polite">{pairing.code}</p>
+			<p class="text-sm text-fg-muted">
+				{secondsLeft > 0 ? `Vence en ${Math.floor(secondsLeft / 60)}:${String(secondsLeft % 60).padStart(2, "0")} · sirve una sola vez` : "El código venció"}
+			</p>
+		{:else}
+			<p class="text-fg-muted">Generando código…</p>
+		{/if}
+	</div>
+	{#snippet footer()}
+		<Button onclick={openPairing}>Nuevo código</Button>
+		<Button variant="primary" onclick={() => (pairingOpen = false)}>Listo</Button>
+	{/snippet}
+</Modal>
+
+<Modal bind:open={registerOpen} title="Registro manual de caja">
 	<form id={formId} onsubmit={register} class="grid gap-4">
 		<Field label="Nombre">
 			<input bind:value={form.name} required minlength="2" class="input" />

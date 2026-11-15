@@ -1,5 +1,6 @@
 import { writable } from "svelte/store";
 import { healthApi } from "$lib/api";
+import { relocateMaster } from "$lib/services/discovery";
 
 type Reachability = "checking" | "online" | "offline";
 
@@ -18,7 +19,10 @@ async function check() {
     await healthApi.check();
     state.update((s) => ({ ...s, master: "online" }));
   } catch {
-    state.update((s) => ({ ...s, master: "offline" }));
+    // Secundaria: la Master pudo cambiar de IP; se busca de nuevo en la red y se reintenta.
+    const moved = await relocateMaster().catch(() => false);
+    state.update((s) => ({ ...s, master: moved ? "checking" : "offline" }));
+    if (moved) return check();
   }
 }
 

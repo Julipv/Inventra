@@ -6,6 +6,8 @@ export interface AppConfig {
 	apiBaseUrl: string;
 	nodeId: string | null;
 	nodeToken: string | null;
+	/** Identificador de la Master emparejada (anuncio en la red local). */
+	masterId: string | null;
 	nodeName: string | null;
 	version: string;
 }

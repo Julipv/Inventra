@@ -8,6 +8,7 @@ const defaults = (): AppConfig => ({
 	apiBaseUrl: (import.meta.env.VITE_API_BASE_URL as string | undefined) || "http://localhost:3000",
 	nodeId: null,
 	nodeToken: null,
+	masterId: null,
 	nodeName: null,
 	version: "1.0.0",
 });
