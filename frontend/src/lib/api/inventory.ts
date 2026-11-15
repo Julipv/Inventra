@@ -83,8 +83,8 @@ export interface CountDetail extends CountSummary {
 
 export const countsApi = {
   // El servidor toma la cantidad del sistema al registrar: solo viaja lo contado.
-  create: async (data: { items: Array<{ productId: string; physicalQuantity: number }>; notes?: string }): Promise<void> => {
-    await api.post("/counts", data);
+  create: async (data: { items: Array<{ productId: string; physicalQuantity: number }>; notes?: string }): Promise<{ status: Movement["status"] }> => {
+    return unwrap<{ status: Movement["status"] }>(await api.post("/counts", data));
   },
   list: async (): Promise<CountSummary[]> => {
     const res = await api.get("/counts");

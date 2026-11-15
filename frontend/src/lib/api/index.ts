@@ -15,12 +15,13 @@ export interface ReceiptHeader {
 
 export interface Company extends ReceiptHeader {
   id: string;
+  requireMovementApproval: boolean;
   createdAt: string;
 }
 
 export type CompanyInput = Pick<Company, "name"> &
   Partial<Record<"nit" | "address" | "phone", string>> &
-  Partial<Pick<Company, "ivaResponsible">>;
+  Partial<Pick<Company, "ivaResponsible" | "requireMovementApproval">>;
 
 export const companiesApi = {
   get: async (): Promise<Company> => {
@@ -37,6 +38,10 @@ export const companiesApi = {
       (company) => company.ivaResponsible,
       () => true,
     ),
+  policy: async (): Promise<{ requireMovementApproval: boolean }> => {
+    const res = await api.get("/companies/me/policy");
+    return unwrap<{ requireMovementApproval: boolean }>(res);
+  },
   update: async (data: CompanyInput): Promise<Company> => {
     const res = await api.patch("/companies/me", data);
     return unwrap<Company>(res);

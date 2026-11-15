@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import Button from "$lib/components/ui/Button.svelte";
+	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
+	import Help from "$lib/components/ui/Help.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
@@ -13,6 +15,8 @@
 	let address = $state("");
 	let phone = $state("");
 	let ivaResponsible = $state(true);
+	let requireMovementApproval = $state(true);
+	let confirmDisable = $state(false);
 	let saving = $state(false);
 	let result = $state<{ tone: "success" | "danger"; text: string } | null>(null);
 
@@ -24,6 +28,7 @@
 			address = company.address ?? "";
 			phone = company.phone ?? "";
 			ivaResponsible = company.ivaResponsible;
+			requireMovementApproval = company.requireMovementApproval;
 		} catch {
 			// El store conserva el error y ListState lo muestra con Reintentar.
 		}
@@ -36,7 +41,7 @@
 		saving = true;
 		result = null;
 		try {
-			await companyStore.update({ name: name.trim(), nit, address, phone, ivaResponsible });
+			await companyStore.update({ name: name.trim(), nit, address, phone, ivaResponsible, requireMovementApproval });
 			result = { tone: "success", text: "Cambios guardados" };
 		} catch (err) {
 			result = { tone: "danger", text: err instanceof Error ? err.message : "No se pudo guardar" };
@@ -77,6 +82,33 @@
 						<span class="text-xs text-fg-muted">Desactívalo si tu negocio no cobra IVA (no responsable de IVA).</span>
 					</span>
 				</label>
+				<label class="flex items-start gap-3">
+					<input
+						checked={requireMovementApproval}
+						type="checkbox"
+						disabled={saving}
+						class="mt-1"
+						onchange={(e) => {
+							// Apagar exige confirmación; encender no.
+							if (e.currentTarget.checked) requireMovementApproval = true;
+							else {
+								e.currentTarget.checked = true;
+								confirmDisable = true;
+							}
+						}}
+					/>
+					<span class="grid gap-0.5">
+						<span class="flex items-center gap-2 text-sm font-medium">
+							Exigir aprobación de movimientos
+							<Help title="Aprobación de movimientos">
+								Con esto activo, los ajustes, pérdidas, daños y conteos que registre el personal quedan pendientes hasta que un
+								supervisor o administrador los apruebe. Las compras, devoluciones, la primera carga de un producto y lo que haga un
+								administrador se aplican de una vez.
+							</Help>
+						</span>
+						<span class="text-xs text-fg-muted">Recomendado si varias personas manejan el inventario.</span>
+					</span>
+				</label>
 				{#if $companyStore.current}
 					<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
 						<dt class="text-fg-muted">Creada</dt>
@@ -95,3 +127,18 @@
 		</Panel>
 	</ListState>
 </div>
+
+{#if confirmDisable}
+	<ConfirmDialog
+		title="¿Desactivar aprobaciones?"
+		confirmLabel="Sí, desactivar"
+		onconfirm={() => {
+			requireMovementApproval = false;
+			confirmDisable = false;
+		}}
+		onclose={() => (confirmDisable = false)}
+	>
+		Cualquier persona con permiso podrá cambiar el stock sin revisión. Los movimientos se siguen guardando en Auditoría.
+		Recuerda pulsar <b>Guardar cambios</b>.
+	</ConfirmDialog>
+{/if}

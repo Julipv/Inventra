@@ -1,16 +1,12 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { ClipboardList, Plus, Search } from "@lucide/svelte";
-	import {
-		APPROVAL_TYPES,
-		countsApi,
-		inventoryApi,
-		MOVEMENT_TYPES,
-		type Movement,
-		type NewMovementType,
-		type StockItem,
-	} from "$lib/api/inventory";
+	import { ArrowLeftRight, ClipboardList, Minus, PencilLine, Plus, Search } from "@lucide/svelte";
+	import { countsApi, inventoryApi, type Movement, type StockItem } from "$lib/api/inventory";
+	import { companiesApi } from "$lib/api";
 	import Counts from "$features/inventory/Counts.svelte";
+	import MovementDialog from "$features/inventory/MovementDialog.svelte";
+	import type { Direction } from "$features/inventory/movement";
+	import Help from "$lib/components/ui/Help.svelte";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -22,11 +18,7 @@
 	import { formatDateTime, MOVEMENT_LABEL, UNIT_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
-	type MovementForm = { productId: string; type: NewMovementType; quantity: number | null; unitPrice: number | null; notes: string };
-
-	const movementFormId = $props.id();
-	const countFormId = `${movementFormId}-count`;
-	const emptyMovement = (): MovementForm => ({ productId: "", type: "PURCHASE", quantity: null, unitPrice: null, notes: "" });
+	const countFormId = $props.id();
 
 	let tab = $state<"stock" | "pending" | "counts">("stock");
 	let stock = $state<StockItem[]>([]);
@@ -40,7 +32,10 @@
 	let reviewing = $state<string | null>(null);
 
 	let movementOpen = $state(false);
-	let movement = $state<MovementForm>(emptyMovement());
+	let movementProduct = $state<string | null>(null);
+	let movementMode = $state<Direction | null>(null);
+	// Si falla la consulta se asume que exige aprobación: la UI solo informa, el backend decide.
+	let approvalsRequired = $state(true);
 	let countOpen = $state(false);
 	let counted = $state<Record<string, number | null>>({});
 	let countNotes = $state("");
@@ -50,13 +45,12 @@
 
 	const role = $derived($authStore.user?.role);
 	const canReview = $derived(hasRole(MANAGER_ROLES, role));
-	const movementTypes = $derived(MOVEMENT_TYPES.filter((t) => t !== "RETURN" || role !== "WORKER"));
+	const autoApplies = $derived(role === "ADMIN" || !approvalsRequired);
 	const tabs = $derived([
 		{ id: "stock" as const, label: "Existencias" },
-		...(canReview ? [{ id: "pending" as const, label: "Por aprobar", count: pending.length }] : []),
+		...(canReview && (approvalsRequired || pending.length) ? [{ id: "pending" as const, label: "Por aprobar", count: pending.length }] : []),
 		{ id: "counts" as const, label: "Conteos" },
 	]);
-	const needsApproval = $derived(APPROVAL_TYPES.includes(movement.type));
 
 	const matches = (item: StockItem, term: string) =>
 		!term || item.product.name.toLowerCase().includes(term) || item.product.code.toLowerCase().includes(term);
@@ -93,14 +87,21 @@
 	}
 
 	onMount(() => {
+		companiesApi.policy().then((p) => (approvalsRequired = p.requireMovementApproval), () => {});
 		loadStock();
 		if (canReview) loadPending();
 	});
 
-	function openMovement() {
-		movement = emptyMovement();
-		formError = null;
+	function openMovement(productId: string | null = null, mode: Direction | null = null) {
+		movementProduct = productId;
+		movementMode = mode;
 		movementOpen = true;
+	}
+
+	function movementDone(text: string) {
+		notice = { tone: "success", text };
+		loadStock();
+		if (canReview) loadPending();
 	}
 
 	function openCount() {
@@ -116,7 +117,7 @@
 		formError = null;
 		try {
 			notice = { tone: "success", text: await action() };
-			movementOpen = countOpen = false;
+			countOpen = false;
 			loadStock();
 			if (canReview) loadPending();
 		} catch (err) {
@@ -126,27 +127,6 @@
 		}
 	}
 
-	function submitMovement(event: SubmitEvent) {
-		event.preventDefault();
-		const { productId, type, quantity, unitPrice, notes } = movement;
-		if (!quantity || quantity <= 0) {
-			formError = "La cantidad debe ser mayor a cero";
-			return;
-		}
-		run(async () => {
-			const created = await inventoryApi.createMovement({
-				product_id: productId,
-				type,
-				quantity,
-				unit_price: type === "PURCHASE" && unitPrice != null ? unitPrice : undefined,
-				notes: notes.trim() || undefined,
-			});
-			return created.status === "PENDING"
-				? `${MOVEMENT_LABEL[type]} enviada a aprobación`
-				: `${MOVEMENT_LABEL[type]} registrada`;
-		});
-	}
-
 	function submitCount(event: SubmitEvent) {
 		event.preventDefault();
 		if (countItems.length === 0) {
@@ -154,8 +134,10 @@
 			return;
 		}
 		run(async () => {
-			await countsApi.create({ items: countItems, notes: countNotes.trim() || undefined });
-			return `Conteo de ${countItems.length} productos enviado a aprobación`;
+			const count = await countsApi.create({ items: countItems, notes: countNotes.trim() || undefined });
+			return count.status === "APPROVED"
+				? `Conteo de ${countItems.length} productos aplicado al stock`
+				: `Conteo de ${countItems.length} productos enviado a aprobación`;
 		});
 	}
 
@@ -182,10 +164,14 @@
 				<ClipboardList size={18} aria-hidden="true" />
 				Conteo físico
 			</Button>
-			<Button variant="primary" onclick={openMovement}>
-				<Plus size={18} aria-hidden="true" />
-				Registrar movimiento
+			<Button variant="primary" onclick={() => openMovement()}>
+				<ArrowLeftRight size={18} aria-hidden="true" />
+				Nuevo movimiento
 			</Button>
+			<Help title="Inventario">
+				Aquí ves cuánto hay de cada producto. Usa <b>+</b> cuando entra mercancía, <b>−</b> cuando sale algo sin venderse
+				(vencido, dañado, perdido) y <b>✎</b> para corregir la cantidad después de contar. Las ventas descuentan el stock solas.
+			</Help>
 		</div>
 	</div>
 
@@ -210,14 +196,31 @@
 				<th>Código</th>
 				<th>Producto</th>
 				<th class="text-right">Existencias</th>
+				<th class="text-right"><span class="sr-only">Acciones</span></th>
 			{/snippet}
 			{#each filteredStock as item (item.productId)}
 				{@const quantity = Number(item.quantity)}
 				<tr>
 					<td class="text-sm text-fg-muted">{item.product.code}</td>
 					<td class="font-medium">{item.product.name}</td>
-					<td class="text-right whitespace-nowrap {quantity <= 0 ? 'font-medium text-danger' : ''}">
-						{quantity <= 0 ? "Sin stock" : `${quantity} ${UNIT_LABEL[item.product.unit]}`}
+					<td class="text-right whitespace-nowrap tabular-nums">
+						{#if quantity <= 0}
+							<span class="font-medium text-danger">Sin stock</span>
+						{:else}
+							<span class="text-lg font-semibold">{quantity}</span>
+							<span class="text-sm text-fg-muted">{UNIT_LABEL[item.product.unit]}</span>
+						{/if}
+					</td>
+					<td class="py-1 text-right whitespace-nowrap">
+						<Button variant="ghost" iconOnly aria-label="Sumar a {item.product.name}" title="Sumar al stock" onclick={() => openMovement(item.productId, "in")}>
+							<Plus size={18} aria-hidden="true" class="text-success" />
+						</Button>
+						<Button variant="ghost" iconOnly aria-label="Restar de {item.product.name}" title="Restar del stock" disabled={quantity <= 0} onclick={() => openMovement(item.productId, "out")}>
+							<Minus size={18} aria-hidden="true" class="text-danger" />
+						</Button>
+						<Button variant="ghost" iconOnly aria-label="Corregir cantidad de {item.product.name}" title="Corregir cantidad" onclick={() => openMovement(item.productId, "set")}>
+							<PencilLine size={18} aria-hidden="true" />
+						</Button>
 					</td>
 				</tr>
 			{/each}
@@ -260,45 +263,7 @@
 	{/if}
 </div>
 
-<Modal bind:open={movementOpen} title="Registrar movimiento">
-	<form id={movementFormId} onsubmit={submitMovement} class="grid gap-4 sm:grid-cols-2">
-		<Field label="Producto" class="sm:col-span-2">
-			<select bind:value={movement.productId} required class="input">
-				<option value="" disabled>Elige un producto</option>
-				{#each stock as item (item.productId)}
-					<option value={item.productId}>{item.product.name} · {item.product.code}</option>
-				{/each}
-			</select>
-		</Field>
-		<Field label="Tipo" class="sm:col-span-2" hint={needsApproval ? "Queda pendiente hasta que un supervisor lo apruebe" : undefined}>
-			<select bind:value={movement.type} class="input">
-				{#each movementTypes as type (type)}
-					<option value={type}>{MOVEMENT_LABEL[type]}</option>
-				{/each}
-			</select>
-		</Field>
-		<Field label="Cantidad">
-			<input bind:value={movement.quantity} type="number" min="0.01" step="0.01" required class="input tabular-nums" />
-		</Field>
-		{#if movement.type === "PURCHASE"}
-			<Field label="Costo unitario (opcional)">
-				<input bind:value={movement.unitPrice} type="number" min="0" step="any" class="input tabular-nums" />
-			</Field>
-		{/if}
-		<Field label="Notas (opcional)" class="sm:col-span-2">
-			<textarea bind:value={movement.notes} rows="2" maxlength="500" class="input py-2"></textarea>
-		</Field>
-		{#if formError}
-			<div class="sm:col-span-2"><Notice>{formError}</Notice></div>
-		{/if}
-	</form>
-	{#snippet footer()}
-		<Button variant="ghost" onclick={() => (movementOpen = false)}>Cancelar</Button>
-		<Button type="submit" form={movementFormId} variant="primary" disabled={submitting}>
-			{submitting ? "Registrando…" : "Registrar"}
-		</Button>
-	{/snippet}
-</Modal>
+<MovementDialog bind:open={movementOpen} {stock} productId={movementProduct} mode={movementMode} {role} {autoApplies} ondone={movementDone} />
 
 <Modal bind:open={countOpen} title="Conteo físico" size="lg">
 	<form id={countFormId} onsubmit={submitCount} class="grid gap-4">
