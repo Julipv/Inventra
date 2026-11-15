@@ -4,7 +4,7 @@
 const AppError = require('../errors/AppError');
 const networkService = require('../../modules/network/network.service');
 const { requireAuth, requireRoles } = require('./authenticate');
-const { ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
 const authenticateNodeToken = async (req, res, next) => {
   const token = req.headers['x-node-token'];
@@ -28,7 +28,7 @@ const authenticateNodeOrUser = (req, res, next) => {
     return authenticateNodeToken(req, res, next);
   }
 
-  return requireAuth(req, res, (error) => (error ? next(error) : requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR)(req, res, next)));
+  return requireAuth(req, res, (error) => (error ? next(error) : requireRoles(...MANAGER_ROLES)(req, res, next)));
 };
 
 module.exports = { authenticateNodeToken, authenticateNodeOrUser };

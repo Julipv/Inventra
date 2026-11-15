@@ -116,12 +116,13 @@ const changePassword = async (userId, body) => {
     throw new AppError('La contraseña actual es incorrecta', 400, 'WRONG_PASSWORD');
   }
 
-  const updated = await usersRepository.changePassword({
+  await usersRepository.updateUser({
     id: userId,
-    passwordHash: await hashPassword(newPassword),
+    companyId: user.companyId,
+    data: { passwordHash: await hashPassword(newPassword), ...usersRepository.REVOKE_SESSIONS },
   });
 
-  return { token: signAccessToken(updated) };
+  return { token: signAccessToken(await usersRepository.findUserById(userId)) };
 };
 
 const logout = (user) =>

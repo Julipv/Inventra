@@ -1,14 +1,14 @@
 const express = require('express');
 const router = express.Router();
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
-const { ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 const controller = require('./reports.controller');
 
 router.use(requireAuth);
 
-router.get('/sales-by-day', requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR), controller.salesByDay);
-router.get('/top-products', requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR), controller.topProducts);
-router.get('/inventory-summary', requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR), controller.inventorySummary);
-router.get('/low-stock', requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR), controller.lowStock);
+router.get('/sales-by-day', requireRoles(...MANAGER_ROLES), controller.salesByDay);
+router.get('/top-products', requireRoles(...MANAGER_ROLES), controller.topProducts);
+router.get('/inventory-summary', requireRoles(...MANAGER_ROLES), controller.inventorySummary);
+router.get('/low-stock', requireRoles(...MANAGER_ROLES), controller.lowStock);
 
 module.exports = router;

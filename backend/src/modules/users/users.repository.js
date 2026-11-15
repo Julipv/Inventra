@@ -13,13 +13,6 @@ const findUserById = async (id) => {
   return prisma.user.findUnique({ where: { id } });
 };
 
-const changePassword = async ({ id, passwordHash }) => {
-  return prisma.user.update({
-    where: { id },
-    data: { passwordHash, ...REVOKE_SESSIONS },
-  });
-};
-
 const createUser = async ({ companyId, name, email, passwordHash, role }) => {
   // Nunca se devuelve passwordHash para no exponer credenciales en respuestas HTTP.
   return prisma.user.create({
@@ -96,7 +89,6 @@ const userSafeSelect = {
 module.exports = {
   REVOKE_SESSIONS,
   findUserById,
-  changePassword,
   findUserByEmail,
   createUser,
   listUsersByCompany,

@@ -1,7 +1,7 @@
 const express = require('express');
 const inventoryController = require('./inventory.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
-const { MOVEMENT_REVIEW_ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
 const router = express.Router();
 
@@ -11,7 +11,7 @@ router.use(requireAuth);
 router.post('/movement', inventoryController.createMovement);
 router.patch('/movement/:id/approve', inventoryController.approveMovement);
 router.patch('/movement/:id/reject', inventoryController.rejectMovement);
-router.get('/movements/pending', requireRoles(...MOVEMENT_REVIEW_ROLES), inventoryController.getPendingMovements);
+router.get('/movements/pending', requireRoles(...MANAGER_ROLES), inventoryController.getPendingMovements);
 router.get('/stock', inventoryController.getStock);
 
 module.exports = router;

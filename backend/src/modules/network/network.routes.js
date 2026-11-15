@@ -4,9 +4,9 @@ const router = express.Router();
 const networkController = require('./network.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
 const { authenticateNodeToken, authenticateNodeOrUser } = require('../../core/middlewares/authenticateNode');
-const { ROLES } = require('../../shared/constants/roles.constants');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
-const requireAdminSession = [requireAuth, requireRoles(ROLES.ADMIN, ROLES.SUPERVISOR)];
+const requireAdminSession = [requireAuth, requireRoles(...MANAGER_ROLES)];
 
 router.post('/nodes', ...requireAdminSession, networkController.registerNode);
 router.get('/nodes', ...requireAdminSession, networkController.listNodes);

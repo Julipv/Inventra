@@ -1,7 +1,7 @@
 // prisma/seed.js
 // Crea una empresa demo con datos realistas de un supermercado colombiano.
 
-const bcrypt = require('bcrypt');
+const { hashPassword } = require('../src/core/security/passwords');
 const prisma = require('../src/core/database/prisma');
 
 const DEMO_COMPANY = process.env.SEED_COMPANY_NAME || 'Tienda La Esquina S.A.S';
@@ -36,7 +36,7 @@ async function main() {
     await prisma.company.delete({ where: { id: existing.id } });
   }
 
-  const passwordHash = await bcrypt.hash(DEMO_ADMIN_PASSWORD, 10);
+  const passwordHash = await hashPassword(DEMO_ADMIN_PASSWORD);
 
   const company = await prisma.company.create({ data: { name: DEMO_COMPANY } });
   console.log(`Empresa: ${company.name}`);
@@ -56,7 +56,7 @@ async function main() {
       companyId: company.id,
       name: 'Ana Lopez',
       email: 'ana.lopez@laesquina.local',
-      passwordHash: await bcrypt.hash('supervisor123', 10),
+      passwordHash: await hashPassword('supervisor123'),
       role: 'SUPERVISOR',
     },
   });
@@ -66,7 +66,7 @@ async function main() {
       companyId: company.id,
       name: 'Pedro Ramirez',
       email: 'pedro.ramirez@laesquina.local',
-      passwordHash: await bcrypt.hash('cajero12345', 10),
+      passwordHash: await hashPassword('cajero12345'),
       role: 'CASHIER',
     },
   });
@@ -76,7 +76,7 @@ async function main() {
       companyId: company.id,
       name: 'Lucia Gomez',
       email: 'lucia.gomez@laesquina.local',
-      passwordHash: await bcrypt.hash('cajero12345', 10),
+      passwordHash: await hashPassword('cajero12345'),
       role: 'CASHIER',
     },
   });
