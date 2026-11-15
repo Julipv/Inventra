@@ -151,3 +151,11 @@
 - **Watermark:** discreet "Desarrollado por Julipv" (small, `text-fg-muted`) in the sidebar footer, login page, setup wizard, and a last line on the POS receipt. One shared constant/component — never duplicated text.
 - **Not commercializable:** replace the MIT `LICENSE` with a proprietary license ("Copyright (c) 2026 Julipv. Todos los derechos reservados." + no copy/modify/distribute/sell/sublicense/resell without written permission; end-user stores receive a non-exclusive, non-transferable right of use only). `backend/package.json` and `frontend/package.json` `"license": "UNLICENSED"` (+ `"private": true`); README license section; the in-app Licencia text states the same prohibition explicitly ("Queda prohibida su comercializacion, reventa, redistribucion o sublicenciamiento por parte del licenciatario"). The owner keeps all rights incl. commercialization.
 - Personal data: C.C. appears only inside the legal texts (provider identification), not in code/comments/README.
+
+### Task 14: Spanish spelling sweep (owner request) — run after Task 13, before Task 11
+
+**Files:** every user-facing string in `frontend/src/**` (`.svelte`, `.ts`: labels, buttons, placeholders, notices, aria-labels, page titles, label maps in `lib/format.ts`, nav labels) and user-facing `AppError` messages in `backend/src/**`; `docs/instalacion.md` UI label quotes; README UI references.
+- Write proper Spanish (Colombia) with tildes and ñ: contraseña, catálogo, dirección, más, día, código, sesión, conexión, configuración, información, número, teléfono, tarifa, etc. Keep identifiers, routes, enum values, error CODES, localStorage keys and test ids unchanged (ASCII). Update tests that assert on changed copy (backend integration tests asserting messages, vitest).
+- Files must stay UTF-8 (no BOM in .svelte/.ts; PowerShell scripts stay ASCII — leave them).
+- Verify: grep for common unaccented forms returns no user-facing hits (`contrasena|catalogo|direccion|informacion|configuracion|sesion|conexion|codigo|telefono|numero| mas |dia ` — review each hit); backend `npm test`; frontend lint/test/check 0/0/build.
+- Commit `fix(copy): proper Spanish spelling with tildes and ñ across the app`.
