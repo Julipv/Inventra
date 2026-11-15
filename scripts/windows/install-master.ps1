@@ -45,7 +45,8 @@ function Install-WingetPackage([string]$Id, [string[]]$Extra = @()) {
 
 function New-RandomHex([int]$Bytes) {
     $buffer = New-Object byte[] $Bytes
-    [Security.Cryptography.RandomNumberGenerator]::Create().GetBytes($buffer)
+    $rng = [Security.Cryptography.RandomNumberGenerator]::Create()
+    try { $rng.GetBytes($buffer) } finally { $rng.Dispose() }
     -join ($buffer | ForEach-Object { $_.ToString('x2') })
 }
 
@@ -60,6 +61,20 @@ function Invoke-Psql([string]$Sql) {
         Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
     if (-not $psql) { throw "No se encontro psql.exe en $env:ProgramFiles\PostgreSQL" }
     Invoke-Native $psql @('-h', 'localhost', '-U', 'postgres', '-d', 'postgres', '-v', 'ON_ERROR_STOP=1', '-tAc', $Sql)
+}
+
+# $User and $Database must be plain identifiers; callers only pass 'inventra' or \w+ matches.
+function Initialize-Database([string]$User, [string]$Password, [string]$Database) {
+    $env:PGPASSWORD = if ($PgSuperPassword) { $PgSuperPassword } else { (Get-Content $SuperPasswordFile -Raw).Trim() }
+    try {
+        $roleVerb = if (Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = '$User'") { 'ALTER' } else { 'CREATE' }
+        Invoke-Psql "$roleVerb ROLE $User LOGIN PASSWORD '$($Password -replace "'", "''")'" | Out-Null
+        if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = '$Database'")) {
+            Invoke-Psql "CREATE DATABASE $Database OWNER $User" | Out-Null
+        }
+    } finally {
+        Remove-Item Env:PGPASSWORD
+    }
 }
 
 $isAdmin = ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
@@ -89,14 +104,31 @@ if ($pgService) {
         Set-AdminOnlyAcl $StateDir
         $script:PgSuperPassword = New-RandomHex 24
         Set-Content -Path $SuperPasswordFile -Value $script:PgSuperPassword -Encoding ASCII
-        Install-WingetPackage 'PostgreSQL.PostgreSQL.16' @('--override', "--mode unattended --unattendedmodeui none --superpassword $script:PgSuperPassword")
+        # The EDB installer reads the password from an option file, keeping it off the command line.
+        $optionFile = Join-Path $StateDir 'postgres-install.opt'
+        Set-Content -Path $optionFile -Value "superpassword=$script:PgSuperPassword" -Encoding ASCII
+        try {
+            Install-WingetPackage 'PostgreSQL.PostgreSQL.16' @('--override', "--mode unattended --unattendedmodeui none --optionfile $optionFile")
+        } finally {
+            Remove-Item $optionFile
+        }
     }
 }
 
 Write-Host '== Base de datos y backend\.env'
 if (Test-Path $EnvFile) {
     Write-Host "$EnvFile ya existe: se conserva"
-    if (-not $pgService) { Write-Warning 'PostgreSQL se instala en esta ejecucion: revisa que DATABASE_URL en backend\.env apunte a el.' }
+    if (-not $pgService) {
+        $db = Select-String -Path $EnvFile -Pattern '^DATABASE_URL="?postgresql://(\w+):([^@]*)@(?:localhost|127\.0\.0\.1)(?::5432)?/(\w+)' |
+            Select-Object -First 1 -ExpandProperty Matches
+        if ($db -and $db.Groups[1].Value -ne 'postgres') {
+            Invoke-Step "Crear en el PostgreSQL nuevo el usuario '$($db.Groups[1].Value)' y la base '$($db.Groups[3].Value)' de backend\.env" {
+                Initialize-Database $db.Groups[1].Value ([Uri]::UnescapeDataString($db.Groups[2].Value)) $db.Groups[3].Value
+            }
+        } else {
+            Write-Warning 'PostgreSQL se instala en esta ejecucion: revisa que DATABASE_URL en backend\.env apunte a el.'
+        }
+    }
 } else {
     if ($pgService -and -not $PgSuperPassword -and -not (Test-Path $SuperPasswordFile)) {
         $missing = 'PostgreSQL ya estaba instalado: se necesita -PgSuperPassword <contrasena del usuario postgres>'
@@ -104,20 +136,8 @@ if (Test-Path $EnvFile) {
         Write-Host "[DryRun] $missing"
     }
     $dbPassword = New-RandomHex 24
-    Invoke-Step "Crear el usuario y la base 'inventra' si faltan" {
-        if (-not $PgSuperPassword) { $PgSuperPassword = (Get-Content $SuperPasswordFile -Raw).Trim() }
-        $env:PGPASSWORD = $PgSuperPassword
-        try {
-            # Without backend\.env nothing knows the old password, so an existing role gets a new one.
-            $roleVerb = if (Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = 'inventra'") { 'ALTER' } else { 'CREATE' }
-            Invoke-Psql "$roleVerb ROLE inventra LOGIN PASSWORD '$dbPassword'" | Out-Null
-            if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = 'inventra'")) {
-                Invoke-Psql 'CREATE DATABASE inventra OWNER inventra' | Out-Null
-            }
-        } finally {
-            Remove-Item Env:PGPASSWORD
-        }
-    }
+    # Without backend\.env nothing knows the old password, so an existing role gets a new one.
+    Invoke-Step "Crear el usuario y la base 'inventra' si faltan" { Initialize-Database 'inventra' $dbPassword 'inventra' }
     Invoke-Step "Escribir $EnvFile (solo administradores)" {
         [IO.File]::WriteAllLines($EnvFile, [string[]]@(
             'NODE_ENV=production'
@@ -151,22 +171,25 @@ Invoke-Step 'Instalar dependencias (npm ci --omit=dev) y aplicar migraciones (pr
 }
 
 Write-Host '== Arranque automatico'
-if ($task) {
-    Write-Host "La tarea '$Name' ya existe"
-} else {
-    # SYSTEM starts at boot without anyone logging in and needs no stored password.
-    Invoke-Step "Registrar la tarea '$Name' (al iniciar Windows, como SYSTEM, reinicio si falla)" {
-        $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$InstallDir\scripts\windows\start-backend.ps1`""
-        $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
-        $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
-        Register-ScheduledTask -TaskName $Name -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $principal -Settings $settings | Out-Null
-    }
+# SYSTEM starts at boot without anyone logging in and needs no stored password.
+# Registered with -Force on every run so a moved -InstallDir is picked up.
+Invoke-Step "Registrar la tarea '$Name' (al iniciar Windows, como SYSTEM)" {
+    $action = New-ScheduledTaskAction -Execute 'powershell.exe' -Argument "-NoProfile -ExecutionPolicy Bypass -File `"$InstallDir\scripts\windows\start-backend.ps1`""
+    $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -LogonType ServiceAccount -RunLevel Highest
+    # start-backend.ps1 restarts node itself; these restarts only cover a failed launch.
+    $settings = New-ScheduledTaskSettingsSet -RestartCount 999 -RestartInterval (New-TimeSpan -Minutes 1) -ExecutionTimeLimit ([TimeSpan]::Zero) -AllowStartIfOnBatteries -DontStopIfGoingOnBatteries -StartWhenAvailable
+    Register-ScheduledTask -TaskName $Name -Action $action -Trigger (New-ScheduledTaskTrigger -AtStartup) -Principal $principal -Settings $settings -Force | Out-Null
 }
 Invoke-Step "Iniciar la tarea '$Name' (registro en backend\logs\backend.log)" { Start-ScheduledTask -TaskName $Name }
 
 Write-Host '== Firewall'
-if (Get-NetFirewallRule -DisplayName $Name -ErrorAction SilentlyContinue) {
-    Write-Host "La regla '$Name' ya existe"
+$rule = Get-NetFirewallRule -DisplayName $Name -ErrorAction SilentlyContinue
+if ($rule) {
+    if (($rule | Get-NetFirewallPortFilter).LocalPort -eq "$Port") {
+        Write-Host "La regla '$Name' ya permite el puerto $Port"
+    } else {
+        Invoke-Step "Cambiar la regla '$Name' al puerto TCP $Port" { Set-NetFirewallRule -DisplayName $Name -LocalPort $Port }
+    }
 } else {
     Invoke-Step "Permitir el puerto TCP $Port en redes privadas" {
         New-NetFirewallRule -DisplayName $Name -Direction Inbound -Protocol TCP -LocalPort $Port -Profile Private -Action Allow | Out-Null

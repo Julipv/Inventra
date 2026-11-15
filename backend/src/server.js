@@ -16,11 +16,11 @@ const server = app.listen(PORT, HOST, () => {
   logger.info({ port: PORT, host: HOST }, `INVENTRA API escuchando en http://${HOST}:${PORT}`);
 });
 
-const shutdown = async (signal) => {
+const shutdown = async (signal, exitCode = 0) => {
   logger.info({ signal }, `Senal ${signal} recibida. Cerrando servidor de Inventra...`);
   server.close(async () => {
     await prisma.$disconnect();
-    process.exit(0);
+    process.exit(exitCode);
   });
 
   setTimeout(() => {
@@ -29,11 +29,11 @@ const shutdown = async (signal) => {
   }, 10000).unref();
 };
 
-process.on('SIGINT', shutdown);
-process.on('SIGTERM', shutdown);
+process.on('SIGINT', () => shutdown('SIGINT'));
+process.on('SIGTERM', () => shutdown('SIGTERM'));
 process.on('uncaughtException', (err) => {
   logger.fatal({ err }, 'uncaughtException');
-  shutdown('uncaughtException');
+  shutdown('uncaughtException', 1);
 });
 process.on('unhandledRejection', (reason) => {
   logger.error({ reason }, 'unhandledRejection');
