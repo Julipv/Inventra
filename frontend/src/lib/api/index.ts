@@ -10,6 +10,7 @@ export interface ReceiptHeader {
   nit: string | null;
   address: string | null;
   phone: string | null;
+  ivaResponsible: boolean;
 }
 
 export interface Company extends ReceiptHeader {
@@ -17,7 +18,9 @@ export interface Company extends ReceiptHeader {
   createdAt: string;
 }
 
-export type CompanyInput = Pick<Company, "name"> & Partial<Record<"nit" | "address" | "phone", string>>;
+export type CompanyInput = Pick<Company, "name"> &
+  Partial<Record<"nit" | "address" | "phone", string>> &
+  Partial<Pick<Company, "ivaResponsible">>;
 
 export const companiesApi = {
   get: async (): Promise<Company> => {

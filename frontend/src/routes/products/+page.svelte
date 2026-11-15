@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { Plus, Search } from "@lucide/svelte";
+	import { companiesApi } from "$lib/api";
 	import { productsApi, type Product, type ProductUnit, type TaxRate } from "$lib/api/products";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -25,6 +26,7 @@
 	let error = $state<string | null>(null);
 	let actionError = $state<string | null>(null);
 	let search = $state("");
+	let ivaResponsible = $state(true);
 
 	let formOpen = $state(false);
 	let editing = $state<Product | null>(null);
@@ -54,7 +56,10 @@
 		}
 	}
 
-	onMount(load);
+	onMount(() => {
+		load();
+		companiesApi.receiptHeader().then((company) => (ivaResponsible = company.ivaResponsible), () => {});
+	});
 
 	function openForm(product: Product | null) {
 		editing = product;
@@ -143,7 +148,7 @@
 			<th>Categoria</th>
 			<th class="text-right">Precio</th>
 			<th class="text-right">Existencias</th>
-			<th class="text-right">IVA</th>
+			{#if ivaResponsible}<th class="text-right">IVA</th>{/if}
 			<th>Estado</th>
 			{#if canManage}<th><span class="sr-only">Acciones</span></th>{/if}
 		{/snippet}
@@ -154,7 +159,7 @@
 				<td>{product.category || "—"}</td>
 				<td class="text-right">{formatCOP(product.price)}</td>
 				<td class="text-right whitespace-nowrap">{product.stocks?.[0]?.quantity ?? 0} {UNIT_LABEL[product.unit]}</td>
-				<td class="text-right whitespace-nowrap">{TAX_RATE_LABEL[product.taxRate]}</td>
+				{#if ivaResponsible}<td class="text-right whitespace-nowrap">{TAX_RATE_LABEL[product.taxRate]}</td>{/if}
 				<td>
 					<Badge tone={product.isActive ? "success" : "neutral"}>{product.isActive ? "Activo" : "Inactivo"}</Badge>
 				</td>
@@ -194,13 +199,15 @@
 		<Field label="Precio de venta">
 			<input bind:value={form.price} type="number" min="0" step="any" inputmode="numeric" required class="input tabular-nums" />
 		</Field>
-		<Field label="IVA">
-			<select bind:value={form.taxRate} class="input">
-				{#each TAX_RATES as rate (rate)}
-					<option value={rate}>{TAX_RATE_LABEL[rate]}</option>
-				{/each}
-			</select>
-		</Field>
+		{#if ivaResponsible}
+			<Field label="IVA">
+				<select bind:value={form.taxRate} class="input">
+					{#each TAX_RATES as rate (rate)}
+						<option value={rate}>{TAX_RATE_LABEL[rate]}</option>
+					{/each}
+				</select>
+			</Field>
+		{/if}
 		{#if formError}
 			<div class="sm:col-span-2"><Notice>{formError}</Notice></div>
 		{/if}

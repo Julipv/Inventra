@@ -37,12 +37,16 @@
 	</ul>
 
 	<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
-		<dt class="text-fg-muted">Base</dt>
-		<dd class="text-right">{formatCOP(sale.subtotal)}</dd>
-		{#each taxes as { rate, tax } (rate)}
-			<dt class="text-fg-muted">{rate === 0 ? "" : "IVA "}{TAX_RATE_LABEL[rate]}</dt>
-			<dd class="text-right">{formatCOP(tax)}</dd>
-		{/each}
+		{#if company?.ivaResponsible === false}
+			<dt class="col-span-2 text-fg-muted">No responsable de IVA</dt>
+		{:else}
+			<dt class="text-fg-muted">Base</dt>
+			<dd class="text-right">{formatCOP(sale.subtotal)}</dd>
+			{#each taxes as { rate, tax } (rate)}
+				<dt class="text-fg-muted">{rate === 0 ? "" : "IVA "}{TAX_RATE_LABEL[rate]}</dt>
+				<dd class="text-right">{formatCOP(tax)}</dd>
+			{/each}
+		{/if}
 		<dt class="pt-1 text-base font-semibold">Total</dt>
 		<dd class="pt-1 text-right text-2xl font-semibold tracking-tight">{formatCOP(sale.total)}</dd>
 		{#if sale.paidAmount != null}

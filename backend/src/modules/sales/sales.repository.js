@@ -38,9 +38,11 @@ const createSale = async (tx, input, resolveCashSessionId) => {
   const cashSessionId = await resolveCashSessionId(tx, input);
   await assertCustomer(tx, companyId, customer_id);
 
+  const { ivaResponsible } = await tx.company.findUniqueOrThrow({ where: { id: companyId }, select: { ivaResponsible: true } });
   const lines = [];
   for (const item of items) {
-    lines.push(await loadLine(tx, companyId, item));
+    const line = await loadLine(tx, companyId, item);
+    lines.push(ivaResponsible ? line : { ...line, taxRate: 0 });
   }
   const { lines: priced, ...totals } = computeTotals(lines, payment_method, paid_amount);
 

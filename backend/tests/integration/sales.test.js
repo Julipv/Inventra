@@ -56,6 +56,20 @@ test('price-inclusive IVA is split per line and summed on the sale', async () =>
   );
 });
 
+test('company that is not IVA responsible sells without tax, and flipping back restores it', async () => {
+  const { http, product, company, tokens } = await setup({ stock: 5, price: 10500, taxRate: 19 });
+  const admin = api(server.baseUrl, tokens.admin);
+  const sell = () => http.post('/sales', { items: [{ productId: product.id, quantity: 1 }], payment_method: 'CARD' });
+
+  await admin.patch('/companies/me', { name: company.name, ivaResponsible: false });
+  const exempt = (await sell()).body.data;
+  assert.deepEqual([Number(exempt.taxTotal), Number(exempt.subtotal), exempt.items[0].taxRate], [0, 10500, 0]);
+
+  await admin.patch('/companies/me', { name: company.name, ivaResponsible: true });
+  const taxed = (await sell()).body.data;
+  assert.deepEqual([Number(taxed.taxTotal), taxed.items[0].taxRate], [1676.47, 19]);
+});
+
 test('master can sell twice in a row', async () => {
   const { http, product } = await setup();
   const sale = () => http.post('/sales', { items: [{ productId: product.id, quantity: 1 }], paid_amount: 1000 });

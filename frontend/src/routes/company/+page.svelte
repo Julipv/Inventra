@@ -12,6 +12,7 @@
 	let nit = $state("");
 	let address = $state("");
 	let phone = $state("");
+	let ivaResponsible = $state(true);
 	let saving = $state(false);
 	let result = $state<{ tone: "success" | "danger"; text: string } | null>(null);
 
@@ -22,6 +23,7 @@
 			nit = company.nit ?? "";
 			address = company.address ?? "";
 			phone = company.phone ?? "";
+			ivaResponsible = company.ivaResponsible;
 		} catch {
 			// El store conserva el error y ListState lo muestra con Reintentar.
 		}
@@ -34,7 +36,7 @@
 		saving = true;
 		result = null;
 		try {
-			await companyStore.update({ name: name.trim(), nit, address, phone });
+			await companyStore.update({ name: name.trim(), nit, address, phone, ivaResponsible });
 			result = { tone: "success", text: "Cambios guardados" };
 		} catch (err) {
 			result = { tone: "danger", text: err instanceof Error ? err.message : "No se pudo guardar" };
@@ -68,6 +70,13 @@
 						<input bind:value={address} maxlength="200" disabled={saving} class="input" />
 					</Field>
 				</div>
+				<label class="flex items-start gap-3">
+					<input bind:checked={ivaResponsible} type="checkbox" disabled={saving} class="mt-1" />
+					<span class="grid gap-0.5">
+						<span class="text-sm font-medium">Responsable de IVA</span>
+						<span class="text-xs text-fg-muted">Desactívalo si tu negocio no cobra IVA (no responsable de IVA).</span>
+					</span>
+				</label>
 				{#if $companyStore.current}
 					<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
 						<dt class="text-fg-muted">Creada</dt>

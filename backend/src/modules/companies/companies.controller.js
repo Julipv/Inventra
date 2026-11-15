@@ -15,11 +15,11 @@ const getCurrentCompany = async (req, res, next) => {
 
 const getReceiptHeader = async (req, res, next) => {
   try {
-    const { name, nit, address, phone } = await companiesService.getCompany(req.user.companyId);
+    const { name, nit, address, phone, ivaResponsible } = await companiesService.getCompany(req.user.companyId);
 
     res.json({
       status: 'success',
-      data: { name, nit, address, phone },
+      data: { name, nit, address, phone, ivaResponsible },
     });
   } catch (error) {
     next(error);
