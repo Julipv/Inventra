@@ -49,7 +49,7 @@
 			<dt class="text-fg-muted">Devoluciones en efectivo</dt>
 			<dd class="text-right">{formatCOP(summary.refundsCash)}</dd>
 			<dt class="pt-2 text-base font-semibold">Efectivo esperado</dt>
-			<dd class="pt-2 text-right text-2xl font-semibold tracking-tight">
+			<dd class="figure pt-2 text-right text-2xl font-semibold tracking-tight">
 				{formatCOP(summary.expectedCash)}
 			</dd>
 			{#if session.countedCash != null && session.difference != null}

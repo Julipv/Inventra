@@ -32,12 +32,13 @@
 	}
 </script>
 
-<main class="grid h-dvh place-items-center overflow-y-auto bg-bg p-4">
+<main class="relative isolate grid h-dvh place-items-center overflow-hidden bg-bg p-4">
+	<div class="aurora" aria-hidden="true"></div>
 	<div class="grid w-full max-w-sm gap-8">
 		<header class="grid justify-items-center gap-3 text-center">
 			<img src={logo} alt="" class="size-14 object-contain" draggable="false" />
 			<div>
-				<h1 class="text-2xl font-semibold tracking-tight">Inventra</h1>
+				<h1 class="text-3xl font-semibold">Inventra</h1>
 				<p class="text-fg-muted">Inicia sesión para abrir la caja</p>
 			</div>
 		</header>

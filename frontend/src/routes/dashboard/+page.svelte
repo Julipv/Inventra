@@ -50,28 +50,24 @@
 </script>
 
 <div class="mx-auto grid max-w-6xl gap-6">
-	{#if $companyStore.current}
-		<p class="text-fg-muted">{$companyStore.current.name}</p>
-	{/if}
-
 	<ListState {loading} {error} onretry={load} empty={false} emptyText="">
-		<dl class="grid rounded-lg border border-border bg-surface sm:grid-cols-[1.4fr_1fr_1fr_1fr] sm:divide-x sm:divide-border">
-			<div class="grid gap-1 p-5">
-				<dt class="text-sm text-fg-muted">Ventas de hoy</dt>
-				<dd class="text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(today.total)}</dd>
+		<dl class="grid items-end gap-6 sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
+			<div class="grid gap-1">
+				<dt class="text-sm text-fg-muted">Hoy vendiste{$companyStore.current ? ` en ${$companyStore.current.name}` : ""}</dt>
+				<dd class="figure text-6xl font-semibold text-accent">{formatCOP(today.total)}</dd>
 				<dd class="text-sm text-fg-muted tabular-nums">{today.count} {today.count === 1 ? "venta" : "ventas"}</dd>
 			</div>
-			<div class="grid content-start gap-1 p-5">
+			<div class="grid content-start gap-1 border-l border-border pl-5">
 				<dt class="text-sm text-fg-muted">Valor del inventario</dt>
-				<dd class="text-xl font-semibold tabular-nums">{formatCOP(summary?.totalValue ?? 0)}</dd>
+				<dd class="figure text-2xl font-semibold">{formatCOP(summary?.totalValue ?? 0)}</dd>
 			</div>
-			<div class="grid content-start gap-1 p-5">
+			<div class="grid content-start gap-1 border-l border-border pl-5">
 				<dt class="text-sm text-fg-muted">Productos activos</dt>
-				<dd class="text-xl font-semibold tabular-nums">{summary?.totalSkus ?? 0}</dd>
+				<dd class="figure text-2xl font-semibold">{summary?.totalSkus ?? 0}</dd>
 			</div>
-			<div class="grid content-start gap-1 p-5">
+			<div class="grid content-start gap-1 border-l border-border pl-5">
 				<dt class="text-sm text-fg-muted">Sin existencias</dt>
-				<dd class="text-xl font-semibold tabular-nums {summary?.outOfStock ? 'text-danger' : ''}">
+				<dd class="figure text-2xl font-semibold {summary?.outOfStock ? 'text-danger' : ''}">
 					{summary?.outOfStock ?? 0}
 				</dd>
 			</div>

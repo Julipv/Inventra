@@ -9,7 +9,7 @@
 </script>
 
 <div class="grid w-full max-w-2xl gap-6">
-	<div class="rounded-lg border border-border bg-surface p-6 sm:p-10">
+	<div class="glass rounded-2xl border border-border p-6 sm:p-10">
 		{#if $setupStore.step === "WELCOME"}
 			<WelcomeStep />
 		{:else if $setupStore.step === "NODE_TYPE"}

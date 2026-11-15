@@ -110,7 +110,7 @@
 	<footer class="grid gap-4 border-t border-border p-5">
 		<div class="flex items-baseline justify-between gap-4">
 			<span class="text-fg-muted">Total</span>
-			<output class="text-3xl font-semibold tracking-tight tabular-nums" aria-live="polite">
+			<output class="figure text-3xl font-semibold tracking-tight tabular-nums" aria-live="polite">
 				{formatCOP(summary.subtotal)}
 			</output>
 		</div>

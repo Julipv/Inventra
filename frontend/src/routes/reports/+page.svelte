@@ -101,15 +101,15 @@
 			<dl class="grid rounded-lg border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-border">
 				<div class="grid gap-1 p-5">
 					<dt class="text-sm text-fg-muted">Total del periodo</dt>
-					<dd class="text-2xl font-semibold tracking-tight tabular-nums">{formatCOP(totalSales)}</dd>
+					<dd class="figure text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(totalSales)}</dd>
 				</div>
 				<div class="grid gap-1 p-5">
 					<dt class="text-sm text-fg-muted">Número de ventas</dt>
-					<dd class="text-2xl font-semibold tabular-nums">{totalCount}</dd>
+					<dd class="figure text-3xl font-semibold tabular-nums">{totalCount}</dd>
 				</div>
 				<div class="grid gap-1 p-5">
 					<dt class="text-sm text-fg-muted">Venta promedio</dt>
-					<dd class="text-2xl font-semibold tabular-nums">{formatCOP(totalCount > 0 ? totalSales / totalCount : 0)}</dd>
+					<dd class="figure text-3xl font-semibold tabular-nums">{formatCOP(totalCount > 0 ? totalSales / totalCount : 0)}</dd>
 				</div>
 			</dl>
 		{/if}

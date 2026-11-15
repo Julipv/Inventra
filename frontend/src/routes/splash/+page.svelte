@@ -38,10 +38,11 @@
 	}
 </script>
 
-<main class="grid h-dvh place-items-center overflow-y-auto bg-bg p-4">
+<main class="relative isolate grid h-dvh place-items-center overflow-hidden bg-bg p-4">
+	<div class="aurora" aria-hidden="true"></div>
 	<div class="grid w-full max-w-sm justify-items-center gap-6 text-center">
 		<img src={logo} alt="" class="size-16 object-contain" draggable="false" />
-		<h1 class="text-2xl font-semibold tracking-tight">Inventra</h1>
+		<h1 class="text-3xl font-semibold">Inventra</h1>
 
 		{#if $splashStore.error}
 			<div class="grid w-full gap-4 text-left">

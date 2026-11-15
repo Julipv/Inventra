@@ -120,7 +120,7 @@
 	<form id={formId} onsubmit={submit} class="grid gap-6">
 		<div class="flex items-baseline justify-between gap-4">
 			<span class="text-fg-muted">Total a cobrar</span>
-			<span class="text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(total)}</span>
+			<span class="figure text-3xl font-semibold tracking-tight tabular-nums">{formatCOP(total)}</span>
 		</div>
 
 		<fieldset class="grid gap-2">

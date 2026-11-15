@@ -79,6 +79,10 @@
 	--text-2xl--line-height: 1.2;
 	--text-3xl: 2.25rem;
 	--text-3xl--line-height: 1.15;
+	--text-5xl: 3rem;
+	--text-5xl--line-height: 1.05;
+	--text-6xl: 3.75rem;
+	--text-6xl--line-height: 1;
 }
 
 @layer base {
@@ -145,8 +149,9 @@
 	/* Único efecto protagonista: aurora lenta detrás del encabezado. */
 	.aurora {
 		position: absolute;
-		inset: -40% -10% auto -10%;
+		inset: -9rem -10% auto -10%;
 		height: 22rem;
+		z-index: -1;
 		pointer-events: none;
 		opacity: var(--aurora-opacity);
 		background:

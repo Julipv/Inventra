@@ -55,6 +55,7 @@
 	.data :global(td) {
 		padding: 0.625rem 1rem;
 		vertical-align: middle;
+		white-space: nowrap;
 		border-bottom: 1px solid var(--border);
 	}
 

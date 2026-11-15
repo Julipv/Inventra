@@ -70,7 +70,7 @@
 							</ul>
 						</details>
 					{:else}
-						{details(event).quantity ?? 0} · {details(event).productName ?? "—"}
+						{details(event).quantity ?? 0} × {details(event).productName ?? "—"}
 					{/if}
 				</td>
 				<td>{event.user?.name ?? "—"}</td>
