@@ -7,7 +7,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { UNIT_LABEL } from "$lib/format";
-	import { ALWAYS_APPLIES, previewStock, reasonsFor, type Direction } from "./movement";
+	import { appliesNow, previewStock, reasonsFor, type Direction } from "./movement";
 
 	let {
 		open = $bindable(false),
@@ -43,13 +43,16 @@
 	let search = $state("");
 	let error = $state<string | null>(null);
 	let submitting = $state(false);
+	// Existencia leída del servidor justo antes de guardar una corrección.
+	let liveQty = $state<number | null>(null);
 
 	// Reinicia el formulario cada vez que se abre, con lo que venga preseleccionado desde la fila.
 	$effect(() => {
 		if (!open) return;
 		direction = mode ?? "in";
 		selectedId = productId ?? "";
-		quantity = unitPrice = null;
+		quantity = unitPrice = liveQty = null;
+		type = reasonsFor(mode ?? "in", role)[0]?.type ?? "PURCHASE";
 		notes = search = "";
 		error = null;
 	});
@@ -62,11 +65,12 @@
 	});
 
 	const product = $derived(stock.find((s) => s.productId === selectedId));
-	const current = $derived(Number(product?.quantity ?? 0));
+	const current = $derived(liveQty ?? Number(product?.quantity ?? 0));
 	const unit = $derived(product ? UNIT_LABEL[product.product.unit] : "");
 	const preview = $derived(previewStock(current, quantity, direction));
 	const finalType = $derived<NewMovementType>(direction === "set" ? (preview.change > 0 ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT") : type);
-	const applies = $derived(autoApplies || ALWAYS_APPLIES.includes(finalType));
+	const firstLoad = $derived(current === 0 && product?.product._count?.movements === 0);
+	const applies = $derived(appliesNow({ type: finalType, autoApplies, firstLoad }));
 	const term = $derived(search.trim().toLowerCase());
 	const matches = $derived(
 		term ? stock.filter((s) => s.product.name.toLowerCase().includes(term) || s.product.code.toLowerCase().includes(term)).slice(0, 6) : [],
@@ -92,6 +96,16 @@
 		submitting = true;
 		error = null;
 		try {
+			// Corregir: si se vendió algo mientras se contaba, se muestra el stock real y se pide revisar.
+			if (direction === "set") {
+				const fresh = (await inventoryApi.getStock()).find((s) => s.productId === product.productId);
+				const qty = Number(fresh?.quantity ?? 0);
+				if (qty !== current) {
+					liveQty = qty;
+					error = `El stock cambió mientras contabas: ahora hay ${qty} ${unit}. Revisa y guarda de nuevo.`;
+					return;
+				}
+			}
 			const created = await inventoryApi.createMovement({
 				product_id: product.productId,
 				type: finalType,
@@ -133,7 +147,7 @@
 				{#if product}
 					<div class="flex items-center justify-between gap-3 rounded-md border border-border px-3 py-2">
 						<span class="min-w-0 truncate font-medium">{product.product.name}</span>
-						<button type="button" class="text-sm text-fg-muted underline" onclick={() => (selectedId = "")}>Cambiar</button>
+						<button type="button" class="text-sm text-fg-muted underline" onclick={() => ((selectedId = ""), (liveQty = null))}>Cambiar</button>
 					</div>
 				{:else}
 					<div class="relative">
@@ -145,7 +159,7 @@
 						<ul class="mt-1 divide-y divide-border rounded-md border border-border">
 							{#each matches as s (s.productId)}
 								<li>
-									<button type="button" class="flex w-full justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2" onclick={() => (selectedId = s.productId)}>
+									<button type="button" class="flex w-full justify-between gap-3 px-3 py-2 text-left hover:bg-surface-2" onclick={() => ((selectedId = s.productId), (liveQty = null))}>
 										<span class="truncate">{s.product.name} <span class="text-fg-muted">· {s.product.code}</span></span>
 										<span class="shrink-0 text-fg-muted tabular-nums">Hay {Number(s.quantity)}</span>
 									</button>

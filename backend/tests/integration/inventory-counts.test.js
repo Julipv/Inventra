@@ -178,3 +178,12 @@ test('pending outgoing movement larger than stock is rejected up front', async (
   const res = await worker$.post('/inventory/movement', { product_id: product.id, type: 'LOSS', quantity: 50 });
   assert.equal(res.status, 400);
 });
+
+test('stock tells whether a product already had applied movements', async () => {
+  const { admin$, product } = await setup(10);
+  const before = (await admin$.get('/inventory/stock')).body.data.find((row) => row.productId === product.id);
+  assert.equal(before.product._count.movements, 0);
+  await admin$.post('/inventory/movement', { product_id: product.id, type: 'PURCHASE', quantity: 1 });
+  const after = (await admin$.get('/inventory/stock')).body.data.find((row) => row.productId === product.id);
+  assert.equal(after.product._count.movements, 1);
+});

@@ -28,6 +28,10 @@ export const reasonsFor = (direction: Direction, role: string | undefined) =>
     (r) => r.direction === direction && (role !== "BILLETERA" || r.type === "PURCHASE") && (role !== "WORKER" || r.type !== "RETURN"),
   );
 
+// Espejo de resolveMovementStatus del backend: solo informa, el servidor decide.
+export const appliesNow = ({ type, autoApplies, firstLoad }: { type: NewMovementType; autoApplies: boolean; firstLoad: boolean }) =>
+  autoApplies || ALWAYS_APPLIES.includes(type) || (firstLoad && REASONS.some((r) => r.type === type && r.direction === "in"));
+
 export function previewStock(current: number, amount: number | null, direction: Direction) {
   const qty = amount ?? 0;
   const after = direction === "set" ? qty : direction === "in" ? current + qty : current - qty;

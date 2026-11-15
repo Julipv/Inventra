@@ -4,7 +4,7 @@ import type { ProductUnit } from "./products";
 export interface StockItem {
   productId: string;
   quantity: string | number;
-  product: { name: string; code: string; unit: ProductUnit };
+  product: { name: string; code: string; unit: ProductUnit; _count?: { movements: number } };
 }
 
 export const MOVEMENT_TYPES = ["PURCHASE", "RETURN", "LOSS", "DAMAGE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"] as const;

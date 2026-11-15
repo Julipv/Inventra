@@ -142,7 +142,17 @@ const rejectMovement = ({ movementId, reviewedBy }) =>
 const getStock = (companyId) =>
   prisma.inventoryStock.findMany({
     where: { companyId, product: { isActive: true } },
-    include: { product: { select: { name: true, code: true, unit: true } } },
+    include: {
+      product: {
+        select: {
+          name: true,
+          code: true,
+          unit: true,
+          // Sin movimientos aplicados + stock 0 = primera carga (ver resolveMovementStatus).
+          _count: { select: { movements: { where: { status: 'APPROVED' } } } },
+        },
+      },
+    },
   });
 
 const getPendingMovements = (companyId) =>

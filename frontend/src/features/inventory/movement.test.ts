@@ -17,3 +17,14 @@ describe("reasonsFor", () => {
   it("billetera only receives merchandise", () => expect(reasonsFor("in", "BILLETERA").map((r) => r.type)).toEqual(["PURCHASE"]));
   it("worker has no customer returns", () => expect(reasonsFor("in", "WORKER").map((r) => r.type)).toEqual(["PURCHASE", "ADJUSTMENT_IN"]));
 });
+
+import { appliesNow } from "./movement";
+
+describe("appliesNow", () => {
+  const base = { autoApplies: false, firstLoad: false };
+  it("purchases always apply", () => expect(appliesNow({ ...base, type: "PURCHASE" })).toBe(true));
+  it("adjustments wait for approval", () => expect(appliesNow({ ...base, type: "ADJUSTMENT_IN" })).toBe(false));
+  it("first load of an incoming adjustment applies", () => expect(appliesNow({ ...base, firstLoad: true, type: "ADJUSTMENT_IN" })).toBe(true));
+  it("first load does not cover outgoing movements", () => expect(appliesNow({ ...base, firstLoad: true, type: "LOSS" })).toBe(false));
+  it("admin or approvals off apply", () => expect(appliesNow({ ...base, autoApplies: true, type: "LOSS" })).toBe(true));
+});
