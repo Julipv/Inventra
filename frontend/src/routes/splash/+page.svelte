@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { onMount } from "svelte";
 	import { reachServer } from "$lib/api";
 	import logo from "$lib/assets/logo/logo.png";
@@ -31,7 +32,7 @@
 			editingServer = false;
 			startup();
 		} catch (err) {
-			serverError = err instanceof Error ? err.message : "No se pudo guardar el servidor";
+			serverError = errorMessage(err, "No se pudo guardar el servidor");
 		} finally {
 			testing = false;
 		}

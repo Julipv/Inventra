@@ -130,7 +130,7 @@
 
 @layer components {
 	.input {
-		@apply min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
+		@apply min-h-11 w-full rounded-xl border border-border bg-bg px-3.5 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
 	}
 
 	/* Cifras protagonistas: montos y existencias grandes. */
@@ -146,11 +146,25 @@
 		backdrop-filter: blur(18px) saturate(1.4);
 	}
 
+	/* Fondo de la app: retícula de puntos muy tenue. */
+	.backdrop {
+		background-color: var(--bg);
+		background-image: radial-gradient(color-mix(in srgb, var(--text) 7%, transparent) 1px, transparent 1px);
+		background-size: 24px 24px;
+	}
+
+	/* Bloques de contenido: dejan pasar un poco la aurora, sin desenfoque. */
+	.slab {
+		background: color-mix(in srgb, var(--surface) 86%, transparent);
+		border: 1px solid var(--border);
+		border-radius: 1.5rem;
+	}
+
 	/* Único efecto protagonista: aurora lenta detrás del encabezado. */
 	.aurora {
 		position: absolute;
-		inset: -9rem -10% auto -10%;
-		height: 22rem;
+		inset: -12rem -5% auto 0;
+		height: 34rem;
 		z-index: -1;
 		pointer-events: none;
 		opacity: var(--aurora-opacity);

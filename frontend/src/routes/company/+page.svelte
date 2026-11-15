@@ -7,7 +7,7 @@
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
-	import { formatDate } from "$lib/format";
+	import { formatDate, errorMessage } from "$lib/format";
 	import { companyStore } from "$lib/stores/company.store";
 
 	let name = $state("");
@@ -44,7 +44,7 @@
 			await companyStore.update({ name: name.trim(), nit, address, phone, ivaResponsible, requireMovementApproval });
 			result = { tone: "success", text: "Cambios guardados" };
 		} catch (err) {
-			result = { tone: "danger", text: err instanceof Error ? err.message : "No se pudo guardar" };
+			result = { tone: "danger", text: errorMessage(err, "No se pudo guardar") };
 		} finally {
 			saving = false;
 		}

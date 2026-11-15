@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { authApi } from "$lib/api/auth";
@@ -56,7 +57,7 @@
 			markInstalled();
 			setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, companyName: companyName.trim() } }));
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo completar la instalación";
+			error = errorMessage(err, "No se pudo completar la instalación");
 			alreadyConfigured = err instanceof ApiError && err.status === 409;
 		} finally {
 			loading = false;

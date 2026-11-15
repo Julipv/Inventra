@@ -11,7 +11,7 @@
 	type="button"
 	popovertarget={id}
 	aria-label="Ayuda: {title}"
-	class="help-trigger inline-grid size-5 shrink-0 place-items-center rounded-full border border-border text-[0.6875rem] leading-none font-semibold text-fg-muted transition-colors hover:border-fg-muted hover:text-fg"
+	class="help-trigger inline-grid size-6 shrink-0 place-items-center rounded-full border border-border bg-surface-2 text-xs leading-none font-semibold text-fg-muted transition-colors hover:border-fg-muted hover:text-fg"
 	style:anchor-name="--{id}"
 >?</button>
 <div

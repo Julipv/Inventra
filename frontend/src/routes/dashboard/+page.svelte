@@ -4,16 +4,29 @@
 	import { reportsApi, type InventorySummary, type LowStockItem, type SalesByDayPoint } from "$lib/api/reports";
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
+	import { ArrowLeftRight, Receipt, ShoppingCart } from "@lucide/svelte";
 	import { ADMIN_ROLES, hasRole } from "$lib/components/layout/nav";
-	import { formatCOP, formatCOPShort, formatWeekday, localDay, LOW_STOCK_THRESHOLD, UNIT_LABEL } from "$lib/format";
+	import { formatCOP, formatCOPShort, formatWeekday, localDay, LOW_STOCK_THRESHOLD, UNIT_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 	import { companyStore } from "$lib/stores/company.store";
+
+	const QUICK = [
+		{ href: "/pos" as const, label: "Vender", icon: ShoppingCart },
+		{ href: "/inventory" as const, label: "Mover stock", icon: ArrowLeftRight },
+		{ href: "/sales" as const, label: "Ver ventas", icon: Receipt },
+	];
 
 	let summary = $state<InventorySummary | null>(null);
 	let lowStock = $state<LowStockItem[]>([]);
 	let salesByDay = $state<SalesByDayPoint[]>([]);
 	let loading = $state(true);
 	let error = $state<string | null>(null);
+
+	const stats = $derived([
+		{ label: "Valor del inventario", value: formatCOP(summary?.totalValue ?? 0), danger: false },
+		{ label: "Productos activos", value: String(summary?.totalSkus ?? 0), danger: false },
+		{ label: "Sin existencias", value: String(summary?.outOfStock ?? 0), danger: Boolean(summary?.outOfStock) },
+	]);
 
 	// El reporte omite los dias sin ventas: la semana se arma completa con ceros.
 	const week = $derived.by(() => {
@@ -40,7 +53,7 @@
 				hasRole(ADMIN_ROLES, $authStore.user?.role) && companyStore.load(),
 			]);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar las métricas";
+			error = errorMessage(err, "No se pudieron cargar las métricas");
 		} finally {
 			loading = false;
 		}
@@ -49,31 +62,33 @@
 	onMount(load);
 </script>
 
-<div class="mx-auto grid max-w-6xl gap-6">
+<div class="mx-auto grid max-w-6xl gap-4">
 	<ListState {loading} {error} onretry={load} empty={false} emptyText="">
-		<dl class="grid items-end gap-6 sm:grid-cols-[1.6fr_1fr_1fr_1fr]">
-			<div class="grid gap-1">
-				<dt class="text-sm text-fg-muted">Hoy vendiste{$companyStore.current ? ` en ${$companyStore.current.name}` : ""}</dt>
-				<dd class="figure text-6xl font-semibold text-accent">{formatCOP(today.total)}</dd>
-				<dd class="text-sm text-fg-muted tabular-nums">{today.count} {today.count === 1 ? "venta" : "ventas"}</dd>
-			</div>
-			<div class="grid content-start gap-1 border-l border-border pl-5">
-				<dt class="text-sm text-fg-muted">Valor del inventario</dt>
-				<dd class="figure text-2xl font-semibold">{formatCOP(summary?.totalValue ?? 0)}</dd>
-			</div>
-			<div class="grid content-start gap-1 border-l border-border pl-5">
-				<dt class="text-sm text-fg-muted">Productos activos</dt>
-				<dd class="figure text-2xl font-semibold">{summary?.totalSkus ?? 0}</dd>
-			</div>
-			<div class="grid content-start gap-1 border-l border-border pl-5">
-				<dt class="text-sm text-fg-muted">Sin existencias</dt>
-				<dd class="figure text-2xl font-semibold {summary?.outOfStock ? 'text-danger' : ''}">
-					{summary?.outOfStock ?? 0}
-				</dd>
-			</div>
-		</dl>
+		<div class="grid gap-4 lg:grid-cols-6">
+			<section class="slab hero relative overflow-hidden p-7 lg:col-span-3 lg:row-span-2" aria-label="Ventas de hoy">
+				<p class="text-fg-muted">Hoy vendiste{$companyStore.current ? ` en ${$companyStore.current.name}` : ""}</p>
+				<p class="figure mt-3 text-6xl font-semibold">{formatCOP(today.total)}</p>
+				<p class="mt-2 text-fg-muted tabular-nums">{today.count} {today.count === 1 ? "venta" : "ventas"} hasta ahora</p>
+			</section>
+			<nav class="grid grid-cols-3 gap-3 lg:col-span-3" aria-label="Accesos rápidos">
+				{#each QUICK as q (q.href)}
+					<a href={resolve(q.href)} class="slab quick grid content-between gap-6 p-5">
+						<span class="grid size-11 place-items-center rounded-full bg-accent text-accent-contrast"><q.icon size={20} aria-hidden="true" /></span>
+						<span class="font-display text-lg font-semibold">{q.label}</span>
+					</a>
+				{/each}
+			</nav>
+			<dl class="contents">
+				{#each stats as st (st.label)}
+					<div class="slab grid content-between gap-3 p-5">
+						<dt class="text-sm text-fg-muted">{st.label}</dt>
+						<dd class="figure truncate text-xl font-semibold {st.danger ? 'text-danger' : ''}">{st.value}</dd>
+					</div>
+				{/each}
+			</dl>
+		</div>
 
-		<div class="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+		<div class="grid gap-4 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
 			<Panel title="Ventas de la semana">
 				<ol class="grid h-56 grid-cols-7 items-end gap-3">
 					{#each week as day, i (day.label)}
@@ -122,3 +137,28 @@
 		</div>
 	</ListState>
 </div>
+
+<style>
+	/* La aurora entra también en el bloque protagonista. */
+	.hero::before {
+		content: "";
+		position: absolute;
+		inset: auto -20% -60% 30%;
+		height: 120%;
+		z-index: -1;
+		background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 35%, transparent), transparent);
+		filter: blur(40px);
+	}
+	.hero {
+		isolation: isolate;
+	}
+	.quick {
+		transition:
+			transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+			border-color 200ms ease-out;
+	}
+	.quick:hover {
+		transform: translateY(-2px);
+		border-color: var(--accent);
+	}
+</style>

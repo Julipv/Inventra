@@ -1,3 +1,4 @@
+import { errorMessage } from "$lib/format";
 import { writable, get } from "svelte/store";
 import { browser } from "$app/environment";
 import { authApi, type AuthUser } from "$lib/api/auth";
@@ -46,7 +47,7 @@ export const authStore = {
       state.set({ token, user, status: "authenticated", error: null });
       return user;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudo iniciar sesión";
+      const message = errorMessage(err, "No se pudo iniciar sesión");
       state.update((s) => ({ ...s, status: "error", error: message }));
       throw err;
     }

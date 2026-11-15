@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { cashApi, type CashSession, type CashSummary as Summary } from "$lib/api/cash";
 	import { ApiError } from "$lib/api/client";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -33,7 +34,7 @@
 		try {
 			summary = await cashApi.summary(session.id);
 		} catch (err) {
-			loadError = err instanceof Error ? err.message : "No se pudo cargar el resumen de la caja";
+			loadError = errorMessage(err, "No se pudo cargar el resumen de la caja");
 		}
 	}
 
@@ -64,7 +65,7 @@
 				open = false;
 				onclosed(null);
 			} else {
-				error = err instanceof Error ? err.message : "No se pudo cerrar la caja";
+				error = errorMessage(err, "No se pudo cerrar la caja");
 			}
 		} finally {
 			submitting = false;

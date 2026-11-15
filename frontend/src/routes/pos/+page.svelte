@@ -8,7 +8,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import { hasRole, SALE_ROLES } from "$lib/components/layout/nav";
-	import { formatTime } from "$lib/format";
+	import { formatTime, errorMessage } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import Cart from "$features/pos/Cart.svelte";
@@ -48,7 +48,7 @@
 			[products, customers] = await Promise.all([productsApi.list(), customersApi.list()]);
 			loadError = null;
 		} catch (err) {
-			loadError = err instanceof Error ? err.message : "No se pudo cargar el catálogo";
+			loadError = errorMessage(err, "No se pudo cargar el catálogo");
 		} finally {
 			loading = false;
 		}
@@ -67,7 +67,7 @@
 		try {
 			session = await cashApi.current();
 		} catch (err) {
-			sessionError = err instanceof Error ? err.message : "No se pudo consultar la caja";
+			sessionError = errorMessage(err, "No se pudo consultar la caja");
 		} finally {
 			sessionLoading = false;
 		}

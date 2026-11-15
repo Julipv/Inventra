@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { healthApi } from "$lib/api";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
@@ -20,7 +21,7 @@
 			healthy = true;
 		} catch (err) {
 			healthy = false;
-			error = err instanceof Error ? err.message : "No se pudo conectar con el servidor";
+			error = errorMessage(err, "No se pudo conectar con el servidor");
 		} finally {
 			checking = false;
 		}

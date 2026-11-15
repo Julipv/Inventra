@@ -1,12 +1,13 @@
 <script lang="ts">
-	import { ArrowRight, Minus, PencilLine, Plus, Search } from "@lucide/svelte";
+	import SearchInput from "$lib/components/ui/SearchInput.svelte";
+	import { ArrowRight, Minus, PencilLine, Plus } from "@lucide/svelte";
 	import { inventoryApi, type NewMovementType, type StockItem } from "$lib/api/inventory";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Help from "$lib/components/ui/Help.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
-	import { UNIT_LABEL } from "$lib/format";
+	import { UNIT_LABEL, errorMessage } from "$lib/format";
 	import { appliesNow, previewStock, reasonsFor, type Direction } from "./movement";
 
 	let {
@@ -120,7 +121,7 @@
 					: `${product.product.name}: ${sign(preview.change)}, ahora hay ${preview.after} ${unit}`,
 			);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo registrar";
+			error = errorMessage(err, "No se pudo registrar");
 		} finally {
 			submitting = false;
 		}
@@ -150,11 +151,7 @@
 						<button type="button" class="text-sm text-fg-muted underline" onclick={() => ((selectedId = ""), (liveQty = null))}>Cambiar</button>
 					</div>
 				{:else}
-					<div class="relative">
-						<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-						<!-- svelte-ignore a11y_autofocus -->
-						<input bind:value={search} type="search" placeholder="Nombre o código" autofocus class="input pl-10" />
-					</div>
+					<SearchInput bind:value={search} label="Nombre o código" autofocus />
 					{#if matches.length}
 						<ul class="mt-1 divide-y divide-border rounded-md border border-border">
 							{#each matches as s (s.productId)}

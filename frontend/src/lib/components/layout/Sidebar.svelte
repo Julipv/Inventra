@@ -1,74 +1,56 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/stores";
-	import { PanelLeftClose, PanelLeftOpen } from "@lucide/svelte";
-	import logo from "$lib/assets/logo/logo.png";
 	import { authStore } from "$lib/stores/auth.store";
 	import { isActive, navFor } from "./nav";
 
-	const STORAGE_KEY = "inventra.sidebar.collapsed";
-
-	let collapsed = $state(readCollapsed());
 	const items = $derived(navFor($authStore.user?.role));
-
-	function readCollapsed() {
-		try {
-			return localStorage.getItem(STORAGE_KEY) === "1";
-		} catch {
-			return false;
-		}
-	}
-
-	function toggle() {
-		collapsed = !collapsed;
-		try {
-			localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
-		} catch {
-			// Sin almacenamiento la preferencia dura solo esta sesión.
-		}
-	}
 </script>
 
-<aside
-	class="flex shrink-0 flex-col border-r border-border bg-surface text-fg-muted {collapsed ? 'w-[4.5rem]' : 'w-60'}"
-	aria-label="Menú principal"
->
-	<div class="flex h-16 items-center gap-3 px-4">
-		<img src={logo} alt="" class="size-9 shrink-0 object-contain" draggable="false" />
-		<span class="font-display text-xl font-semibold tracking-tight text-fg {collapsed ? 'sr-only' : ''}">Inventra</span>
-	</div>
+<!-- Dock flotante: icono + nombre corto, siempre visible para quien no conoce la app. -->
+<nav aria-label="Menú principal" class="glass m-3 mr-0 flex w-[5.75rem] shrink-0 flex-col items-center gap-0.5 overflow-x-hidden overflow-y-auto rounded-[1.75rem] border border-border py-3">
+	{#each items as item (item.href)}
+		{@const active = isActive($page.url.pathname, item.href)}
+		<a href={resolve(item.href)} aria-current={active ? "page" : undefined} class="dock-item" class:active>
+			<span class="dock-icon"><item.icon size={20} aria-hidden="true" /></span>
+			<span class="text-[0.6875rem] leading-tight">{item.short ?? item.label}</span>
+		</a>
+	{/each}
+</nav>
 
-	<nav class="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
-		{#each items as item (item.href)}
-			{@const active = isActive($page.url.pathname, item.href)}
-			<a
-				href={resolve(item.href)}
-				title={collapsed ? item.label : undefined}
-				aria-current={active ? "page" : undefined}
-				class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base {active
-					? 'bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-medium text-fg'
-					: 'hover:bg-surface-2 hover:text-fg'}"
-			>
-				<item.icon size={20} aria-hidden="true" class="shrink-0 {active ? 'text-accent' : ''}" />
-				<span class="truncate {collapsed ? 'sr-only' : ''}">{item.label}</span>
-			</a>
-		{/each}
-	</nav>
-
-	<div class="grid gap-2 border-t border-border p-3">
-		<button
-			type="button"
-			onclick={toggle}
-			aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
-			title={collapsed ? "Expandir menú" : "Contraer menú"}
-			class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-surface-2 hover:text-fg"
-		>
-			{#if collapsed}
-				<PanelLeftOpen size={20} aria-hidden="true" class="shrink-0" />
-			{:else}
-				<PanelLeftClose size={20} aria-hidden="true" class="shrink-0" />
-				<span class="text-sm">Contraer menú</span>
-			{/if}
-		</button>
-	</div>
-</aside>
+<style>
+	.dock-item {
+		display: grid;
+		justify-items: center;
+		gap: 0.125rem;
+		width: 4.75rem;
+		padding: 0.25rem 0;
+		color: var(--text-muted);
+		text-align: center;
+		transition: color 150ms ease-out;
+	}
+	.dock-item:hover {
+		color: var(--text);
+	}
+	.dock-icon {
+		display: grid;
+		place-items: center;
+		width: 3rem;
+		height: 1.875rem;
+		border-radius: 999px;
+		transition:
+			background-color 200ms ease-out,
+			color 200ms ease-out;
+	}
+	.dock-item:hover .dock-icon {
+		background: var(--surface-2);
+	}
+	.dock-item.active {
+		color: var(--text);
+		font-weight: 600;
+	}
+	.dock-item.active .dock-icon {
+		background: var(--accent);
+		color: var(--accent-contrast);
+	}
+</style>

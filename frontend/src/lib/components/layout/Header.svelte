@@ -1,12 +1,14 @@
 <script lang="ts">
 	import { page } from "$app/stores";
 	import { Moon, Sun } from "@lucide/svelte";
+	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Help from "$lib/components/ui/Help.svelte";
 	import { connectionStore } from "$lib/stores/connection.store";
 	import { queueStore } from "$features/offline/queue.store";
 	import { themeStore } from "$lib/stores/theme.store";
 	import { isActive, NAV_ITEMS } from "./nav";
+	import CommandPalette from "./CommandPalette.svelte";
 	import UserMenu from "./UserMenu.svelte";
 
 	$effect(() => connectionStore.watch());
@@ -23,8 +25,10 @@
 	});
 </script>
 
-<header class="flex h-24 shrink-0 items-center justify-between gap-6 px-8">
-	<div class="flex min-w-0 items-center gap-2">
+<header class="flex h-24 shrink-0 items-center justify-between gap-6 pr-8 pl-8">
+	<div class="flex min-w-0 items-center gap-3">
+		<img src={logo} alt="Inventra" class="size-9 shrink-0 object-contain" draggable="false" />
+		<span class="h-8 w-px shrink-0 bg-border" aria-hidden="true"></span>
 		<h1 class="truncate text-3xl font-semibold">{current?.label ?? "Inventra"}</h1>
 		{#if current}
 			<Help title={current.label}>{current.help}</Help>
@@ -32,6 +36,7 @@
 	</div>
 
 	<div class="flex items-center gap-2">
+		<CommandPalette />
 		<p class="glass mr-2 flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-fg-muted" role="status">
 			<span class="size-2 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>
 			{status.label}

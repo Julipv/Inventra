@@ -10,7 +10,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE, SYNC_ENTITY_LABEL, SYNC_EVENT_LABEL } from "$lib/format";
+	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE, SYNC_ENTITY_LABEL, SYNC_EVENT_LABEL, errorMessage } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { networkStore } from "$lib/stores/network.store";
 	import { queueStore } from "$features/offline/queue.store";
@@ -43,7 +43,7 @@
 		try {
 			syncQueue = await networkApi.pendingSync();
 		} catch (err) {
-			syncError = err instanceof Error ? err.message : "No se pudo cargar la cola de sincronización";
+			syncError = errorMessage(err, "No se pudo cargar la cola de sincronización");
 		} finally {
 			syncLoading = false;
 		}
@@ -61,7 +61,7 @@
 			await networkApi.processSync();
 			await loadSyncQueue();
 		} catch (err) {
-			notice = err instanceof Error ? err.message : "No se pudo procesar la cola";
+			notice = errorMessage(err, "No se pudo procesar la cola");
 		} finally {
 			processing = false;
 		}
@@ -72,7 +72,7 @@
 		try {
 			await queueStore.retry(sale.idempotencyKey);
 		} catch (err) {
-			notice = err instanceof Error ? err.message : "No se pudo reintentar la venta";
+			notice = errorMessage(err, "No se pudo reintentar la venta");
 		}
 	}
 
@@ -103,7 +103,7 @@
 			registerOpen = false;
 			showToken(created);
 		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo registrar la caja";
+			formError = errorMessage(err, "No se pudo registrar la caja");
 		} finally {
 			registering = false;
 		}

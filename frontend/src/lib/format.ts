@@ -105,3 +105,6 @@ export function taxBreakdown(items: Pick<SaleItem, "taxRate" | "baseAmount" | "t
   }
   return [...byRate.values()].sort((a, b) => a.rate - b.rate);
 }
+
+// Mensaje legible de un error capturado, con texto de respaldo.
+export const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);

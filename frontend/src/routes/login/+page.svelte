@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import logo from "$lib/assets/logo/logo.png";
@@ -25,7 +26,7 @@
 		try {
 			await authStore.login(email.trim(), password);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo iniciar sesión";
+			error = errorMessage(err, "No se pudo iniciar sesión");
 		} finally {
 			loading = false;
 		}

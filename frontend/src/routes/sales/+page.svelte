@@ -7,7 +7,7 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, STATUS_BADGE, errorMessage } from "$lib/format";
 	import SaleDetail from "$features/sales/SaleDetail.svelte";
 	import { saleStatus } from "$features/sales/sales";
 
@@ -32,7 +32,7 @@
 		try {
 			({ items: sales, nextCursor } = await salesApi.list({ limit: PAGE_SIZE, ...applied }));
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar las ventas";
+			error = errorMessage(err, "No se pudieron cargar las ventas");
 		} finally {
 			loading = false;
 		}
@@ -47,7 +47,7 @@
 			sales = [...sales, ...page.items];
 			nextCursor = page.nextCursor;
 		} catch (err) {
-			moreError = err instanceof Error ? err.message : "No se pudieron cargar más ventas";
+			moreError = errorMessage(err, "No se pudieron cargar más ventas");
 		} finally {
 			loadingMore = false;
 		}

@@ -7,7 +7,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatCOP, formatDateTime } from "$lib/format";
+	import { formatCOP, formatDateTime, errorMessage } from "$lib/format";
 	import { differenceLabel, differenceTone } from "$features/cash/cash";
 	import CashSummary from "$features/cash/CashSummary.svelte";
 
@@ -31,7 +31,7 @@
 		try {
 			({ items: sessions, nextCursor } = await cashApi.list({ limit: PAGE_SIZE }));
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar las cajas";
+			error = errorMessage(err, "No se pudieron cargar las cajas");
 		} finally {
 			loading = false;
 		}
@@ -46,7 +46,7 @@
 			sessions = [...sessions, ...page.items];
 			nextCursor = page.nextCursor;
 		} catch (err) {
-			moreError = err instanceof Error ? err.message : "No se pudieron cargar más cajas";
+			moreError = errorMessage(err, "No se pudieron cargar más cajas");
 		} finally {
 			loadingMore = false;
 		}
@@ -60,7 +60,7 @@
 		try {
 			summary = await cashApi.summary(session.id);
 		} catch (err) {
-			detailError = err instanceof Error ? err.message : "No se pudo cargar el resumen de la caja";
+			detailError = errorMessage(err, "No se pudo cargar el resumen de la caja");
 		}
 	}
 

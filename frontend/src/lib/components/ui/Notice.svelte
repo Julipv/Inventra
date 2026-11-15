@@ -11,6 +11,6 @@
 	};
 </script>
 
-<p role={tone === "danger" ? "alert" : "status"} class="rounded-lg border bg-surface-2 px-4 py-3 font-medium {TONES[tone]}">
+<p role={tone === "danger" ? "alert" : "status"} class="rounded-2xl border bg-surface-2 px-4 py-3 font-medium {TONES[tone]}">
 	{@render children()}
 </p>

@@ -7,7 +7,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
-	import { formatCOP, formatDate, localDay, localDayRange, LOW_STOCK_THRESHOLD, TAX_RATE_LABEL, UNIT_LABEL } from "$lib/format";
+	import { formatCOP, formatDate, localDay, localDayRange, LOW_STOCK_THRESHOLD, TAX_RATE_LABEL, UNIT_LABEL, errorMessage } from "$lib/format";
 	// eslint-disable-next-line svelte/prefer-svelte-reactivity -- local scratch date, not reactive state
 	const monthAgo = new Date();
 	monthAgo.setDate(monthAgo.getDate() - 30);
@@ -40,7 +40,7 @@
 				reportsApi.lowStock(LOW_STOCK_THRESHOLD),
 			]);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar los reportes";
+			error = errorMessage(err, "No se pudieron cargar los reportes");
 		} finally {
 			loading = false;
 		}
@@ -52,7 +52,7 @@
 		try {
 			tax = await reportsApi.taxSummary(localDayRange(from, to));
 		} catch (err) {
-			taxError = err instanceof Error ? err.message : "No se pudo cargar el IVA";
+			taxError = errorMessage(err, "No se pudo cargar el IVA");
 		} finally {
 			taxLoading = false;
 		}

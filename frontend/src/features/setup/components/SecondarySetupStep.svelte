@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { reachServer } from "$lib/api";
 	import { ApiError } from "$lib/api/client";
 	import { networkApi } from "$lib/api/network";
@@ -35,7 +36,7 @@
 				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de caja inválido";
 			}
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo conectar con la caja principal";
+			error = errorMessage(err, "No se pudo conectar con la caja principal");
 		} finally {
 			loading = false;
 		}

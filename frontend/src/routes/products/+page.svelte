@@ -1,6 +1,7 @@
 <script lang="ts">
+	import SearchInput from "$lib/components/ui/SearchInput.svelte";
 	import { onMount } from "svelte";
-	import { Plus, Search } from "@lucide/svelte";
+	import { Plus } from "@lucide/svelte";
 	import { companiesApi } from "$lib/api";
 	import { productsApi, type Product, type ProductUnit, type TaxRate } from "$lib/api/products";
 	import Badge from "$lib/components/ui/Badge.svelte";
@@ -11,7 +12,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatCOP, TAX_RATE_LABEL, UNIT_LABEL } from "$lib/format";
+	import { formatCOP, TAX_RATE_LABEL, UNIT_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
 	type Form = { name: string; code: string; unit: ProductUnit; price: number | null; taxRate: TaxRate; category: string };
@@ -50,7 +51,7 @@
 		try {
 			products = await productsApi.list(true);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar los productos";
+			error = errorMessage(err, "No se pudieron cargar los productos");
 		} finally {
 			loading = false;
 		}
@@ -90,7 +91,7 @@
 			}
 			formOpen = false;
 		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo guardar el producto";
+			formError = errorMessage(err, "No se pudo guardar el producto");
 		} finally {
 			saving = false;
 		}
@@ -106,17 +107,14 @@
 		try {
 			replace(await productsApi.update(product.id, { isActive: true }), product);
 		} catch (err) {
-			actionError = err instanceof Error ? err.message : "No se pudo activar el producto";
+			actionError = errorMessage(err, "No se pudo activar el producto");
 		}
 	}
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<div class="relative w-full max-w-sm">
-			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" placeholder="Buscar por nombre, código o categoría" aria-label="Buscar por nombre, código o categoría" class="input pl-10" />
-		</div>
+		<SearchInput bind:value={search} label="Buscar por nombre, código o categoría" class="w-full max-w-sm" />
 		<div class="flex items-center gap-4">
 			<p class="text-sm text-fg-muted tabular-nums">
 				{filtered.length} de {products.length} productos

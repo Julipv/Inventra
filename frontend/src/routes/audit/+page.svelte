@@ -6,7 +6,7 @@
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatCOP, formatDateTime, MOVEMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import { formatCOP, formatDateTime, MOVEMENT_LABEL, STATUS_BADGE, errorMessage } from "$lib/format";
 
 	const LIMIT = 200;
 
@@ -20,7 +20,7 @@
 		try {
 			events = await auditApi.recent(LIMIT);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo cargar la auditoría";
+			error = errorMessage(err, "No se pudo cargar la auditoría");
 		} finally {
 			loading = false;
 		}

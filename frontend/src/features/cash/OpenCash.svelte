@@ -5,7 +5,7 @@
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
-	import { formatCOP } from "$lib/format";
+	import { formatCOP, errorMessage } from "$lib/format";
 	import type { ClosedNotice } from "./cash";
 
 	let {
@@ -38,7 +38,7 @@
 					? await cashApi.current().catch(() => null)
 					: null;
 			if (existing) onopened(existing);
-			else error = err instanceof Error ? err.message : "No se pudo abrir la caja";
+			else error = errorMessage(err, "No se pudo abrir la caja");
 		} finally {
 			submitting = false;
 		}

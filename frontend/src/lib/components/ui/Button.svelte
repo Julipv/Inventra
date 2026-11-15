@@ -23,9 +23,9 @@
 
 <button
 	{type}
-	class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-lg text-base font-medium select-none transition-transform duration-100 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 {iconOnly
+	class="inline-flex min-h-11 min-w-11 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-full text-base font-medium select-none transition-transform duration-100 ease-out active:translate-y-px disabled:cursor-not-allowed disabled:opacity-50 disabled:active:translate-y-0 {iconOnly
 		? ''
-		: 'px-4'} {VARIANTS[variant]} {className}"
+		: 'px-5'} {VARIANTS[variant]} {className}"
 	{...rest}
 >
 	{@render children()}

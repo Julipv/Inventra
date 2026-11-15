@@ -1,3 +1,4 @@
+import { errorMessage } from "$lib/format";
 import { writable } from "svelte/store";
 import { networkApi, type Node } from "$lib/api/network";
 
@@ -18,7 +19,7 @@ export const networkStore = {
       const nodes = await networkApi.listNodes();
       state.update((s) => ({ ...s, nodes, loading: false }));
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudieron cargar los nodos";
+      const message = errorMessage(err, "No se pudieron cargar los nodos");
       state.update((s) => ({ ...s, loading: false, error: message }));
     }
   },

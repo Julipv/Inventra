@@ -26,7 +26,7 @@
 </script>
 
 <!-- En una página en columna flexible la tabla se encoge hasta caber y desplaza su cuerpo bajo el encabezado fijo. -->
-<div class="isolate min-h-0 overflow-auto rounded-2xl border border-border bg-surface">
+<div class="slab isolate min-h-0 overflow-x-hidden overflow-y-auto">
 	<ListState {loading} {error} {onretry} empty={rows === 0} emptyText={empty}>
 		<table class="data w-full border-collapse text-left" aria-label={label}>
 			<thead><tr>{@render head()}</tr></thead>
@@ -41,9 +41,9 @@
 		position: sticky;
 		top: 0;
 		z-index: 1;
-		background: var(--surface);
+		background: color-mix(in srgb, var(--surface) 96%, transparent);
 		box-shadow: inset 0 -1px var(--border);
-		padding: 0.625rem 1rem;
+		padding: 0.75rem 0.875rem;
 		font-size: var(--text-xs);
 		font-weight: 600;
 		letter-spacing: 0.04em;
@@ -53,9 +53,9 @@
 	}
 
 	.data :global(td) {
-		padding: 0.625rem 1rem;
+		padding: 0.75rem 0.875rem;
 		vertical-align: middle;
-		white-space: nowrap;
+		overflow-wrap: break-word;
 		border-bottom: 1px solid var(--border);
 	}
 

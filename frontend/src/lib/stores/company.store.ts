@@ -1,3 +1,4 @@
+import { errorMessage } from "$lib/format";
 import { writable } from "svelte/store";
 import { companiesApi, type Company, type CompanyInput } from "$lib/api";
 
@@ -19,7 +20,7 @@ export const companyStore = {
       state.update((s) => ({ ...s, current: company, loading: false }));
       return company;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudo cargar la empresa";
+      const message = errorMessage(err, "No se pudo cargar la empresa");
       state.update((s) => ({ ...s, loading: false, error: message }));
       throw err;
     }

@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { LogOut, Moon, Sun } from "@lucide/svelte";
@@ -32,7 +33,7 @@
 
 	const failure = (err: unknown, fallback: string): Result => ({
 		tone: "danger",
-		text: err instanceof Error ? err.message : fallback,
+		text: errorMessage(err, fallback),
 	});
 
 	async function changePassword(event: SubmitEvent) {

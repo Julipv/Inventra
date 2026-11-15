@@ -8,7 +8,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatCOP, formatDateTime, PAYMENT_LABEL, STATUS_BADGE, TAX_RATE_LABEL } from "$lib/format";
+	import { formatCOP, formatDateTime, PAYMENT_LABEL, STATUS_BADGE, TAX_RATE_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 	import ReturnForm from "./ReturnForm.svelte";
 	import { actionError, remaining, saleStatus } from "./sales";
@@ -37,7 +37,7 @@
 		try {
 			show(await salesApi.get(id));
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo cargar la venta";
+			error = errorMessage(err, "No se pudo cargar la venta");
 		}
 	}
 

@@ -9,7 +9,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatDate, ROLE_LABEL } from "$lib/format";
+	import { formatDate, ROLE_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
 	const ROLES = Object.keys(ROLE_LABEL) as UserRole[];
@@ -40,7 +40,7 @@
 		try {
 			users = await usersApi.list();
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar los usuarios";
+			error = errorMessage(err, "No se pudieron cargar los usuarios");
 		} finally {
 			loading = false;
 		}
@@ -55,7 +55,7 @@
 			await action();
 			done();
 		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo guardar";
+			formError = errorMessage(err, "No se pudo guardar");
 		} finally {
 			saving = false;
 		}
@@ -102,7 +102,7 @@
 			const updated = await action();
 			users = users.map((u) => (u.id === updated.id ? updated : u));
 		} catch (err) {
-			actionError = err instanceof Error ? err.message : "No se pudo actualizar el usuario";
+			actionError = errorMessage(err, "No se pudo actualizar el usuario");
 		} finally {
 			busyId = null;
 		}

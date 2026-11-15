@@ -1,3 +1,4 @@
+import { errorMessage } from "$lib/format";
 import { ApiError } from "$lib/api/client";
 import type { ReturnedItem, Sale } from "$lib/api/sales";
 
@@ -28,4 +29,4 @@ const ACTION_ERRORS: Record<string, string> = {
 };
 
 export const actionError = (err: unknown, fallback: string) =>
-  (err instanceof ApiError && err.code && ACTION_ERRORS[err.code]) || (err instanceof Error ? err.message : fallback);
+  (err instanceof ApiError && err.code && ACTION_ERRORS[err.code]) || errorMessage(err, fallback);

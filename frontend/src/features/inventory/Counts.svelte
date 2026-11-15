@@ -8,7 +8,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatDateTime, STATUS_BADGE, UNIT_LABEL } from "$lib/format";
+	import { formatDateTime, STATUS_BADGE, UNIT_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
 	let { onreviewed }: { onreviewed: () => void } = $props();
@@ -36,7 +36,7 @@
 		try {
 			counts = await countsApi.list();
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar los conteos";
+			error = errorMessage(err, "No se pudieron cargar los conteos");
 		} finally {
 			loading = false;
 		}
@@ -52,7 +52,7 @@
 		try {
 			detail = await countsApi.get(id);
 		} catch (err) {
-			detailError = err instanceof Error ? err.message : "No se pudo cargar el conteo";
+			detailError = errorMessage(err, "No se pudo cargar el conteo");
 		} finally {
 			detailLoading = false;
 		}

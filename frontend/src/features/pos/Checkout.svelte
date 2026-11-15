@@ -12,7 +12,7 @@
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
-	import { formatCOP, PAYMENT_LABEL } from "$lib/format";
+	import { formatCOP, PAYMENT_LABEL, errorMessage } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import { queueStore } from "$features/offline/queue.store";
@@ -77,7 +77,7 @@
 					open = false;
 					oncashrequired();
 				} else {
-					error = err instanceof Error ? err.message : "No se pudo registrar la venta";
+					error = errorMessage(err, "No se pudo registrar la venta");
 				}
 			}
 		} finally {
@@ -103,7 +103,7 @@
 			);
 			finish({ kind: "queued" });
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo guardar la venta sin conexión";
+			error = errorMessage(err, "No se pudo guardar la venta sin conexión");
 		}
 	}
 

@@ -1,6 +1,7 @@
 <script lang="ts">
+	import SearchInput from "$lib/components/ui/SearchInput.svelte";
 	import { onMount } from "svelte";
-	import { ArrowLeftRight, ClipboardList, Minus, PencilLine, Plus, Search } from "@lucide/svelte";
+	import { ArrowLeftRight, ClipboardList, Minus, PencilLine, Plus } from "@lucide/svelte";
 	import { countsApi, inventoryApi, type Movement, type StockItem } from "$lib/api/inventory";
 	import { companiesApi } from "$lib/api";
 	import Counts from "$features/inventory/Counts.svelte";
@@ -14,7 +15,7 @@
 	import Table from "$lib/components/ui/Table.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatDateTime, MOVEMENT_LABEL, UNIT_LABEL } from "$lib/format";
+	import { formatDateTime, MOVEMENT_LABEL, UNIT_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
 	const countFormId = $props.id();
@@ -67,7 +68,7 @@
 		try {
 			stock = await inventoryApi.getStock();
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo cargar el inventario";
+			error = errorMessage(err, "No se pudo cargar el inventario");
 		} finally {
 			loading = false;
 		}
@@ -79,7 +80,7 @@
 		try {
 			pending = await inventoryApi.pendingMovements();
 		} catch (err) {
-			pendingError = err instanceof Error ? err.message : "No se pudieron cargar los pendientes";
+			pendingError = errorMessage(err, "No se pudieron cargar los pendientes");
 		} finally {
 			pendingLoading = false;
 		}
@@ -120,7 +121,7 @@
 			loadStock();
 			if (canReview) loadPending();
 		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo registrar";
+			formError = errorMessage(err, "No se pudo registrar");
 		} finally {
 			submitting = false;
 		}
@@ -148,7 +149,7 @@
 			pending = pending.filter((x) => x.id !== m.id);
 			if (decision === "approve") loadStock();
 		} catch (err) {
-			notice = { tone: "danger", text: err instanceof Error ? err.message : "No se pudo revisar el movimiento" };
+			notice = { tone: "danger", text: errorMessage(err, "No se pudo revisar el movimiento") };
 		} finally {
 			reviewing = null;
 		}
@@ -175,10 +176,7 @@
 	{/if}
 
 	{#if tab === "stock"}
-		<div class="relative w-full max-w-sm">
-			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" class="input pl-10" />
-		</div>
+		<SearchInput bind:value={search} label="Buscar por nombre o código" class="w-full max-w-sm" />
 		<Table
 			label="Existencias"
 			rows={filteredStock.length}
@@ -265,10 +263,7 @@
 <Modal bind:open={countOpen} title="Conteo físico" size="lg">
 	<form id={countFormId} onsubmit={submitCount} class="grid gap-4">
 		<p class="text-fg-muted">Escribe lo que contaste en el estante. Los productos sin cantidad no se incluyen.</p>
-		<div class="relative">
-			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={countSearch} type="search" placeholder="Buscar producto a contar" aria-label="Buscar producto a contar" class="input pl-10" />
-		</div>
+		<SearchInput bind:value={countSearch} label="Buscar producto a contar" />
 		<ul class="max-h-80 divide-y divide-border overflow-y-auto rounded-lg border border-border">
 			{#each countRows as item (item.productId)}
 				<li class="flex items-center justify-between gap-4 px-4 py-2">

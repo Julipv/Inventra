@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { errorMessage } from "$lib/format";
 	import type { Snippet } from "svelte";
 	import Button from "./Button.svelte";
 	import Field from "./Field.svelte";
@@ -37,7 +38,7 @@
 			await onconfirm(reason.trim());
 			open = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo completar la acción";
+			error = errorMessage(err, "No se pudo completar la acción");
 		} finally {
 			busy = false;
 		}
