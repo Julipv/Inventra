@@ -23,17 +23,17 @@
 	});
 </script>
 
-<header class="flex h-16 shrink-0 items-center justify-between gap-6 border-b border-border bg-bg px-6">
+<header class="flex h-24 shrink-0 items-center justify-between gap-6 px-8">
 	<div class="flex min-w-0 items-center gap-2">
-		<h1 class="truncate text-xl font-semibold tracking-tight">{current?.label ?? "Inventra"}</h1>
+		<h1 class="truncate text-3xl font-semibold">{current?.label ?? "Inventra"}</h1>
 		{#if current}
 			<Help title={current.label}>{current.help}</Help>
 		{/if}
 	</div>
 
 	<div class="flex items-center gap-2">
-		<p class="mr-2 flex items-center gap-2 text-sm text-fg-muted" role="status">
-			<span class="size-2.5 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>
+		<p class="glass mr-2 flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-fg-muted" role="status">
+			<span class="size-2 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>
 			{status.label}
 		</p>
 		<Button

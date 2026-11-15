@@ -42,7 +42,7 @@
 	bind:this={dialog}
 	aria-labelledby={titleId}
 	onclose={handleClose}
-	class="modal m-auto w-[calc(100%-2rem)] {WIDTHS[size]} rounded-lg border border-border bg-surface p-0 text-fg shadow-float"
+	class="modal m-auto w-[calc(100%-2rem)] {WIDTHS[size]} glass rounded-2xl border border-border p-0 text-fg shadow-float"
 >
 	<header class="flex items-center justify-between gap-4 border-b border-border py-2 pr-2 pl-6">
 		<h2 id={titleId} class="text-lg font-semibold">{title}</h2>
@@ -62,7 +62,8 @@
 
 <style>
 	.modal::backdrop {
-		background: rgb(10 9 8 / 0.6);
+		background: rgb(5 8 12 / 0.55);
+		backdrop-filter: blur(4px);
 	}
 
 	.modal[open] {

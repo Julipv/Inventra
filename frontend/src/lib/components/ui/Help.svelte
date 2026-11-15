@@ -18,7 +18,7 @@
 	{id}
 	popover
 	role="tooltip"
-	class="help-pop m-0 w-72 rounded-lg border border-border bg-surface p-3.5 text-left text-sm font-normal text-fg shadow-float"
+	class="help-pop glass m-0 w-72 rounded-xl border border-border p-3.5 text-left text-sm font-normal text-fg shadow-float"
 	style:position-anchor="--{id}"
 >
 	<p class="mb-1 font-semibold">{title}</p>

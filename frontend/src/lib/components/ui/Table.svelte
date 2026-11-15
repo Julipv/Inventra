@@ -26,7 +26,7 @@
 </script>
 
 <!-- En una página en columna flexible la tabla se encoge hasta caber y desplaza su cuerpo bajo el encabezado fijo. -->
-<div class="isolate min-h-0 overflow-auto border-t-2 border-fg bg-surface">
+<div class="isolate min-h-0 overflow-auto rounded-2xl border border-border bg-surface">
 	<ListState {loading} {error} {onretry} empty={rows === 0} emptyText={empty}>
 		<table class="data w-full border-collapse text-left" aria-label={label}>
 			<thead><tr>{@render head()}</tr></thead>

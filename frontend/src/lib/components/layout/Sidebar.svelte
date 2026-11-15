@@ -30,12 +30,12 @@
 </script>
 
 <aside
-	class="ink flex shrink-0 flex-col border-r border-white/[0.06] bg-[var(--ink)] text-[var(--ink-text)] {collapsed ? 'w-[4.5rem]' : 'w-60'}"
+	class="flex shrink-0 flex-col border-r border-border bg-surface text-fg-muted {collapsed ? 'w-[4.5rem]' : 'w-60'}"
 	aria-label="Menú principal"
 >
 	<div class="flex h-16 items-center gap-3 px-4">
 		<img src={logo} alt="" class="size-9 shrink-0 object-contain" draggable="false" />
-		<span class="text-lg font-semibold tracking-tight text-white {collapsed ? 'sr-only' : ''}">Inventra</span>
+		<span class="font-display text-xl font-semibold tracking-tight text-fg {collapsed ? 'sr-only' : ''}">Inventra</span>
 	</div>
 
 	<nav class="flex flex-1 flex-col gap-1 overflow-y-auto p-3">
@@ -45,23 +45,23 @@
 				href={resolve(item.href)}
 				title={collapsed ? item.label : undefined}
 				aria-current={active ? "page" : undefined}
-				class="flex min-h-11 items-center gap-3 rounded-md px-3 text-base {active
-					? 'bg-white/10 font-medium text-white'
-					: 'hover:bg-white/5 hover:text-white'}"
+				class="flex min-h-11 items-center gap-3 rounded-lg px-3 text-base {active
+					? 'bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] font-medium text-fg'
+					: 'hover:bg-surface-2 hover:text-fg'}"
 			>
-				<item.icon size={20} aria-hidden="true" class="shrink-0 {active ? 'text-[#5cc08d]' : ''}" />
+				<item.icon size={20} aria-hidden="true" class="shrink-0 {active ? 'text-accent' : ''}" />
 				<span class="truncate {collapsed ? 'sr-only' : ''}">{item.label}</span>
 			</a>
 		{/each}
 	</nav>
 
-	<div class="grid gap-2 border-t border-white/10 p-3">
+	<div class="grid gap-2 border-t border-border p-3">
 		<button
 			type="button"
 			onclick={toggle}
 			aria-label={collapsed ? "Expandir menú" : "Contraer menú"}
 			title={collapsed ? "Expandir menú" : "Contraer menú"}
-			class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-md px-3 hover:bg-white/5 hover:text-white"
+			class="flex min-h-11 w-full cursor-pointer items-center gap-3 rounded-lg px-3 hover:bg-surface-2 hover:text-fg"
 		>
 			{#if collapsed}
 				<PanelLeftOpen size={20} aria-hidden="true" class="shrink-0" />

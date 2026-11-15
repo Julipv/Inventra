@@ -24,7 +24,7 @@
 			tabindex={selected ? 0 : -1}
 			onclick={() => (value = tab.id)}
 			class="-mb-px flex min-h-11 cursor-pointer items-center gap-2 border-b-2 px-4 text-base transition-colors duration-100 {selected
-				? 'border-fg font-semibold text-fg'
+				? 'border-accent font-semibold text-fg'
 				: 'border-transparent text-fg-muted hover:text-fg'}"
 		>
 			{tab.label}

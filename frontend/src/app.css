@@ -1,45 +1,47 @@
 @import "tailwindcss";
 
 /* Impresión siempre en tema claro: el papel es blanco. */
+/* Aurora: grafito profundo, menta y cian. Impresión siempre en claro. */
 @media screen {
 	:root[data-theme="dark"] {
 		color-scheme: dark;
-		--bg: #111413;
-		--surface: #171b19;
-		--surface-2: #1f2421;
-		--border: #2c332f;
-		--text: #e6ebe7;
-		--text-muted: #9aa39e;
-		--accent: #5cc08d;
-		--accent-contrast: #07140d;
-		--success: #6cc793;
-		--warning: #e2a15a;
-		--danger: #f07a6e;
-		--focus: #7fd3a6;
-		--ink: #0b0d0c;
-		--ink-text: #c9d1cc;
-		--elevation: 0 16px 40px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
+		--bg: #0b0e12;
+		--surface: #11161c;
+		--surface-2: #18202a;
+		--border: #243040;
+		--text: #e8eef2;
+		--text-muted: #93a1af;
+		--accent: #3ef0b5;
+		--accent-contrast: #03140d;
+		--accent-2: #38bdf8;
+		--success: #3ef0b5;
+		--warning: #fbbf5a;
+		--danger: #ff6b7a;
+		--focus: #38bdf8;
+		--glass: rgb(17 22 28 / 0.72);
+		--aurora-opacity: 0.22;
+		--elevation: 0 24px 60px rgb(0 0 0 / 0.55), 0 2px 8px rgb(0 0 0 / 0.4);
 	}
 }
 
 :root {
 	color-scheme: light;
-	--bg: #f7f8f6;
+	--bg: #f3f6f8;
 	--surface: #ffffff;
-	--surface-2: #eef1ee;
-	--border: #dce0db;
-	--text: #16191a;
-	--text-muted: #59615d;
-	--accent: #1e7a4f;
+	--surface-2: #ebf0f4;
+	--border: #d6dee5;
+	--text: #0b1218;
+	--text-muted: #4e5c69;
+	--accent: #0b8a5f;
 	--accent-contrast: #ffffff;
-	--success: #1e7a4f;
-	--warning: #9a5410;
-	--danger: #b3261e;
-	--focus: #1e7a4f;
-	/* Barra lateral en tinta en ambos temas: la "tapa" de la libreta. */
-	--ink: #16191a;
-	--ink-text: #b9c1bc;
-	--elevation: 0 16px 40px rgb(22 25 26 / 0.14), 0 2px 6px rgb(22 25 26 / 0.08);
+	--accent-2: #0277b6;
+	--success: #0b8a5f;
+	--warning: #a8500a;
+	--danger: #cc2944;
+	--focus: #0277b6;
+	--glass: rgb(255 255 255 / 0.78);
+	--aurora-opacity: 0.32;
+	--elevation: 0 24px 60px rgb(11 18 24 / 0.14), 0 2px 8px rgb(11 18 24 / 0.08);
 }
 
 @theme inline {
@@ -51,6 +53,7 @@
 	--color-fg-muted: var(--text-muted);
 	--color-accent: var(--accent);
 	--color-accent-contrast: var(--accent-contrast);
+	--color-accent-2: var(--accent-2);
 	--color-success: var(--success);
 	--color-warning: var(--warning);
 	--color-danger: var(--danger);
@@ -60,6 +63,7 @@
 
 @theme {
 	--font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+	--font-display: "Space Grotesk", "IBM Plex Sans", ui-sans-serif, sans-serif;
 	--text-*: initial;
 	--text-xs: 0.8125rem;
 	--text-xs--line-height: 1.4;
@@ -100,8 +104,9 @@
 
 	h1,
 	h2 {
+		font-family: var(--font-display);
 		text-wrap: balance;
-		letter-spacing: -0.01em;
+		letter-spacing: -0.02em;
 	}
 
 	::selection {
@@ -121,7 +126,40 @@
 
 @layer components {
 	.input {
-		@apply min-h-11 w-full rounded-md border border-border bg-surface px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
+		@apply min-h-11 w-full rounded-lg border border-border bg-bg px-3 text-base text-fg transition-colors duration-100 focus:border-accent disabled:cursor-not-allowed disabled:opacity-60;
+	}
+
+	/* Cifras protagonistas: montos y existencias grandes. */
+	.figure {
+		font-family: var(--font-display);
+		font-variant-numeric: tabular-nums;
+		letter-spacing: -0.02em;
+	}
+
+	/* Vidrio solo para lo que flota sobre el contenido. */
+	.glass {
+		background: var(--glass);
+		backdrop-filter: blur(18px) saturate(1.4);
+	}
+
+	/* Único efecto protagonista: aurora lenta detrás del encabezado. */
+	.aurora {
+		position: absolute;
+		inset: -40% -10% auto -10%;
+		height: 22rem;
+		pointer-events: none;
+		opacity: var(--aurora-opacity);
+		background:
+			radial-gradient(40% 60% at 20% 40%, var(--accent), transparent 70%),
+			radial-gradient(45% 55% at 70% 30%, var(--accent-2), transparent 70%);
+		filter: blur(60px);
+		animation: aurora-drift 28s ease-in-out infinite alternate;
+	}
+
+	@keyframes aurora-drift {
+		to {
+			transform: translateX(6%) translateY(4%) scale(1.08);
+		}
 	}
 }
 
