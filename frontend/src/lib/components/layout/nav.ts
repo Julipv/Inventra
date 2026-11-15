@@ -49,7 +49,7 @@ export const NAV_ITEMS: NavItem[] = [
 	{ href: "/users", label: "Usuarios", icon: Users, roles: ADMIN_ROLES, help: "Personas que usan el sistema y su rol. El rol define qué pantallas y acciones puede usar cada una." },
 	{ href: "/company", label: "Empresa", icon: Building2, roles: ADMIN_ROLES, help: "Datos que salen en el comprobante y reglas del negocio, como exigir aprobación de movimientos de inventario." },
 	{ href: "/backup", label: "Respaldo", icon: Archive, roles: ADMIN_ROLES, help: "Copias de seguridad de la base de datos. Haz una antes de actualizar o cambiar de equipo." },
-	{ href: "/settings", label: "Configuración", short: "Ajustes", icon: Settings, help: "Ajustes de este equipo: conexión con el servidor y tema claro u oscuro." },
+	{ href: "/settings", label: "Configuración", short: "Ajustes", icon: Settings, help: "Ajustes de este equipo: conexión con el servidor y tema claro u oscuro. La app abre en pantalla completa: Esc para salir, F11 para volver." },
 ];
 
 export const navFor = (role: Role | undefined) =>
