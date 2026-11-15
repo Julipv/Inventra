@@ -1,7 +1,6 @@
 <script lang="ts">
 	import type { ReceiptHeader } from "$lib/api";
 	import type { Sale } from "$lib/api/sales";
-	import Watermark from "$features/legal/Watermark.svelte";
 	import { formatCOP, formatDateTime, taxBreakdown, TAX_RATE_LABEL } from "$lib/format";
 
 	let { sale, company }: { sale: Sale; company: ReceiptHeader | null } = $props();
@@ -62,6 +61,5 @@
 
 	<footer class="grid gap-1 text-center">
 		<p class="text-xs text-fg-muted">Comprobante de venta — no es factura electrónica</p>
-		<Watermark />
 	</footer>
 </article>

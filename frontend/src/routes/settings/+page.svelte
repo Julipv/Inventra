@@ -2,7 +2,7 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { LogOut, Moon, Sun } from "@lucide/svelte";
-	import { LEGAL_VERSION } from "$features/legal/legal";
+	import { CREDIT, LEGAL_VERSION } from "$features/legal/legal";
 	import { reachServer } from "$lib/api";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -137,13 +137,16 @@
 		</form>
 	</Panel>
 
-	<Panel title="Legal" description="Versión {LEGAL_VERSION}">
-		<a href={resolve("/legal")} class="font-medium text-accent underline-offset-4 hover:underline">
-			Ver términos, licencia y privacidad
-		</a>
+	<Panel title="Acerca de y legal" description="Inventra {config.version} · documentos legales versión {LEGAL_VERSION}">
+		<div class="grid gap-2">
+			<a href={resolve("/legal")} class="font-medium text-accent underline-offset-4 hover:underline">
+				Ver términos, licencia y privacidad
+			</a>
+			<p class="text-xs text-fg-muted">{CREDIT}</p>
+		</div>
 	</Panel>
 
-	<Panel title="Sesión" description="Inventra {config.version}">
+	<Panel title="Sesión">
 		<Button variant="danger" onclick={logout}>
 			<LogOut size={18} aria-hidden="true" />
 			Cerrar sesión

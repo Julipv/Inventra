@@ -3,7 +3,7 @@
 	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import LegalDocuments from "$features/legal/LegalDocuments.svelte";
-	import Watermark from "$features/legal/Watermark.svelte";
+	import { CREDIT } from "$features/legal/legal";
 </script>
 
 <main class="h-dvh overflow-y-auto bg-bg p-4 text-fg sm:p-8 print:h-auto print:overflow-visible print:p-0">
@@ -27,6 +27,6 @@
 
 		<LegalDocuments />
 
-		<Watermark class="border-t border-border pt-4" />
+		<p class="border-t border-border pt-4 text-xs text-fg-muted">{CREDIT}</p>
 	</div>
 </main>

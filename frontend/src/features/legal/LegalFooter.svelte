@@ -1,6 +1,5 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
-	import Watermark from "./Watermark.svelte";
 </script>
 
 <footer class="grid justify-items-center gap-1 text-center">
@@ -10,5 +9,4 @@
 	>
 		Términos, licencia y privacidad
 	</a>
-	<Watermark />
 </footer>
