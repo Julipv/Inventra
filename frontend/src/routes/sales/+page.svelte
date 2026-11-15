@@ -1,5 +1,6 @@
 <script lang="ts">
 	import { onMount } from "svelte";
+	import { ChevronRight } from "@lucide/svelte";
 	import { salesApi, type Sale } from "$lib/api/sales";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -7,6 +8,8 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import SaleDetail from "$features/sales/SaleDetail.svelte";
+	import { saleStatus } from "$features/sales/sales";
 
 	const PAGE_SIZE = 50;
 
@@ -18,6 +21,7 @@
 	let moreError = $state<string | null>(null);
 	let from = $state("");
 	let to = $state("");
+	let selectedId = $state<string | null>(null);
 	// "Cargar mas" sigue el rango ya aplicado, no lo que este escrito en los filtros.
 	let applied = localDayRange("", "");
 
@@ -59,6 +63,8 @@
 		load();
 	}
 
+	const replaceRow = (updated: Sale) => (sales = sales.map((sale) => (sale.id === updated.id ? updated : sale)));
+
 	onMount(load);
 </script>
 
@@ -95,10 +101,15 @@
 			<th class="text-right">Total</th>
 		{/snippet}
 		{#each sales as sale (sale.id)}
-			{@const status = STATUS_BADGE[sale.status]}
+			{@const status = STATUS_BADGE[saleStatus(sale)]}
 			<tr>
-				<td class="whitespace-nowrap">{formatDateTime(sale.createdAt)}</td>
-				<td class="text-sm text-fg-muted">#{sale.id.slice(0, 8)}</td>
+				<td>{formatDateTime(sale.createdAt)}</td>
+				<td class="py-1.5">
+					<Button variant="ghost" iconOnly class="-ml-2 px-2" aria-label="Ver detalle de la venta #{sale.id.slice(0, 8)}" onclick={() => (selectedId = sale.id)}>
+						#{sale.id.slice(0, 8)}
+						<ChevronRight size={16} aria-hidden="true" />
+					</Button>
+				</td>
 				<td>{sale.createdBy?.name ?? "—"}</td>
 				<td>{sale.customer?.name ?? "Mostrador"}</td>
 				<td>{PAYMENT_LABEL[sale.paymentMethod]}</td>
@@ -119,3 +130,7 @@
 		{/snippet}
 	</Table>
 </div>
+
+{#if selectedId}
+	<SaleDetail id={selectedId} onchange={replaceRow} onclose={() => (selectedId = null)} />
+{/if}

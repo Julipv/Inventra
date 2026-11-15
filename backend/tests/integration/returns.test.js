@@ -53,6 +53,8 @@ test('partial returns restock and reject returning more than sold', async () => 
   assert.equal(detail.items[0].returnedQuantity, 2);
   assert.equal(detail.returns.length, 1);
   assert.equal(detail.returns[0].items.length, 1);
+  assert.equal(detail.returns[0].createdBy.name, ctx.admin.name);
+  assert.equal(detail._count.returns, 1);
 });
 
 test('a sale with returns cannot be voided', async () => {
@@ -79,8 +81,8 @@ test('voiding restores stock, marks the sale VOIDED and blocks further returns',
   const sale = await sell(ctx, 2);
   const res = await ctx.admin$.post(`/sales/${sale.id}/void`, { reason: 'Error de digitación' });
   assert.equal(res.status, 200);
-  const { status, voidReason, voidedById, voidedAt } = res.body.data;
-  assert.deepEqual([status, voidReason, voidedById], ['VOIDED', 'Error de digitación', ctx.admin.id]);
+  const { status, voidReason, voidedById, voidedAt, voidedBy } = res.body.data;
+  assert.deepEqual([status, voidReason, voidedById, voidedBy.name], ['VOIDED', 'Error de digitación', ctx.admin.id, ctx.admin.name]);
   assert.ok(voidedAt);
   assert.equal(await stockOf(ctx), 10);
 

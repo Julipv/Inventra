@@ -4,7 +4,6 @@
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
-	import Field from "$lib/components/ui/Field.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
@@ -13,8 +12,6 @@
 	import { authStore } from "$lib/stores/auth.store";
 
 	let { onreviewed }: { onreviewed: () => void } = $props();
-
-	const rejectFormId = $props.id();
 
 	let counts = $state<CountSummary[]>([]);
 	let loading = $state(true);
@@ -28,9 +25,6 @@
 	let detailError = $state<string | null>(null);
 	let approving = $state(false);
 	let rejecting = $state(false);
-	let reason = $state("");
-	let rejectBusy = $state(false);
-	let rejectError = $state<string | null>(null);
 
 	const canReview = $derived(hasRole(MANAGER_ROLES, $authStore.user?.role));
 	const visible = $derived(onlyPending ? counts.filter((c) => c.status === "PENDING") : counts);
@@ -76,25 +70,9 @@
 		reviewed("Conteo aprobado: el stock se ajusto a lo contado");
 	}
 
-	function openReject() {
-		reason = "";
-		rejectError = null;
-		rejecting = true;
-	}
-
-	async function reject(event: SubmitEvent) {
-		event.preventDefault();
-		if (!detail) return;
-		rejectBusy = true;
-		rejectError = null;
-		try {
-			await countsApi.reject(detail.id, reason.trim());
-			reviewed("Conteo rechazado");
-		} catch (err) {
-			rejectError = err instanceof Error ? err.message : "No se pudo rechazar el conteo";
-		} finally {
-			rejectBusy = false;
-		}
+	async function reject(id: string, reason: string) {
+		await countsApi.reject(id, reason);
+		reviewed("Conteo rechazado");
 	}
 
 	const signed = (value: number) => (value > 0 ? `+${value}` : value < 0 ? `−${Math.abs(value)}` : "0");
@@ -195,7 +173,7 @@
 	{/if}
 	{#snippet footer()}
 		{#if reviewable}
-			<Button variant="ghost" onclick={openReject}>Rechazar</Button>
+			<Button variant="ghost" onclick={() => (rejecting = true)}>Rechazar</Button>
 			<Button variant="primary" onclick={() => (approving = true)}>Aprobar</Button>
 		{:else}
 			<Button variant="ghost" onclick={() => (detailOpen = false)}>Cerrar</Button>
@@ -210,19 +188,15 @@
 	</ConfirmDialog>
 {/if}
 
-<Modal bind:open={rejecting} title="Rechazar conteo" size="sm">
-	<form id={rejectFormId} onsubmit={reject} class="grid gap-4">
-		<Field label="Motivo" hint="Entre 5 y 300 caracteres">
-			<textarea bind:value={reason} rows="3" required minlength="5" maxlength="300" class="input py-2"></textarea>
-		</Field>
-		{#if rejectError}
-			<Notice>{rejectError}</Notice>
-		{/if}
-	</form>
-	{#snippet footer()}
-		<Button variant="ghost" onclick={() => (rejecting = false)}>Cancelar</Button>
-		<Button type="submit" form={rejectFormId} variant="danger" disabled={rejectBusy}>
-			{rejectBusy ? "Rechazando…" : "Rechazar conteo"}
-		</Button>
-	{/snippet}
-</Modal>
+{#if rejecting && detail}
+	{@const id = detail.id}
+	<ConfirmDialog
+		title="Rechazar conteo"
+		confirmLabel="Rechazar conteo"
+		reasonLabel="Motivo"
+		onconfirm={(reason) => reject(id, reason)}
+		onclose={() => (rejecting = false)}
+	>
+		El stock no cambiara y el conteo quedara rechazado.
+	</ConfirmDialog>
+{/if}

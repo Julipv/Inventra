@@ -7,6 +7,7 @@ const SALE_INCLUDE = {
   items: { include: { product: { select: { name: true, code: true } } } },
   customer: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true, role: true } },
+  _count: { select: { returns: true } },
 };
 
 const loadLine = async (tx, companyId, { productId, quantity }) => {
@@ -99,7 +100,8 @@ const getSales = async (companyId, { limit, cursor, from, to }) => {
 
 const DETAIL_INCLUDE = {
   ...SALE_INCLUDE,
-  returns: { include: { items: true }, orderBy: { createdAt: 'asc' } },
+  voidedBy: { select: { name: true } },
+  returns: { include: { items: true, createdBy: { select: { name: true } } }, orderBy: { createdAt: 'asc' } },
   movements: { select: { id: true, type: true, quantity: true, status: true, createdAt: true } },
 };
 

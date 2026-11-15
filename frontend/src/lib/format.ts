@@ -87,6 +87,7 @@ export const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
   REJECTED: { label: "Rechazado", tone: "danger" },
   COMPLETED: { label: "Completada", tone: "success" },
   VOIDED: { label: "Anulada", tone: "danger" },
+  PARTIAL_RETURN: { label: "Devolucion parcial", tone: "warning" },
   PROCESSING: { label: "Procesando", tone: "neutral" },
   FAILED: { label: "Fallida", tone: "danger" },
   ONLINE: { label: "En linea", tone: "success" },

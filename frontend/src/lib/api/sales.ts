@@ -43,6 +43,37 @@ export interface Sale {
   customer?: { id: string; name: string } | null;
   createdBy?: { id: string; name: string; role: string };
   items?: SaleItem[];
+  voidedAt: string | null;
+  voidReason: string | null;
+  _count: { returns: number };
+}
+
+export interface ReturnedItem extends SaleItem {
+  returnedQuantity: number;
+  returnedAmount: number;
+  returnedTaxAmount: number;
+}
+
+export interface SaleReturn {
+  id: string;
+  createdAt: string;
+  refundMethod: PaymentMethod;
+  total: string | number;
+  reason: string | null;
+  createdBy: { name: string };
+  items: { id: string; saleItemId: string; quantity: string | number }[];
+}
+
+export interface SaleDetail extends Sale {
+  items: ReturnedItem[];
+  returns: SaleReturn[];
+  voidedBy: { name: string } | null;
+}
+
+export interface CreateReturnPayload {
+  items: { saleItemId: string; quantity: number }[];
+  refundMethod: "CASH" | "ORIGINAL";
+  reason?: string;
 }
 
 export interface SalePage {
@@ -59,4 +90,9 @@ export const salesApi = {
     const res = await api.get("/sales", { params });
     return unwrap<SalePage>(res);
   },
+  get: async (id: string): Promise<SaleDetail> => unwrap<SaleDetail>(await api.get(`/sales/${id}`)),
+  void: async (id: string, reason: string): Promise<SaleDetail> =>
+    unwrap<SaleDetail>(await api.post(`/sales/${id}/void`, { reason })),
+  createReturn: async (id: string, payload: CreateReturnPayload): Promise<SaleReturn> =>
+    unwrap<SaleReturn>(await api.post(`/sales/${id}/returns`, payload)),
 };
