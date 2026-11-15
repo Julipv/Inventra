@@ -2,6 +2,7 @@
 	import { goto } from "$app/navigation";
 	import { resolve } from "$app/paths";
 	import { LogOut, Moon, Sun } from "@lucide/svelte";
+	import { LEGAL_VERSION } from "$features/legal/legal";
 	import { reachServer } from "$lib/api";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
@@ -134,6 +135,12 @@
 				<Button type="submit" disabled={serverBusy}>{serverBusy ? "Probando…" : "Probar y guardar"}</Button>
 			</div>
 		</form>
+	</Panel>
+
+	<Panel title="Legal" description="Versión {LEGAL_VERSION}">
+		<a href={resolve("/legal")} class="font-medium text-accent underline-offset-4 hover:underline">
+			Ver términos, licencia y privacidad
+		</a>
 	</Panel>
 
 	<Panel title="Sesion" description="Inventra {config.version}">

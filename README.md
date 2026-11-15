@@ -228,4 +228,4 @@ Inventra/
 
 ## Licencia
 
-MIT — ver [LICENSE](LICENSE).
+Software propietario. Copyright (c) 2026 Julipv. Todos los derechos reservados. Queda prohibido copiarlo, modificarlo, distribuirlo, venderlo o sublicenciarlo sin permiso escrito de la autora; cada tienda recibe solo un derecho de uso no exclusivo e intransferible. Ver [LICENSE](LICENSE) y los textos legales en [docs/legal](docs/legal) (se regeneran desde la app con `node scripts/export-legal.mjs`).

@@ -97,7 +97,11 @@ const buildSpec = () => ({
           required: true,
           content: { 'application/json': { schema: { type: 'object' } } },
         },
-        responses: { 201: { description: 'Empresa creada' }, 409: { description: 'Ya existe' } },
+        responses: {
+          201: { description: 'Empresa creada' },
+          400: { description: 'Terminos no aceptados (TERMS_REQUIRED)' },
+          409: { description: 'Ya existe' },
+        },
       },
     },
     '/auth/login': {

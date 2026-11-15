@@ -6,6 +6,7 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { homeFor } from "$lib/components/layout/nav";
+	import LegalFooter from "$features/legal/LegalFooter.svelte";
 	import { authStore } from "$lib/stores/auth.store";
 
 	let email = $state("");
@@ -60,5 +61,7 @@
 			Primera vez en este equipo?
 			<a href={resolve("/setup")} class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalacion</a>
 		</p>
+
+		<LegalFooter />
 	</div>
 </main>

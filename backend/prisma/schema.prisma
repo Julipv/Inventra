@@ -97,6 +97,9 @@ model Company {
   address   String?
   phone     String?
   ivaResponsible Boolean @default(true)
+  termsVersion      String?
+  termsAcceptedAt   DateTime?
+  termsAcceptedById String?
   createdAt DateTime @default(now())
 
   users          User[]

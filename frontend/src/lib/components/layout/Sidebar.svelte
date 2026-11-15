@@ -3,6 +3,7 @@
 	import { page } from "$app/stores";
 	import { PanelLeftClose, PanelLeftOpen } from "@lucide/svelte";
 	import logo from "$lib/assets/logo/logo.png";
+	import Watermark from "$features/legal/Watermark.svelte";
 	import { authStore } from "$lib/stores/auth.store";
 	import { isActive, navFor } from "./nav";
 
@@ -55,7 +56,10 @@
 		{/each}
 	</nav>
 
-	<div class="border-t border-border p-3">
+	<div class="grid gap-2 border-t border-border p-3">
+		{#if !collapsed}
+			<Watermark class="px-3" />
+		{/if}
 		<button
 			type="button"
 			onclick={toggle}

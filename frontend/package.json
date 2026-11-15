@@ -14,7 +14,8 @@
     "lint": "eslint .",
     "format": "prettier --write ."
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
+  "private": true,
   "dependencies": {
     "@fontsource/inter": "^5.2.8",
     "@lucide/svelte": "^1.24.0",

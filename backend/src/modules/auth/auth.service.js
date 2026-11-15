@@ -3,6 +3,7 @@ const AppError = require('../../core/errors/AppError');
 const prisma = require('../../core/database/prisma');
 const validate = require('../../core/validation/validate');
 const { ROLES } = require('../../shared/constants/roles.constants');
+const { LEGAL_VERSION } = require('../../shared/constants/legal.constants');
 const { signAccessToken } = require('../../core/security/tokens');
 const { hashPassword, verifyPassword } = require('../../core/security/passwords');
 const { setupSchema, registerSchema, loginSchema, changePasswordSchema } = require('./auth.validators');
@@ -20,6 +21,13 @@ const sanitizeUser = (user) => ({
 });
 
 const setupInitialAdmin = async (body) => {
+  if (body?.acceptTerms !== true || body.termsVersion !== LEGAL_VERSION) {
+    throw new AppError(
+      `Debes aceptar los Términos y condiciones y la Política de tratamiento de datos (versión ${LEGAL_VERSION})`,
+      400,
+      'TERMS_REQUIRED',
+    );
+  }
   const { company_name, admin_name, email, password } = validate(setupSchema, body);
   const passwordHash = await hashPassword(password);
 
@@ -68,8 +76,13 @@ const setupInitialAdmin = async (body) => {
       },
     });
 
+    const acceptedCompany = await tx.company.update({
+      where: { id: company.id },
+      data: { termsVersion: LEGAL_VERSION, termsAcceptedAt: new Date(), termsAcceptedById: admin.id },
+    });
+
     return {
-      company,
+      company: acceptedCompany,
       admin,
     };
   });

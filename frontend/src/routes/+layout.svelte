@@ -9,7 +9,7 @@
 
 	let { children }: { children: Snippet } = $props();
 
-	const PUBLIC_ROUTES = new Set(["/login", "/setup", "/splash"]);
+	const PUBLIC_ROUTES = new Set(["/login", "/setup", "/splash", "/legal"]);
 
 	const isPublic = $derived(PUBLIC_ROUTES.has($page.url.pathname));
 

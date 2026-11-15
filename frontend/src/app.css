@@ -1,23 +1,26 @@
 @import "tailwindcss";
 
-:root[data-theme="dark"] {
-	color-scheme: dark;
-	--bg: #131416;
-	--surface: #1b1c1f;
-	--surface-2: #232428;
-	--border: #2e3035;
-	--text: #e7e3da;
-	--text-muted: #a19d93;
-	--accent: #d4a35a;
-	--accent-contrast: #1a1408;
-	--success: #8bbf94;
-	--warning: #e0915a;
-	--danger: #e07b70;
-	--focus: #e9c27f;
-	--elevation: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+/* Impresión siempre en tema claro: el papel es blanco. */
+@media screen {
+	:root[data-theme="dark"] {
+		color-scheme: dark;
+		--bg: #131416;
+		--surface: #1b1c1f;
+		--surface-2: #232428;
+		--border: #2e3035;
+		--text: #e7e3da;
+		--text-muted: #a19d93;
+		--accent: #d4a35a;
+		--accent-contrast: #1a1408;
+		--success: #8bbf94;
+		--warning: #e0915a;
+		--danger: #e07b70;
+		--focus: #e9c27f;
+		--elevation: 0 12px 32px rgb(0 0 0 / 0.45), 0 2px 6px rgb(0 0 0 / 0.3);
+	}
 }
 
-:root[data-theme="light"] {
+:root {
 	color-scheme: light;
 	--bg: #f4f1ea;
 	--surface: #fdfbf6;

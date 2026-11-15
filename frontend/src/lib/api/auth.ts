@@ -15,6 +15,8 @@ export interface SetupPayload {
   admin_name: string;
   email: string;
   password: string;
+  acceptTerms: true;
+  termsVersion: string;
 }
 
 export interface LoginPayload {

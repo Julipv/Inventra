@@ -6,7 +6,10 @@
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import Modal from "$lib/components/ui/Modal.svelte";
 	import { configService } from "$lib/services/config";
+	import LegalDocuments from "$features/legal/LegalDocuments.svelte";
+	import { LEGAL_VERSION, type LegalDocumentId } from "$features/legal/legal";
 	import { setupStore } from "../stores/setup.store";
 
 	let companyName = $state("");
@@ -17,6 +20,13 @@
 	let error = $state<string | null>(null);
 	let loading = $state(false);
 	let alreadyConfigured = $state(false);
+	let legalOpen = $state(false);
+	let legalDoc = $state<LegalDocumentId>("terminos");
+
+	function showLegal(doc: LegalDocumentId) {
+		legalDoc = doc;
+		legalOpen = true;
+	}
 
 	const markInstalled = () => configService.save({ installed: true, nodeRole: "MASTER" });
 
@@ -40,6 +50,8 @@
 				admin_name: adminName.trim(),
 				email: adminEmail.trim().toLowerCase(),
 				password: adminPassword,
+				acceptTerms: true,
+				termsVersion: LEGAL_VERSION,
 			});
 			markInstalled();
 			setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, companyName: companyName.trim() } }));
@@ -84,6 +96,21 @@
 			<input bind:value={adminConfirm} type="password" required autocomplete="new-password" disabled={loading} class="input" />
 		</Field>
 
+		<label class="flex cursor-pointer items-start gap-3 sm:col-span-2">
+			<input type="checkbox" required disabled={loading} class="mt-0.5 size-5 shrink-0 cursor-pointer" />
+			<span class="text-sm">
+				Acepto los
+				<button type="button" onclick={() => showLegal("terminos")} class="cursor-pointer font-medium text-accent underline underline-offset-4">
+					Términos y condiciones
+				</button>
+				y la
+				<button type="button" onclick={() => showLegal("privacidad")} class="cursor-pointer font-medium text-accent underline underline-offset-4">
+					Política de tratamiento de datos
+				</button>
+				(versión {LEGAL_VERSION})
+			</span>
+		</label>
+
 		{#if error}
 			<div class="grid gap-3 sm:col-span-2">
 				<Notice>{error}</Notice>
@@ -98,4 +125,8 @@
 			<Button type="submit" variant="primary" disabled={loading}>{loading ? "Creando…" : "Crear empresa"}</Button>
 		</div>
 	</form>
+
+	<Modal bind:open={legalOpen} title="Documentos legales" size="lg">
+		<LegalDocuments bind:value={legalDoc} />
+	</Modal>
 </div>
