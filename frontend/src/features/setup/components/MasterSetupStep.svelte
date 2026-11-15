@@ -9,6 +9,7 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import { configService } from "$lib/services/config";
+	import { prepareMaster } from "$lib/services/provision";
 	import LegalDocuments from "$features/legal/LegalDocuments.svelte";
 	import { LEGAL_VERSION, type LegalDocumentId } from "$features/legal/legal";
 	import { setupStore } from "../stores/setup.store";
@@ -21,6 +22,7 @@
 	let adminConfirm = $state("");
 	let error = $state<string | null>(null);
 	let loading = $state(false);
+	let preparing = $state(false);
 	let alreadyConfigured = $state(false);
 	let legalOpen = $state(false);
 	let legalDoc = $state<LegalDocumentId>("terminos");
@@ -47,6 +49,11 @@
 		}
 		loading = true;
 		try {
+			preparing = true;
+			await prepareMaster().catch((err) => {
+				throw new Error(typeof err === "string" ? err : errorMessage(err, "No se pudo preparar la caja principal"));
+			});
+			preparing = false;
 			await authApi.setup({
 				company_name: companyName.trim(),
 				admin_name: adminName.trim(),
@@ -63,6 +70,7 @@
 			alreadyConfigured = err instanceof ApiError && err.status === 409;
 		} finally {
 			loading = false;
+			preparing = false;
 		}
 	}
 </script>
@@ -128,7 +136,7 @@
 
 		<div class="mt-2 flex justify-between gap-3 sm:col-span-2">
 			<Button variant="ghost" disabled={loading} onclick={() => setupStore.update((s) => ({ ...s, step: "NODE_TYPE" }))}>Atras</Button>
-			<Button type="submit" variant="primary" disabled={loading}>{loading ? "Creando…" : "Crear empresa"}</Button>
+			<Button type="submit" variant="primary" disabled={loading}>{preparing ? "Preparando base de datos y servidor…" : loading ? "Creando…" : "Crear empresa"}</Button>
 		</div>
 	</form>
 

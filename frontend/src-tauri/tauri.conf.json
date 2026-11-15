@@ -16,7 +16,8 @@
         "width": 1280,
         "height": 800,
         "minWidth": 1024,
-        "minHeight": 680
+        "minHeight": 680,
+        "fullscreen": true
       }
     ],
     "security": {
@@ -25,16 +26,45 @@
   },
   "bundle": {
     "active": true,
-    "targets": ["msi", "nsis"],
+    "targets": [
+      "nsis"
+    ],
     "publisher": "Julipv",
     "copyright": "Copyright (c) 2026 Julipv. Todos los derechos reservados.",
     "shortDescription": "Inventario y punto de venta",
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "headerImage": "windows/header.bmp",
+        "sidebarImage": "windows/sidebar.bmp",
+        "installMode": "perMachine",
+        "languages": [
+          "Spanish"
+        ],
+        "installerHooks": "windows/hooks.nsh"
+      }
+    },
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
+    ],
+    "createUpdaterArtifacts": true,
+    "resources": [
+      "resources/server/**/*"
     ]
+  },
+  "plugins": {
+    "updater": {
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IEJFQTJGOUVCQzU2MkQzODYKUldTRzAyTEY2L21pdm5ZU2UxSVluRWdpNzR6TFJ2ODFQZUlwOUI1V2RvWHhKd1A5ZUVQeTJaS1YK",
+      "endpoints": [
+        "https://github.com/Julipv/inventra-releases/releases/latest/download/latest.json"
+      ],
+      "windows": {
+        "installMode": "passive"
+      }
+    }
   }
 }

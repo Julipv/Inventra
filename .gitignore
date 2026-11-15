@@ -45,3 +45,7 @@ backend/src/generated/
 .logs.*
 *.err
 *.out
+
+# Runtime del instalador (se descarga y arma en el build)
+.cache/
+frontend/src-tauri/resources/server/

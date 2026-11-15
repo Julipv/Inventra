@@ -2,6 +2,7 @@
 	import { page } from "$app/stores";
 	import { Moon, Sun } from "@lucide/svelte";
 	import FullscreenButton from "./FullscreenButton.svelte";
+	import UpdateButton from "./UpdateButton.svelte";
 	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Help from "$lib/components/ui/Help.svelte";
@@ -37,6 +38,7 @@
 	</div>
 
 	<div class="flex items-center gap-2">
+		<UpdateButton />
 		<CommandPalette />
 		<p class="glass mr-2 flex items-center gap-2 rounded-full border border-border px-3 py-1.5 text-sm text-fg-muted" role="status">
 			<span class="size-2 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>

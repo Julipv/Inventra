@@ -25,7 +25,7 @@ multinodo (Master + Secundarias) y sincronización offline idempotente.
 ## Instalación en una tienda (Windows)
 
 Para instalar la caja principal y las cajas secundarias en una red local, sigue
-[docs/instalacion.md](docs/instalacion.md) (instalador `scripts/windows/install-master.ps1`).
+[docs/instalacion.md](docs/instalacion.md) (instalador generado con `scripts/windows/build-installer.ps1`; publicar: [docs/publicar-version.md](docs/publicar-version.md)).
 
 ---
 
