@@ -5,6 +5,7 @@
 </script>
 
 <script lang="ts">
+	import { discountLocalStock } from "$features/offline/catalog";
 	import { tick } from "svelte";
 	import { ApiError } from "$lib/api/client";
 	import type { Customer } from "$lib/api";
@@ -57,7 +58,7 @@
 		cart = markSubmitted(cart);
 		submitting = true;
 		error = null;
-		const items = cart.lines.map(({ productId, quantity }) => ({ productId, quantity }));
+		const items = cart.lines.map(({ productId, quantity, unitPrice }) => ({ productId, quantity, unitPrice }));
 		const paidAmount = isCash && paid != null ? paid : undefined;
 		try {
 			const sale = await salesApi.create({
@@ -87,7 +88,7 @@
 
 	function queueOffline(
 		key: string,
-		items: Array<{ productId: string; quantity: number }>,
+		items: Array<{ productId: string; quantity: number; unitPrice: number }>,
 		paidAmount: number | undefined,
 	) {
 		const userId = authStore.current().user?.id;
@@ -98,9 +99,10 @@
 		try {
 			// Misma clave que el intento en línea: si ese intento si llego al servidor, la sincronización no lo duplica.
 			queueStore.enqueue(
-				{ userId, items, paymentMethod: method, paidAmount, customerId: customerId || null },
+				{ userId, items, soldAt: new Date().toISOString(), paymentMethod: method, paidAmount, customerId: customerId || null },
 				key,
 			);
+			discountLocalStock(items);
 			finish({ kind: "queued" });
 		} catch (err) {
 			error = errorMessage(err, "No se pudo guardar la venta sin conexión");

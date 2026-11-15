@@ -9,7 +9,9 @@ export interface QueuedSale {
   lastReason?: string;
   data: {
     userId: string;
-    items: { productId: string; quantity: number }[];
+    // unitPrice: precio cobrado en la caja; soldAt: hora real de la venta.
+    items: { productId: string; quantity: number; unitPrice?: number }[];
+    soldAt?: string;
     paymentMethod: string;
     paidAmount?: number;
     customerId?: string | null;

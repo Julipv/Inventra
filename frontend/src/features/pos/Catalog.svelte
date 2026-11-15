@@ -9,7 +9,15 @@
 		loading,
 		error,
 		onadd,
-	}: { products: Product[]; loading: boolean; error: string | null; onadd: (product: Product) => boolean } = $props();
+		offline = false,
+	}: {
+		products: Product[];
+		loading: boolean;
+		error: string | null;
+		onadd: (product: Product) => boolean;
+		/** Sin conexión el stock es aproximado: los productos en 0 se pueden elegir (se pide confirmación). */
+		offline?: boolean;
+	} = $props();
 
 	let search = $state("");
 	let notice = $state<string | null>(null);
@@ -27,14 +35,14 @@
 	}
 
 	function add(product: Product) {
-		notice = onadd(product) ? null : `Sin más existencias de ${product.name}`;
+		notice = onadd(product) || offline ? null : `Sin más existencias de ${product.name}`;
 	}
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key !== "Enter" || !search.trim()) return;
 		event.preventDefault();
 		const match = findByCode(products, search);
-		if (match && match.isActive && stockOf(match) > 0) {
+		if (match && match.isActive && (offline || stockOf(match) > 0)) {
 			add(match);
 			search = "";
 		} else if (match || filtered.length === 0) {
@@ -88,7 +96,7 @@
 				<li>
 					<button
 						type="button"
-						disabled={stock <= 0}
+						disabled={stock <= 0 && !offline}
 						onclick={() => add(product)}
 						class="flex h-full w-full cursor-pointer flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left transition-colors duration-100 hover:border-accent hover:bg-surface-2 active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface"
 					>

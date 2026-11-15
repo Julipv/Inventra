@@ -1,4 +1,8 @@
 <script lang="ts">
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import { readCatalog, saveCatalog } from "$features/offline/catalog";
+	import { ApiError } from "$lib/api/client";
+	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
 	import { onMount, tick } from "svelte";
 	import { CloudOff } from "@lucide/svelte";
 	import { cashApi, type CashSession } from "$lib/api/cash";
@@ -30,6 +34,9 @@
 	let checkoutOpen = $state(false);
 	let result = $state<CheckoutResult | null>(null);
 	let catalog = $state<Catalog>();
+	let offlineSince = $state<string | null>(null);
+	// Producto sin stock según la copia local: se pregunta si está físicamente en la caja.
+	let confirmNoStock = $state<Product | null>(null);
 
 	// Solo la Master exige caja: las ventas de una secundaria llegan por sincronización (D9).
 	const requiresCash = configService.load().nodeRole === "MASTER";
@@ -46,9 +53,19 @@
 	async function load() {
 		try {
 			[products, customers] = await Promise.all([productsApi.list(), customersApi.list()]);
+			saveCatalog(products, customers);
+			offlineSince = null;
 			loadError = null;
 		} catch (err) {
-			loadError = errorMessage(err, "No se pudo cargar el catálogo");
+			// Secundaria sin la Master: se vende con la última copia guardada en esta caja.
+			const cached = !requiresCash && err instanceof ApiError && err.status === 0 ? readCatalog() : null;
+			if (cached) {
+				({ products, customers } = cached);
+				offlineSince = cached.savedAt;
+				loadError = null;
+			} else {
+				loadError = errorMessage(err, "No se pudo cargar el catálogo");
+			}
 		} finally {
 			loading = false;
 		}
@@ -98,10 +115,21 @@
 
 	function add(product: Product) {
 		const next = addProduct(cart, product);
-		if (next === cart) return false;
+		if (next === cart) {
+			if (offlineSince) confirmNoStock = product;
+			return false;
+		}
 		cart = next;
 		selectedId = product.id;
 		return true;
+	}
+
+	// Permite una unidad más allá del stock conocido; al sincronizar queda como diferencia.
+	function addBeyondStock(product: Product) {
+		const inCart = cart.lines.find((l) => l.productId === product.id)?.quantity ?? 0;
+		const next = addProduct(cart, { ...product, stocks: [{ quantity: inCart + 1, updatedAt: "" }] });
+		cart = { ...next, lines: next.lines.map((l) => (l.productId === product.id ? { ...l, stock: inCart + 1 } : l)) };
+		selectedId = product.id;
 	}
 
 	function remove(productId: string) {
@@ -119,7 +147,7 @@
 		result = outcome;
 		cart = emptyCart();
 		selectedId = null;
-		if (outcome.kind === "sold") load();
+		if (outcome.kind === "sold" || outcome.kind === "queued") load();
 	}
 
 	function closeResult() {
@@ -168,8 +196,14 @@
 					</div>
 					<CloseCash bind:open={closeOpen} {session} onclosed={closed} />
 				{/if}
+				{#if offlineSince}
+					<Notice tone="warning">
+						Sin conexión con la caja principal: vendiendo con los datos guardados a las {formatTime(offlineSince)}. Las ventas se
+						envían solas cuando vuelva la conexión.
+					</Notice>
+				{/if}
 				<div class="grid min-h-0 flex-1 gap-6 lg:grid-cols-[minmax(0,1fr)_26rem]">
-					<Catalog bind:this={catalog} {products} {loading} error={loadError} onadd={add} />
+					<Catalog bind:this={catalog} {products} {loading} error={loadError} onadd={add} offline={!!offlineSince} />
 					<Cart
 						{cart}
 						bind:selectedId
@@ -190,6 +224,19 @@
 			/>
 		{/if}
 	</ListState>
+{/if}
+
+{#if confirmNoStock}
+	{@const product = confirmNoStock}
+	<ConfirmDialog
+		title="No hay stock según el último dato"
+		confirmLabel="Sí, está aquí"
+		onconfirm={() => addBeyondStock(product)}
+		onclose={() => ((confirmNoStock = null), catalog?.focus())}
+	>
+		Otra caja pudo haber vendido la última unidad. ¿<b>{product.name}</b> está físicamente aquí? Si lo vendes, quedará marcado para
+		revisión cuando vuelva la conexión.
+	</ConfirmDialog>
 {/if}
 
 {#if result}
