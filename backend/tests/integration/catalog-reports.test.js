@@ -3,6 +3,7 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 
 const prisma = require('../../src/core/database/prisma');
+const { IVA_START } = require('../../src/modules/reports/reports.service');
 const { startServer, createCompany, cleanupCompanies, api, openCash } = require('../helpers/fixtures');
 
 let server;
@@ -143,4 +144,45 @@ test('blank optional customer email is stored as null', async () => {
   const res = await api(server.baseUrl, tokens.cashier).post('/customers', { name: 'Cliente', email: '' });
   assert.equal(res.status, 201);
   assert.equal(res.body.data.email, null);
+});
+
+test('tax summary groups by rate, nets returns and excludes voided sales', async () => {
+  const { tokens, company, product } = await createCompany();
+  const exempt = await prisma.product.create({
+    data: { companyId: company.id, name: 'Exento', code: `EX-${company.id.slice(0, 6)}`, unit: 'UNIT', price: 500, taxRate: 0 },
+  });
+  await prisma.inventoryStock.create({ data: { companyId: company.id, productId: exempt.id, quantity: 10 } });
+  const cashier$ = api(server.baseUrl, tokens.cashier);
+  const admin$ = api(server.baseUrl, tokens.admin);
+  await openCash(cashier$);
+  await openCash(admin$);
+
+  const taxed = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 2 }] });
+  await cashier$.post('/sales', { items: [{ productId: exempt.id, quantity: 1 }] });
+  const voided = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 1 }] });
+  assert.equal((await admin$.post(`/sales/${voided.body.data.id}/void`, { reason: 'Error de digitacion' })).status, 200);
+  const line = await prisma.saleItem.findFirst({ where: { saleId: taxed.body.data.id } });
+  const ret = await admin$.post(`/sales/${taxed.body.data.id}/returns`, {
+    items: [{ saleItemId: line.id, quantity: 1 }],
+    refundMethod: 'CASH',
+  });
+  assert.equal(ret.status, 201);
+
+  const tax = await admin$.get('/reports/tax-summary');
+  assert.equal(tax.status, 200);
+  assert.deepEqual(tax.body.data, {
+    rows: [
+      { rate: 0, base: 500, tax: 0, total: 500 },
+      { rate: 19, base: 1680.67, tax: 319.33, total: 2000 },
+    ],
+    returns: { base: 840.33, tax: 159.67, total: 1000 },
+    net: { base: 1340.34, tax: 159.66, total: 1500 },
+    historicWithoutTax: new Date() < IVA_START ? 2 : 0,
+  });
+
+  const days = await admin$.get('/reports/sales-by-day');
+  assert.deepEqual(days.body.data.map(({ gross, returns, net, count }) => ({ gross, returns, net, count })), [
+    { gross: 2500, returns: 1000, net: 1500, count: 2 },
+  ]);
+  assert.equal((await api(server.baseUrl, tokens.cashier).get('/reports/tax-summary')).status, 403);
 });

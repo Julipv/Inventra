@@ -1,21 +1,35 @@
 const prisma = require('../../core/database/prisma');
 
-const SALES_BY_DAY_SELECT = {
-  createdAt: true,
-  total: true,
-  subtotal: true,
-  paymentMethod: true,
-};
+const completedInRange = (companyId, { from, to }) => ({
+  companyId,
+  status: 'COMPLETED',
+  createdAt: { gte: from, lte: to },
+});
 
 const salesByDay = (companyId, { from, to }) =>
   prisma.sale.findMany({
-    where: {
-      companyId,
-      status: 'COMPLETED',
-      createdAt: { gte: from, lte: to },
-    },
-    select: SALES_BY_DAY_SELECT,
+    where: completedInRange(companyId, { from, to }),
+    select: { createdAt: true, total: true },
     orderBy: { createdAt: 'asc' },
+  });
+
+const returnsInRange = (companyId, { from, to }) =>
+  prisma.saleReturn.findMany({
+    where: { companyId, createdAt: { gte: from, lte: to } },
+    select: { createdAt: true, total: true, taxTotal: true },
+  });
+
+const taxByRate = (companyId, { from, to }) =>
+  prisma.saleItem.groupBy({
+    by: ['taxRate'],
+    where: { sale: completedInRange(companyId, { from, to }) },
+    _sum: { baseAmount: true, taxAmount: true, lineTotal: true },
+    orderBy: { taxRate: 'asc' },
+  });
+
+const countSalesBefore = (companyId, range, before) =>
+  prisma.sale.count({
+    where: { AND: [completedInRange(companyId, range), { createdAt: { lt: before } }] },
   });
 
 const topProducts = (companyId, { from, to, limit = 10 }) =>
@@ -61,4 +75,4 @@ const lowStock = (companyId, threshold = 5) =>
     LIMIT 50
   `;
 
-module.exports = { salesByDay, topProducts, inventoryValue, lowStock };
+module.exports = { salesByDay, returnsInRange, taxByRate, countSalesBefore, topProducts, inventoryValue, lowStock };

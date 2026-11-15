@@ -19,7 +19,7 @@
 	let loading = $state(true);
 	let error = $state<string | null>(null);
 
-	const totalSales = $derived(sales.reduce((sum, p) => sum + p.total, 0));
+	const totalSales = $derived(sales.reduce((sum, p) => sum + p.net, 0));
 	const totalCount = $derived(sales.reduce((sum, p) => sum + p.count, 0));
 
 	async function load() {
@@ -98,7 +98,7 @@
 				<tr>
 					<td class="capitalize">{formatDate(`${point.day}T12:00:00`)}</td>
 					<td class="text-right">{point.count}</td>
-					<td class="text-right font-medium">{formatCOP(point.total)}</td>
+					<td class="text-right font-medium">{formatCOP(point.net)}</td>
 				</tr>
 			{/each}
 		</Table>

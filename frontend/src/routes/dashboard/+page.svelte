@@ -23,7 +23,7 @@
 			const date = new Date();
 			date.setDate(date.getDate() - 6 + i);
 			const point = byDay.get(localDay(date));
-			return { label: formatWeekday(date), total: point?.total ?? 0, count: point?.count ?? 0 };
+			return { label: formatWeekday(date), total: point?.net ?? 0, count: point?.count ?? 0 };
 		});
 	});
 	const today = $derived(week[6]);

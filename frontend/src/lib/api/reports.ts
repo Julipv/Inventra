@@ -3,7 +3,9 @@ import type { ProductUnit } from "./products";
 
 export interface SalesByDayPoint {
   day: string;
-  total: number;
+  gross: number;
+  returns: number;
+  net: number;
   count: number;
 }
 

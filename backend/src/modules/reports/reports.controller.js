@@ -6,6 +6,12 @@ const salesByDay = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
+const taxSummary = async (req, res, next) => {
+  try {
+    res.json({ status: 'success', data: await service.taxSummary(req.user.companyId, req.query) });
+  } catch (e) { next(e); }
+};
+
 const topProducts = async (req, res, next) => {
   try {
     res.json({ status: 'success', data: await service.topProducts(req.user.companyId, req.query) });
@@ -24,4 +30,4 @@ const lowStock = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-module.exports = { salesByDay, topProducts, inventorySummary, lowStock };
+module.exports = { salesByDay, taxSummary, topProducts, inventorySummary, lowStock };
