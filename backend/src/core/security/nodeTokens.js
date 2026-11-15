@@ -1,5 +1,5 @@
-// Utilidades para emitir y validar tokens de autenticacion de nodos (cajas secundarias).
-// A diferencia de las contrasenas de usuario, estos tokens son secretos de alta entropia
+// Utilidades para emitir y validar tokens de autenticación de nodos (cajas secundarias).
+// A diferencia de las contraseñas de usuario, estos tokens son secretos de alta entropia
 // generados por el servidor, por lo que un hash SHA-256 determinista es suficiente para
 // buscarlos directamente en la base de datos (el mismo patron que usan las API keys de
 // GitHub o Stripe) sin necesitar el costo de bcrypt.

@@ -29,7 +29,7 @@ export const configService = {
 		try {
 			localStorage.setItem(STORAGE_KEY, JSON.stringify(config));
 		} catch (error) {
-			console.error("No se pudo guardar la configuracion", error);
+			console.error("No se pudo guardar la configuración", error);
 		}
 		return config;
 	},
@@ -38,7 +38,7 @@ export const configService = {
 		try {
 			localStorage.removeItem(STORAGE_KEY);
 		} catch (error) {
-			console.error("No se pudo borrar la configuracion", error);
+			console.error("No se pudo borrar la configuración", error);
 		}
 	},
 };

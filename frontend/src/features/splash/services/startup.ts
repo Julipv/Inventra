@@ -24,7 +24,7 @@ async function isServerReachable(): Promise<boolean> {
 }
 
 export async function startup(): Promise<void> {
-	splashStore.step("Cargando configuracion...", 20);
+	splashStore.step("Cargando configuración...", 20);
 	const config = configService.load();
 	if (!config.installed) {
 		await goto(resolve("/setup"), { replaceState: true });
@@ -37,7 +37,7 @@ export async function startup(): Promise<void> {
 		return;
 	}
 
-	splashStore.step("Comprobando sesion...", 80);
+	splashStore.step("Comprobando sesión...", 80);
 	await authStore.bootstrap();
 
 	splashStore.step("Listo", 100);

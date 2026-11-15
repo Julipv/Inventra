@@ -63,10 +63,10 @@
 					<Field label="NIT (opcional)">
 						<input bind:value={nit} maxlength="30" disabled={saving} class="input" />
 					</Field>
-					<Field label="Telefono (opcional)">
+					<Field label="Teléfono (opcional)">
 						<input bind:value={phone} type="tel" maxlength="30" disabled={saving} class="input" />
 					</Field>
-					<Field label="Direccion (opcional)" class="sm:col-span-2">
+					<Field label="Dirección (opcional)" class="sm:col-span-2">
 						<input bind:value={address} maxlength="200" disabled={saving} class="input" />
 					</Field>
 				</div>

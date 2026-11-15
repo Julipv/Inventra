@@ -16,7 +16,7 @@ prisma.$on('warn', (event) => logger.warn({ prisma: event }, 'Prisma warning'));
 prisma.$on('error', (event) => logger.error({ prisma: event }, 'Prisma error'));
 
 prisma.$connect()
-  .then(() => logger.info('Prisma ORM: conexion establecida con PostgreSQL.'))
-  .catch((err) => logger.error({ err }, 'Prisma ORM: error critico en la conexion de la base de datos'));
+  .then(() => logger.info('Prisma ORM: conexión establecida con PostgreSQL.'))
+  .catch((err) => logger.error({ err }, 'Prisma ORM: error crítico en la conexión de la base de datos'));
 
 module.exports = prisma;

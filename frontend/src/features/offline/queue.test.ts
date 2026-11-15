@@ -86,7 +86,7 @@ describe("offlineQueue", () => {
         throw new Error("full");
       },
     });
-    expect(() => queue.enqueue(sale)).toThrow("No se pudo guardar la venta sin conexion");
+    expect(() => queue.enqueue(sale)).toThrow("No se pudo guardar la venta sin conexión");
   });
 
   it.each(["not json", '{"a":1}'])("treats unusable storage %s as empty", async (raw) => {

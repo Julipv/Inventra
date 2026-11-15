@@ -33,7 +33,7 @@ test('logout revoca el token del usuario', async () => {
   assert.equal(res.body.code, 'SESSION_REVOKED');
 });
 
-test('cambiar contrasena propia entrega token nuevo y revoca el anterior', async () => {
+test('cambiar contraseña propia entrega token nuevo y revoca el anterior', async () => {
   const { admin, admin$, anon$ } = await setup();
   const res = await admin$.patch('/auth/me/password', { currentPassword: 'old-password', newPassword: 'new-password' });
   assert.equal(res.status, 200);
@@ -43,14 +43,14 @@ test('cambiar contrasena propia entrega token nuevo y revoca el anterior', async
   assert.equal((await anon$.post('/auth/login', { email: admin.email, password: 'new-password' })).status, 200);
 });
 
-test('cambiar contrasena con la actual incorrecta devuelve WRONG_PASSWORD', async () => {
+test('cambiar contraseña con la actual incorrecta devuelve WRONG_PASSWORD', async () => {
   const { admin$ } = await setup();
   const res = await admin$.patch('/auth/me/password', { currentPassword: 'nope-nope', newPassword: 'new-password' });
   assert.equal(res.status, 400);
   assert.equal(res.body.code, 'WRONG_PASSWORD');
 });
 
-test('contrasena de 73 caracteres se rechaza', async () => {
+test('contraseña de 73 caracteres se rechaza', async () => {
   const { admin$ } = await setup();
   const res = await admin$.patch('/auth/me/password', { currentPassword: 'old-password', newPassword: 'a'.repeat(73) });
   assert.equal(res.status, 400);
@@ -62,7 +62,7 @@ test('correo que no es texto devuelve 400 y no 500', async () => {
   assert.equal((await anon$.post('/auth/login', { email: {}, password: 'x' })).status, 400);
 });
 
-test('reset de contrasena, desactivacion y cambio de rol revocan la sesion del objetivo', async () => {
+test('reset de contraseña, desactivación y cambio de rol revocan la sesión del objetivo', async () => {
   const { admin$, cashier, worker, tokens } = await setup();
   const revoked = async (token) => (await api(server.baseUrl, token).get('/auth/me')).body?.code === 'SESSION_REVOKED';
 

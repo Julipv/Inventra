@@ -4,12 +4,12 @@ const authController = require('./auth.controller');
 const { requireAuth, requireRoles } = require('../../core/middlewares/authenticate');
 const { ROLES } = require('../../shared/constants/roles.constants');
 
-// Crea la empresa local y el primer administrador durante la primera instalacion.
+// Crea la empresa local y el primer administrador durante la primera instalación.
 router.post('/setup', authController.setupInitialAdmin);
 
 router.post('/login', authController.login);
 
-// Cierra la sesion revocando todos los tokens emitidos al usuario.
+// Cierra la sesión revocando todos los tokens emitidos al usuario.
 router.post('/logout', requireAuth, authController.logout);
 
 // Crea usuarios dentro de la empresa local. Solo Admin administra usuarios.
@@ -17,7 +17,7 @@ router.post('/register', requireAuth, requireRoles(ROLES.ADMIN), authController.
 
 router.get('/me', requireAuth, authController.me);
 
-// Cambia la contrasena propia y entrega un token nuevo (los anteriores quedan revocados).
+// Cambia la contraseña propia y entrega un token nuevo (los anteriores quedan revocados).
 router.patch('/me/password', requireAuth, authController.changePassword);
 
 module.exports = router;

@@ -17,7 +17,7 @@
 			icon: Monitor,
 			title: "Caja secundaria",
 			text: "Se conecta a una caja principal que ya existe.",
-			features: ["Ventas y compras", "Sigue vendiendo sin conexion", "Sincroniza sola"],
+			features: ["Ventas y compras", "Sigue vendiendo sin conexión", "Sincroniza sola"],
 		},
 	] as const;
 
@@ -28,8 +28,8 @@
 
 <div class="grid gap-6">
 	<header class="grid gap-1">
-		<h1 class="text-2xl font-semibold tracking-tight">Como se usara este equipo?</h1>
-		<p class="text-fg-muted">Elige el tipo de instalacion.</p>
+		<h1 class="text-2xl font-semibold tracking-tight">¿Cómo se usará este equipo?</h1>
+		<p class="text-fg-muted">Elige el tipo de instalación.</p>
 	</header>
 
 	<div class="grid gap-3 sm:grid-cols-2">

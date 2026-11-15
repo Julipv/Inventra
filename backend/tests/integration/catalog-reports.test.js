@@ -169,7 +169,7 @@ test('tax summary groups by rate, nets returns and excludes voided sales', async
   const taxed = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 2 }] });
   await cashier$.post('/sales', { items: [{ productId: exempt.id, quantity: 1 }] });
   const voided = await cashier$.post('/sales', { items: [{ productId: product.id, quantity: 1 }] });
-  assert.equal((await admin$.post(`/sales/${voided.body.data.id}/void`, { reason: 'Error de digitacion' })).status, 200);
+  assert.equal((await admin$.post(`/sales/${voided.body.data.id}/void`, { reason: 'Error de digitación' })).status, 200);
   const line = await prisma.saleItem.findFirst({ where: { saleId: taxed.body.data.id } });
   const ret = await admin$.post(`/sales/${taxed.body.data.id}/returns`, {
     items: [{ saleItemId: line.id, quantity: 1 }],

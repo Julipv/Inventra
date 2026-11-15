@@ -10,7 +10,7 @@ export interface StockItem {
 export const MOVEMENT_TYPES = ["PURCHASE", "RETURN", "LOSS", "DAMAGE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"] as const;
 
 export type NewMovementType = (typeof MOVEMENT_TYPES)[number];
-// El historial puede traer tipos previos a la separacion de ajustes y ventas del POS.
+// El historial puede traer tipos previos a la separación de ajustes y ventas del POS.
 export type MovementType = NewMovementType | "SALE" | "ADJUSTMENT";
 
 export const APPROVAL_TYPES: readonly MovementType[] = ["LOSS", "DAMAGE", "ADJUSTMENT_IN", "ADJUSTMENT_OUT"];

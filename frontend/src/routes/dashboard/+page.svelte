@@ -40,7 +40,7 @@
 				hasRole(ADMIN_ROLES, $authStore.user?.role) && companyStore.load(),
 			]);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudieron cargar las metricas";
+			error = err instanceof Error ? err.message : "No se pudieron cargar las métricas";
 		} finally {
 			loading = false;
 		}

@@ -34,13 +34,13 @@ const setupInitialAdmin = async (body) => {
   return prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT pg_advisory_xact_lock(${SETUP_LOCK_KEY})`;
 
-    // En una instalacion local, el setup solo debe ejecutarse una vez.
+    // En una instalación local, el setup solo debe ejecutarse una vez.
     const existingCompany = await tx.company.findFirst({
       select: { id: true },
     });
 
     if (existingCompany) {
-      throw new AppError('La empresa inicial ya fue configurada en esta instalacion', 409);
+      throw new AppError('La empresa inicial ya fue configurada en esta instalación', 409);
     }
 
     const existingUser = await tx.user.findUnique({
@@ -91,7 +91,7 @@ const setupInitialAdmin = async (body) => {
 const register = async (companyId, body) => {
   const { name, email, password, role } = validate(registerSchema, body);
 
-  // Evita duplicados antes de llegar a la restriccion unica de la base de datos.
+  // Evita duplicados antes de llegar a la restricción unica de la base de datos.
   const existingUser = await usersRepository.findUserByEmail(email);
   if (existingUser) {
     throw new AppError('El correo electrónico ya se encuentra registrado', 409);
@@ -112,7 +112,7 @@ const login = async (body) => {
 
   const passwordMatches = await verifyPassword(password, user?.passwordHash);
   if (!user || !user.isActive || !passwordMatches) {
-    throw new AppError('Credenciales invalidas', 401);
+    throw new AppError('Credenciales inválidas', 401);
   }
 
   return {

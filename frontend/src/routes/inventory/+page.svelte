@@ -142,7 +142,7 @@
 				notes: notes.trim() || undefined,
 			});
 			return created.status === "PENDING"
-				? `${MOVEMENT_LABEL[type]} enviada a aprobacion`
+				? `${MOVEMENT_LABEL[type]} enviada a aprobación`
 				: `${MOVEMENT_LABEL[type]} registrada`;
 		});
 	}
@@ -155,7 +155,7 @@
 		}
 		run(async () => {
 			await countsApi.create({ items: countItems, notes: countNotes.trim() || undefined });
-			return `Conteo de ${countItems.length} productos enviado a aprobacion`;
+			return `Conteo de ${countItems.length} productos enviado a aprobación`;
 		});
 	}
 
@@ -180,7 +180,7 @@
 		<div class="ml-auto flex gap-2">
 			<Button onclick={openCount}>
 				<ClipboardList size={18} aria-hidden="true" />
-				Conteo fisico
+				Conteo físico
 			</Button>
 			<Button variant="primary" onclick={openMovement}>
 				<Plus size={18} aria-hidden="true" />
@@ -196,7 +196,7 @@
 	{#if tab === "stock"}
 		<div class="relative w-full max-w-sm">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" placeholder="Buscar por nombre o codigo" aria-label="Buscar por nombre o codigo" class="input pl-10" />
+			<input bind:value={search} type="search" placeholder="Buscar por nombre o código" aria-label="Buscar por nombre o código" class="input pl-10" />
 		</div>
 		<Table
 			label="Existencias"
@@ -204,10 +204,10 @@
 			{loading}
 			{error}
 			onretry={loadStock}
-			empty={search ? `Ningun producto coincide con "${search}"` : "Aun no hay existencias registradas"}
+			empty={search ? `Ningún producto coincide con "${search}"` : "Aún no hay existencias registradas"}
 		>
 			{#snippet head()}
-				<th>Codigo</th>
+				<th>Código</th>
 				<th>Producto</th>
 				<th class="text-right">Existencias</th>
 			{/snippet}
@@ -229,7 +229,7 @@
 			loading={pendingLoading}
 			error={pendingError}
 			onretry={loadPending}
-			empty="No hay movimientos esperando aprobacion"
+			empty="No hay movimientos esperando aprobación"
 		>
 			{#snippet head()}
 				<th>Fecha</th>
@@ -300,7 +300,7 @@
 	{/snippet}
 </Modal>
 
-<Modal bind:open={countOpen} title="Conteo fisico" size="lg">
+<Modal bind:open={countOpen} title="Conteo físico" size="lg">
 	<form id={countFormId} onsubmit={submitCount} class="grid gap-4">
 		<p class="text-fg-muted">Escribe lo que contaste en el estante. Los productos sin cantidad no se incluyen.</p>
 		<div class="relative">
@@ -326,7 +326,7 @@
 					/>
 				</li>
 			{:else}
-				<li class="px-4 py-8 text-center text-fg-muted">Ningun producto coincide</li>
+				<li class="px-4 py-8 text-center text-fg-muted">Ningún producto coincide</li>
 			{/each}
 		</ul>
 		<Field label="Notas (opcional)">

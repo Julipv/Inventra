@@ -103,7 +103,7 @@ En cada equipo (incluida la caja principal) haz doble clic en el `.msi` y sigue 
 3. Aparece el **token** de la caja. **Solo se muestra una vez**: pulsa **Copiar** y guárdalo
    para el siguiente paso.
 4. En la caja secundaria abre la app y elige **Caja secundaria**. Escribe:
-   - **Direccion de la caja principal:** la dirección que mostró el instalador, por ejemplo
+   - **Dirección de la caja principal:** la dirección que mostró el instalador, por ejemplo
      `http://192.168.1.10:3000`.
    - **Token de la caja:** el token que copiaste.
 5. Pulsa **Conectar**.

@@ -25,7 +25,7 @@
 		try {
 			localStorage.setItem(STORAGE_KEY, collapsed ? "1" : "0");
 		} catch {
-			// Sin almacenamiento la preferencia dura solo esta sesion.
+			// Sin almacenamiento la preferencia dura solo esta sesión.
 		}
 	}
 </script>

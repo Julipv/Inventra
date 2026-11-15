@@ -49,7 +49,7 @@
 			open = false;
 			onreturned(saleReturn);
 		} catch (err) {
-			error = actionError(err, "No se pudo registrar la devolucion");
+			error = actionError(err, "No se pudo registrar la devolución");
 			onfailed();
 		} finally {
 			busy = false;
@@ -113,7 +113,7 @@
 			<fieldset class="grid gap-2">
 				<legend class="mb-2 text-sm font-medium text-fg-muted">Reintegrar por</legend>
 				<div class="grid gap-2 sm:grid-cols-2">
-					{#each [["ORIGINAL", `${PAYMENT_LABEL[sale.paymentMethod]}, como se pago`], ["CASH", "Efectivo de tu caja abierta"]] as [value, label] (value)}
+					{#each [["ORIGINAL", `${PAYMENT_LABEL[sale.paymentMethod]}, cómo se pagó`], ["CASH", "Efectivo de tu caja abierta"]] as [value, label] (value)}
 						<label
 							class="flex min-h-11 cursor-pointer items-center justify-center rounded-lg border px-3 text-sm font-medium transition-colors duration-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus {refundMethod ===
 							value
@@ -143,7 +143,7 @@
 		</div>
 		<Button variant="ghost" onclick={() => (open = false)}>Cancelar</Button>
 		<Button type="submit" form={formId} variant="primary" disabled={busy || lines.length === 0}>
-			{busy ? "Registrando…" : "Registrar devolucion"}
+			{busy ? "Registrando…" : "Registrar devolución"}
 		</Button>
 	{/snippet}
 </Modal>

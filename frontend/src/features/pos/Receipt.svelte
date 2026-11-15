@@ -61,7 +61,7 @@
 	</dl>
 
 	<footer class="grid gap-1 text-center">
-		<p class="text-xs text-fg-muted">Comprobante de venta — no es factura electronica</p>
+		<p class="text-xs text-fg-muted">Comprobante de venta — no es factura electrónica</p>
 		<Watermark />
 	</footer>
 </article>

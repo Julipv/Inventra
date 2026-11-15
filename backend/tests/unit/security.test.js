@@ -17,19 +17,19 @@ const inProduction = (secret) => {
   else process.env.JWT_SECRET = secret;
 };
 
-test('assertJwtSecret rechaza secretos faltantes, cortos o de ejemplo en produccion', () => {
+test('assertJwtSecret rechaza secretos faltantes, cortos o de ejemplo en producción', () => {
   for (const secret of [undefined, 'short', 'inventra-dev-secret-change-me', 'replace-me-with-a-64-byte-hex-secret']) {
     inProduction(secret);
     assert.throws(assertJwtSecret, Error);
   }
 });
 
-test('assertJwtSecret acepta un secreto hexadecimal de 64 caracteres en produccion', () => {
+test('assertJwtSecret acepta un secreto hexadecimal de 64 caracteres en producción', () => {
   inProduction('a1'.repeat(32));
   assert.doesNotThrow(assertJwtSecret);
 });
 
-test('assertJwtSecret no exige nada fuera de produccion', () => {
+test('assertJwtSecret no exige nada fuera de producción', () => {
   process.env.NODE_ENV = 'development';
   delete process.env.JWT_SECRET;
   assert.doesNotThrow(assertJwtSecret);

@@ -21,7 +21,7 @@ if (browser) {
     try {
       localStorage.setItem(STORAGE_KEY, theme);
     } catch {
-      // Sin almacenamiento el tema dura solo esta sesion.
+      // Sin almacenamiento el tema dura solo esta sesión.
     }
   });
 }

@@ -91,7 +91,7 @@ const approveCount = ({ companyId, countId, reviewedById }) =>
           type,
           quantity,
           status: 'APPROVED',
-          notes: `Ajuste por conteo fisico ${countId}`,
+          notes: `Ajuste por conteo físico ${countId}`,
         },
       });
     }

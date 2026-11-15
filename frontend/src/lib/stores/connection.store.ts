@@ -5,7 +5,7 @@ type Reachability = "checking" | "online" | "offline";
 
 interface ConnectionState {
   master: Reachability;
-  /** Operaciones del secundario aun no enviadas al Master (cola offline). */
+  /** Operaciones del secundario aún no enviadas al Master (cola offline). */
   pending: number;
 }
 

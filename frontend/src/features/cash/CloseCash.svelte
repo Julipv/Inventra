@@ -100,7 +100,7 @@
 					>
 						<span class="text-fg-muted">Diferencia</span>
 						{#if difference == null}
-							<span class="text-fg-muted">Cuenta el efectivo del cajon</span>
+							<span class="text-fg-muted">Cuenta el efectivo del cajón</span>
 						{:else}
 							<span
 								class="text-xl font-semibold tabular-nums {difference === 0

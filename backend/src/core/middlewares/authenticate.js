@@ -20,7 +20,7 @@ const requireAuth = async (req, res, next) => {
     const token = extractBearerToken(req.headers.authorization);
 
     if (!token) {
-      throw new AppError('Autenticacion requerida', 401);
+      throw new AppError('Autenticación requerida', 401);
     }
 
     const decoded = verifyAccessToken(token);
@@ -43,11 +43,11 @@ const requireAuth = async (req, res, next) => {
     });
 
     if (!user) {
-      throw new AppError('El usuario de la sesion no existe o esta inactivo', 401);
+      throw new AppError('El usuario de la sesión no existe o está inactivo', 401);
     }
 
     if (decoded.tv !== user.tokenVersion) {
-      throw new AppError('La sesion fue revocada', 401, 'SESSION_REVOKED');
+      throw new AppError('La sesión fue revocada', 401, 'SESSION_REVOKED');
     }
 
     req.user = user;
@@ -60,11 +60,11 @@ const requireAuth = async (req, res, next) => {
 const requireRoles = (...allowedRoles) => {
   return (req, res, next) => {
     if (!req.user) {
-      return next(new AppError('Autenticacion requerida', 401));
+      return next(new AppError('Autenticación requerida', 401));
     }
 
     if (!allowedRoles.includes(req.user.role)) {
-      return next(new AppError('No tienes permisos para realizar esta accion', 403));
+      return next(new AppError('No tienes permisos para realizar esta acción', 403));
     }
 
     return next();

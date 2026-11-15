@@ -3,7 +3,7 @@ const logger = require('../logger');
 
 const handlePrismaError = (err) => {
   if (err.code === 'P2002') {
-    return new AppError('Ya existe un registro con esos datos (codigo duplicado)', 409, 'DUPLICATE');
+    return new AppError('Ya existe un registro con esos datos (código duplicado)', 409, 'DUPLICATE');
   }
 
   if (err.code === 'P2025') {
@@ -11,7 +11,7 @@ const handlePrismaError = (err) => {
   }
 
   if (err.code === 'P2003') {
-    return new AppError('El registro esta en uso por otros datos y no se puede eliminar', 409, 'IN_USE');
+    return new AppError('El registro está en uso por otros datos y no se puede eliminar', 409, 'IN_USE');
   }
 
   if (err.code === 'P2034') {
@@ -19,7 +19,7 @@ const handlePrismaError = (err) => {
   }
 
   if (err.name === 'PrismaClientValidationError') {
-    return new AppError('Datos invalidos en la peticion', 400, 'VALIDATION_ERROR');
+    return new AppError('Datos inválidos en la petición', 400, 'VALIDATION_ERROR');
   }
 
   return new AppError('Error en la operación de la base de datos', 500);
@@ -36,7 +36,7 @@ const globalErrorHandler = (err, req, res, next) => {
   if (err.constructor && err.constructor.name.startsWith('Prisma')) {
     error = handlePrismaError(err);
   } else if (isJsonParseError(err)) {
-    error = new AppError('JSON invalido en el cuerpo de la peticion', 400);
+    error = new AppError('JSON inválido en el cuerpo de la petición', 400);
   }
 
   const context = {
@@ -48,7 +48,7 @@ const globalErrorHandler = (err, req, res, next) => {
   };
 
   if (error.isOperational && error.statusCode < 500) {
-    logger.warn({ ...context, err: { message: error.message, code: error.code } }, 'Peticion fallida');
+    logger.warn({ ...context, err: { message: error.message, code: error.code } }, 'Petición fallida');
     return res.status(error.statusCode).json({
       status: error.statusCode >= 500 ? 'error' : 'fail',
       message: error.message,

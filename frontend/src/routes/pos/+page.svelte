@@ -31,7 +31,7 @@
 	let result = $state<CheckoutResult | null>(null);
 	let catalog = $state<Catalog>();
 
-	// Solo la Master exige caja: las ventas de una secundaria llegan por sincronizacion (D9).
+	// Solo la Master exige caja: las ventas de una secundaria llegan por sincronización (D9).
 	const requiresCash = configService.load().nodeRole === "MASTER";
 	let session = $state<CashSession | null>(null);
 	let sessionLoading = $state(requiresCash);
@@ -48,7 +48,7 @@
 			[products, customers] = await Promise.all([productsApi.list(), customersApi.list()]);
 			loadError = null;
 		} catch (err) {
-			loadError = err instanceof Error ? err.message : "No se pudo cargar el catalogo";
+			loadError = err instanceof Error ? err.message : "No se pudo cargar el catálogo";
 		} finally {
 			loading = false;
 		}
@@ -93,7 +93,7 @@
 		const difference = Number(result?.difference ?? 0);
 		closedNotice = result
 			? { text: `Caja cerrada: ${differenceLabel(difference).toLowerCase()}`, tone: differenceTone(difference) }
-			: { text: "Esta caja ya habia sido cerrada", tone: "success" };
+			: { text: "Esta caja ya había sido cerrada", tone: "success" };
 	}
 
 	function add(product: Product) {
@@ -127,7 +127,7 @@
 		catalog?.focus();
 	}
 
-	// La busqueda vacia no consume +/-: el foco vive ahi entre escaneos.
+	// La busqueda vacía no consume +/-: el foco vive ahi entre escaneos.
 	const isTyping = (target: EventTarget | null) =>
 		target instanceof HTMLElement &&
 		target.matches("input, select, textarea") &&
@@ -196,7 +196,7 @@
 	<Modal
 		open
 		size="sm"
-		title={result.kind === "sold" ? "Venta registrada" : "Sin conexion"}
+		title={result.kind === "sold" ? "Venta registrada" : "Sin conexión"}
 		onclose={closeResult}
 	>
 		{#if result.kind === "sold"}
@@ -205,7 +205,7 @@
 		{:else}
 			<p class="flex items-start gap-3 text-warning">
 				<CloudOff size={22} class="mt-0.5 shrink-0" aria-hidden="true" />
-				Venta guardada sin conexion — se enviara automaticamente
+				Venta guardada sin conexión — se enviará automáticamente
 			</p>
 		{/if}
 		{#snippet footer()}

@@ -1,12 +1,12 @@
-// Definicion OpenAPI 3.0 de los endpoints publicos del backend.
-// Alimenta Swagger UI en /docs y la descripcion JSON en /docs.json.
+// Definición OpenAPI 3.0 de los endpoints publicos del backend.
+// Alimenta Swagger UI en /docs y la descripción JSON en /docs.json.
 
 const buildSpec = () => ({
   openapi: '3.0.3',
   info: {
     title: 'Inventra API',
     version: '1.0.0',
-    description: 'API del sistema de gestion de inventario y POS Inventra (Master/Secundarias).',
+    description: 'API del sistema de gestión de inventario y POS Inventra (Master/Secundarias).',
   },
   servers: [
     { url: `http://localhost:${process.env.PORT || 3000}`, description: 'Local' },
@@ -99,14 +99,14 @@ const buildSpec = () => ({
         },
         responses: {
           201: { description: 'Empresa creada' },
-          400: { description: 'Terminos no aceptados (TERMS_REQUIRED)' },
+          400: { description: 'Términos no aceptados (TERMS_REQUIRED)' },
           409: { description: 'Ya existe' },
         },
       },
     },
     '/auth/login': {
       post: {
-        summary: 'Inicio de sesion',
+        summary: 'Inicio de sesión',
         tags: ['Auth'],
         requestBody: { required: true, content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginRequest' } } } },
         responses: { 200: { description: 'Token devuelto', content: { 'application/json': { schema: { $ref: '#/components/schemas/LoginResponse' } } } } },
@@ -191,7 +191,7 @@ const buildSpec = () => ({
     },
     '/inventory/movements/pending': {
       get: {
-        summary: 'Movimientos pendientes de aprobacion',
+        summary: 'Movimientos pendientes de aprobación',
         tags: ['Inventory'],
         security: [{ bearerAuth: [] }],
         responses: { 200: { description: 'OK' } },

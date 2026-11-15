@@ -1,4 +1,4 @@
-// Logger central de Inventra. Usa pino en produccion y pino-pretty en desarrollo.
+// Logger central de Inventra. Usa pino en producción y pino-pretty en desarrollo.
 
 const pino = require('pino');
 

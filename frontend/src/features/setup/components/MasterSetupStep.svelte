@@ -40,7 +40,7 @@
 		error = null;
 		alreadyConfigured = false;
 		if (adminPassword !== adminConfirm) {
-			error = "Las contrasenas no coinciden";
+			error = "Las contraseñas no coinciden";
 			return;
 		}
 		loading = true;
@@ -56,7 +56,7 @@
 			markInstalled();
 			setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, companyName: companyName.trim() } }));
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo completar la instalacion";
+			error = err instanceof Error ? err.message : "No se pudo completar la instalación";
 			alreadyConfigured = err instanceof ApiError && err.status === 409;
 		} finally {
 			loading = false;
@@ -67,7 +67,7 @@
 <div class="grid gap-6">
 	<header class="grid gap-1">
 		<h1 class="text-2xl font-semibold tracking-tight">Datos de tu negocio</h1>
-		<p class="text-fg-muted">Se guardan en este equipo. Podras cambiarlos despues.</p>
+		<p class="text-fg-muted">Se guardan en este equipo. Podrás cambiarlos después.</p>
 	</header>
 
 	<form onsubmit={submit} class="grid gap-4 sm:grid-cols-2">
@@ -80,7 +80,7 @@
 		<Field label="Correo">
 			<input bind:value={adminEmail} type="email" required autocomplete="email" disabled={loading} class="input" />
 		</Field>
-		<Field label="Contrasena" hint="Entre 8 y 72 caracteres">
+		<Field label="Contraseña" hint="Entre 8 y 72 caracteres">
 			<input
 				bind:value={adminPassword}
 				type="password"
@@ -92,7 +92,7 @@
 				class="input"
 			/>
 		</Field>
-		<Field label="Confirmar contrasena">
+		<Field label="Confirmar contraseña">
 			<input bind:value={adminConfirm} type="password" required autocomplete="new-password" disabled={loading} class="input" />
 		</Field>
 

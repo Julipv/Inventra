@@ -123,7 +123,7 @@ const processSyncQueue = async (companyId, nodeId) => {
   return relevantEntries;
 };
 
-// Un rechazo de negocio (4xx) no se arregla reintentando: queda para revision manual.
+// Un rechazo de negocio (4xx) no se arregla reintentando: queda para revisión manual.
 const classifySyncError = (error) => ({
   status: error instanceof AppError && error.statusCode >= 400 && error.statusCode < 500 ? 'CONFLICT' : 'ERROR',
   code: error.code || null,

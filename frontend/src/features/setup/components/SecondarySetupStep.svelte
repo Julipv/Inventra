@@ -32,7 +32,7 @@
 				});
 				setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, nodeName: node.name } }));
 			} catch (err) {
-				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de caja invalido";
+				error = err instanceof ApiError && err.status !== 401 ? err.message : "Token de caja inválido";
 			}
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudo conectar con la caja principal";
@@ -45,11 +45,11 @@
 <div class="grid gap-6">
 	<header class="grid gap-1">
 		<h1 class="text-2xl font-semibold tracking-tight">Conectar a la caja principal</h1>
-		<p class="text-fg-muted">El administrador te entrega estos datos desde la seccion Red.</p>
+		<p class="text-fg-muted">El administrador te entrega estos datos desde la sección Red.</p>
 	</header>
 
 	<form onsubmit={connect} class="grid gap-4">
-		<Field label="Direccion de la caja principal" hint="Por ejemplo http://192.168.1.10:3000">
+		<Field label="Dirección de la caja principal" hint="Por ejemplo http://192.168.1.10:3000">
 			<input bind:value={masterEndpoint} type="url" required disabled={loading} class="input" />
 		</Field>
 		<Field label="Token de la caja">

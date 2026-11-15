@@ -27,7 +27,7 @@
 	}
 
 	function add(product: Product) {
-		notice = onadd(product) ? null : `Sin mas existencias de ${product.name}`;
+		notice = onadd(product) ? null : `Sin más existencias de ${product.name}`;
 	}
 
 	function onkeydown(event: KeyboardEvent) {
@@ -38,15 +38,15 @@
 			add(match);
 			search = "";
 		} else if (match || filtered.length === 0) {
-			// Escaneo fallido: limpiar para que el siguiente codigo no se concatene.
-			notice = `No hay un producto disponible con el codigo ${search.trim()}`;
+			// Escaneo fallido: limpiar para que el siguiente código no se concatene.
+			notice = `No hay un producto disponible con el código ${search.trim()}`;
 			search = "";
 		}
 	}
 </script>
 
 <section aria-labelledby="catalog-title" class="flex min-h-0 flex-col gap-4">
-	<h2 id="catalog-title" class="sr-only">Catalogo</h2>
+	<h2 id="catalog-title" class="sr-only">Catálogo</h2>
 	<div>
 		<label for="pos-search" class="mb-1.5 flex items-center justify-between text-sm text-fg-muted">
 			<span>Buscar o escanear</span>
@@ -79,7 +79,7 @@
 	{:else if filtered.length === 0}
 		<p class="flex items-center gap-2 text-fg-muted">
 			<ScanBarcode size={20} aria-hidden="true" />
-			{search ? `Ningun producto coincide con "${search}"` : "No hay productos activos"}
+			{search ? `Ningún producto coincide con "${search}"` : "No hay productos activos"}
 		</p>
 	{:else}
 		<ul class="grid min-h-0 grid-cols-[repeat(auto-fill,minmax(12rem,1fr))] content-start gap-2 overflow-y-auto pr-1">

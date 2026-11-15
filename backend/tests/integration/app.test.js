@@ -26,7 +26,7 @@ test('GET /health responde estado sin diagnosticos', async () => {
   assert.deepEqual(body, { status: 'ok', database: 'connected' });
 });
 
-test('GET /docs.json se sirve fuera de produccion', async () => {
+test('GET /docs.json se sirve fuera de producción', async () => {
   const { status } = await api(baseUrl).get('/docs.json');
   assert.equal(status, 200);
 });
@@ -36,7 +36,7 @@ test('una ruta inexistente responde 404', async () => {
   assert.equal(status, 404);
 });
 
-test('un JSON invalido responde 400', async () => {
+test('un JSON inválido responde 400', async () => {
   const res = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

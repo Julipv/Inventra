@@ -54,7 +54,7 @@
 	}
 
 	function returned({ total, refundMethod }: SaleReturn) {
-		notice = `Devolucion registrada: ${formatCOP(total)} reintegrados en ${PAYMENT_LABEL[refundMethod].toLowerCase()}`;
+		notice = `Devolución registrada: ${formatCOP(total)} reintegrados en ${PAYMENT_LABEL[refundMethod].toLowerCase()}`;
 		load();
 	}
 
@@ -188,7 +188,7 @@
 	<ConfirmDialog
 		title="Anular venta"
 		confirmLabel="Anular venta"
-		reasonLabel="Motivo de la anulacion"
+		reasonLabel="Motivo de la anulación"
 		onconfirm={voidSale}
 		onclose={() => (voiding = false)}
 	>

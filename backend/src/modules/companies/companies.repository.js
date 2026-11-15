@@ -1,4 +1,4 @@
-// Acceso a datos de empresas. Cada instalacion local normalmente trabajara con una empresa.
+// Acceso a datos de empresas. Cada instalación local normalmente trabajara con una empresa.
 
 const prisma = require('../../core/database/prisma');
 

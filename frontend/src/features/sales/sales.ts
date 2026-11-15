@@ -8,7 +8,7 @@ type Refundable = Pick<ReturnedItem, "quantity" | "lineTotal" | "taxAmount" | "r
 export const remaining = (item: Pick<ReturnedItem, "quantity" | "returnedQuantity">) =>
   round2(Number(item.quantity) - item.returnedQuantity);
 
-// Misma regla del servidor: la ultima devolucion de la linea toma el resto para que los reintegros sumen exacto.
+// Misma regla del servidor: la última devolución de la linea toma el resto para que los reintegros sumen exacto.
 export function refundPreview(item: Refundable, quantity: number) {
   const sold = Number(item.quantity);
   const isLast = round2(item.returnedQuantity + quantity) === sold;
@@ -22,9 +22,9 @@ export const saleStatus = (sale: Pick<Sale, "status" | "_count">) =>
 
 const ACTION_ERRORS: Record<string, string> = {
   SALE_NOT_VOIDABLE: "La venta ya fue anulada o tiene devoluciones. Revisa el detalle actualizado.",
-  CASH_SESSION_CLOSED: "La caja de esta venta ya se cerro: no se puede anular. Registra una devolucion.",
+  CASH_SESSION_CLOSED: "La caja de esta venta ya se cerró: no se puede anular. Registra una devolución.",
   CASH_SESSION_REQUIRED: "Abre tu caja antes de hacer un reintegro en efectivo.",
-  RETURN_EXCEEDS_SOLD: "Ya se devolvio parte de estas lineas. Revisa las cantidades disponibles.",
+  RETURN_EXCEEDS_SOLD: "Ya se devolvió parte de estas líneas. Revisa las cantidades disponibles.",
 };
 
 export const actionError = (err: unknown, fallback: string) =>

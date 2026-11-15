@@ -24,7 +24,7 @@
 
 	function commitQty(input: HTMLInputElement, productId: string) {
 		onqty(productId, input.valueAsNumber);
-		// Una cantidad rechazada (vacia, cero, sobre stock) vuelve al valor real de la linea.
+		// Una cantidad rechazada (vacía, cero, sobre stock) vuelve al valor real de la linea.
 		input.value = String(cart.lines.find((l) => l.productId === productId)?.quantity ?? "");
 	}
 </script>
@@ -44,7 +44,7 @@
 	{#if summary.items === 0}
 		<div class="grid flex-1 place-content-center justify-items-center gap-3 p-8 text-center text-fg-muted">
 			<ScanBarcode size={36} strokeWidth={1.5} aria-hidden="true" />
-			<p class="max-w-56">Escanea un codigo o elige un producto del catalogo</p>
+			<p class="max-w-56">Escanea un código o elige un producto del catálogo</p>
 		</div>
 	{:else}
 		<ul class="min-h-0 flex-1 divide-y divide-border overflow-y-auto">

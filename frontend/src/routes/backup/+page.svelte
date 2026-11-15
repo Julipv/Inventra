@@ -35,8 +35,8 @@
 		{#if error}
 			<Notice>{error}</Notice>
 		{:else if healthy}
-			<!-- /health responde 503 si la base de datos no contesta, asi que llegar aqui implica ambos en linea. -->
-			<Notice tone="success">Servidor y base de datos en linea</Notice>
+			<!-- /health responde 503 si la base de datos no contesta, así que llegar aquí implica ambos en línea. -->
+			<Notice tone="success">Servidor y base de datos en línea</Notice>
 		{:else}
 			<p class="text-fg-muted">Verifica que el servidor y la base de datos respondan antes de hacer un respaldo.</p>
 		{/if}
@@ -44,7 +44,7 @@
 
 	<Panel title="Respaldo de la base de datos">
 		<div class="grid gap-3">
-			<p>Ejecuta este comando en el computador donde esta instalado el servidor:</p>
+			<p>Ejecuta este comando en el computador donde está instalado el servidor:</p>
 			<pre class="overflow-x-auto rounded-lg border border-border bg-bg px-4 py-3 text-sm"><code>{BACKUP_COMMAND}</code></pre>
 			<p class="text-sm text-fg-muted">Guarda el archivo resultante fuera de ese computador, por ejemplo en una memoria USB.</p>
 		</div>

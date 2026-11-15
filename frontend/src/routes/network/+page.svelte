@@ -43,7 +43,7 @@
 		try {
 			syncQueue = await networkApi.pendingSync();
 		} catch (err) {
-			syncError = err instanceof Error ? err.message : "No se pudo cargar la cola de sincronizacion";
+			syncError = err instanceof Error ? err.message : "No se pudo cargar la cola de sincronización";
 		} finally {
 			syncLoading = false;
 		}
@@ -128,7 +128,7 @@
 	{#if isSecondary}
 		<Panel
 			title="Ventas guardadas en esta caja"
-			description={$queueStore.lastSyncAt ? `Ultima sincronizacion: ${formatDateTime($queueStore.lastSyncAt)}` : "Aun no se ha sincronizado"}
+			description={$queueStore.lastSyncAt ? `Última sincronización: ${formatDateTime($queueStore.lastSyncAt)}` : "Aún no se ha sincronizado"}
 		>
 			{#snippet actions()}
 				<Button disabled={$queueStore.flushing} onclick={() => queueStore.flush()}>
@@ -138,13 +138,13 @@
 			{/snippet}
 			<p class="tabular-nums">
 				{#if $queueStore.pending === 0}
-					<span class="text-fg-muted">No hay ventas esperando envio.</span>
+					<span class="text-fg-muted">No hay ventas esperando envío.</span>
 				{:else}
-					<strong>{$queueStore.pending}</strong> {$queueStore.pending === 1 ? "venta espera" : "ventas esperan"} conexion con la caja principal.
+					<strong>{$queueStore.pending}</strong> {$queueStore.pending === 1 ? "venta espera" : "ventas esperan"} conexión con la caja principal.
 				{/if}
 			</p>
 			{#if $queueStore.issues.length > 0}
-				<h3 class="mt-6 mb-2 font-semibold text-warning">Ventas con problemas de sincronizacion</h3>
+				<h3 class="mt-6 mb-2 font-semibold text-warning">Ventas con problemas de sincronización</h3>
 				<ul class="divide-y divide-border rounded-lg border border-border">
 					{#each $queueStore.issues as sale (sale.idempotencyKey)}
 						<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
@@ -182,14 +182,14 @@
 			loading={$networkStore.loading}
 			error={$networkStore.error}
 			onretry={() => networkStore.load()}
-			empty="Aun no hay cajas registradas"
+			empty="Aún no hay cajas registradas"
 		>
 			{#snippet head()}
 				<th>Nombre</th>
 				<th>Tipo</th>
-				<th>Direccion</th>
+				<th>Dirección</th>
 				<th>Estado</th>
-				<th>Ultima conexion</th>
+				<th>Última conexión</th>
 				<th><span class="sr-only">Acciones</span></th>
 			{/snippet}
 			{#each $networkStore.nodes as node (node.id)}
@@ -210,11 +210,11 @@
 
 	<section class="grid gap-3" aria-labelledby="{formId}-sync">
 		<div class="flex flex-wrap items-center justify-between gap-3">
-			<h2 id="{formId}-sync" class="text-lg font-semibold">Cola de sincronizacion</h2>
+			<h2 id="{formId}-sync" class="text-lg font-semibold">Cola de sincronización</h2>
 			<Button disabled={processing} onclick={processQueue}>{processing ? "Procesando…" : "Procesar ahora"}</Button>
 		</div>
 		<Table
-			label="Cola de sincronizacion"
+			label="Cola de sincronización"
 			rows={syncQueue.length}
 			loading={syncLoading}
 			error={syncError}
@@ -227,7 +227,7 @@
 				<th>Entidad</th>
 				<th class="text-right">Intentos</th>
 				<th>Estado</th>
-				<th>Ultimo error</th>
+				<th>Último error</th>
 			{/snippet}
 			{#each syncQueue as entry (entry.id)}
 				{@const status = STATUS_BADGE[entry.status]}
@@ -256,7 +256,7 @@
 				{/each}
 			</select>
 		</Field>
-		<Field label="Direccion (opcional)" hint="Por ejemplo http://192.168.1.20:3000">
+		<Field label="Dirección (opcional)" hint="Por ejemplo http://192.168.1.20:3000">
 			<input bind:value={form.endpoint} type="url" class="input" />
 		</Field>
 		{#if formError}
@@ -273,7 +273,7 @@
 
 <Modal bind:open={tokenOpen} title="Token de {issued?.nodeName ?? ''}" onclose={() => (issued = null)}>
 	<div class="grid gap-4">
-		<Notice tone="warning">Copialo ahora: no se volvera a mostrar. Se ingresa en la configuracion de la caja secundaria.</Notice>
+		<Notice tone="warning">Cópialo ahora: no se volverá a mostrar. Se ingresa en la configuración de la caja secundaria.</Notice>
 		<div class="flex items-center gap-2">
 			<code class="min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 py-2.5 text-sm break-all">{issued?.token}</code>
 			<Button onclick={copyToken}>
@@ -282,7 +282,7 @@
 			</Button>
 		</div>
 		{#if copyFailed}
-			<Notice>No se pudo copiar el token: seleccionalo y copialo manualmente.</Notice>
+			<Notice>No se pudo copiar el token: selecciónalo y cópialo manualmente.</Notice>
 		{/if}
 	</div>
 	{#snippet footer()}
@@ -298,7 +298,7 @@
 		onconfirm={async () => showToken(await networkApi.rotateToken(node.id))}
 		onclose={() => (rotating = null)}
 	>
-		El token actual de <strong>{node.name}</strong> dejara de funcionar y esa caja tendra que configurarse con el nuevo.
+		El token actual de <strong>{node.name}</strong> dejará de funcionar y esa caja tendrá que configurarse con el nuevo.
 	</ConfirmDialog>
 {/if}
 
@@ -310,6 +310,6 @@
 		onconfirm={() => queueStore.discard(sale.idempotencyKey)}
 		onclose={() => (discarding = null)}
 	>
-		La venta se eliminara de esta caja y no se enviara a la caja principal. Esta accion no se puede deshacer.
+		La venta se eliminará de esta caja y no se enviará a la caja principal. Esta acción no se puede deshacer.
 	</ConfirmDialog>
 {/if}

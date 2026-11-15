@@ -1,5 +1,5 @@
-// Middleware de autenticacion para nodos secundarios (cajas) que llaman a la API
-// sin sesion de usuario, usando el header X-Node-Token.
+// Middleware de autenticación para nodos secundarios (cajas) que llaman a la API
+// sin sesión de usuario, usando el header X-Node-Token.
 
 const AppError = require('../errors/AppError');
 const networkService = require('../../modules/network/network.service');
@@ -21,7 +21,7 @@ const authenticateNodeToken = async (req, res, next) => {
   }
 };
 
-// Acepta autenticacion por token de nodo (cajas sin sesion) o, como respaldo, la sesion
+// Acepta autenticación por token de nodo (cajas sin sesión) o, como respaldo, la sesión
 // habitual de un administrador/supervisor (uso manual desde el panel).
 const authenticateNodeOrUser = (req, res, next) => {
   if (req.headers['x-node-token']) {

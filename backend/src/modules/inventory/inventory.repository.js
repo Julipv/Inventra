@@ -10,9 +10,9 @@ const calculateNewStockQuantity = (type, currentQty, movementQty) =>
   STOCK_INCREASING_TYPES.includes(type) ? currentQty + movementQty : currentQty - movementQty;
 
 const insufficientStock = (available) =>
-  new AppError(`Operacion rechazada por stock insuficiente. Existencias disponibles: ${available}`, 400);
+  new AppError(`Operación rechazada por stock insuficiente. Existencias disponibles: ${available}`, 400);
 
-// Unico punto que escribe InventoryStock: el stock nunca queda negativo; cada flujo aporta su error.
+// Único punto que escribe InventoryStock: el stock nunca queda negativo; cada flujo aporta su error.
 const applyStockChange = async (tx, { companyId, productId, type, quantity }, onInsufficient = insufficientStock) => {
   const where = { companyId_productId: { companyId, productId } };
   const current = await tx.inventoryStock.findUnique({ where });

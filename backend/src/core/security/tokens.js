@@ -9,7 +9,7 @@ const assertJwtSecret = () => {
   const secret = process.env.JWT_SECRET;
   if (process.env.NODE_ENV === 'production'
     && (!secret || secret.length < MIN_SECRET_LENGTH || PLACEHOLDER_SECRETS.includes(secret))) {
-    throw new Error(`JWT_SECRET debe definirse en produccion con al menos ${MIN_SECRET_LENGTH} caracteres y sin valores de ejemplo`);
+    throw new Error(`JWT_SECRET debe definirse en producción con al menos ${MIN_SECRET_LENGTH} caracteres y sin valores de ejemplo`);
   }
 };
 
@@ -22,7 +22,7 @@ const getJwtSecret = () => {
     return DEV_SECRET;
   }
 
-  throw new AppError('JWT_SECRET no esta configurado en el servidor', 500);
+  throw new AppError('JWT_SECRET no está configurado en el servidor', 500);
 };
 
 const signAccessToken = (user) => {
@@ -47,7 +47,7 @@ const verifyAccessToken = (token) => {
       audience: 'inventra-desktop',
     });
   } catch (error) {
-    throw new AppError('Sesion invalida o expirada', 401);
+    throw new AppError('Sesión inválida o expirada', 401);
   }
 };
 

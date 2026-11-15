@@ -12,7 +12,7 @@ export interface CartLine {
 export interface Cart {
   // Una clave por venta: reintentar el mismo carrito nunca duplica la venta en el servidor.
   idempotencyKey: string | null;
-  // Tras un envio, cambiar el carrito exige clave nueva: el servidor devolveria la venta anterior.
+  // Tras un envío, cambiar el carrito exige clave nueva: el servidor devolvería la venta anterior.
   submitAttempted: boolean;
   lines: CartLine[];
 }

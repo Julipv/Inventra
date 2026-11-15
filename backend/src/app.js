@@ -1,4 +1,4 @@
-// Configura la aplicacion Express sin iniciar el puerto. Esto permite reutilizarla en pruebas.
+// Configura la aplicación Express sin iniciar el puerto. Esto permite reutilizarla en pruebas.
 
 const express = require('express');
 const cors = require('cors');
@@ -102,7 +102,7 @@ app.use('/providers', providersRoutes);
 app.use('/reports', reportsRoutes);
 app.use('/audit', auditRoutes);
 
-// Documentacion OpenAPI / Swagger UI (solo fuera de produccion o con ENABLE_SWAGGER).
+// Documentación OpenAPI / Swagger UI (solo fuera de producción o con ENABLE_SWAGGER).
 if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
   app.get('/docs.json', (req, res) => res.json(buildSpec()));
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(buildSpec(), {

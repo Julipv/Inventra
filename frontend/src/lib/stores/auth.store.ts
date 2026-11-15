@@ -34,7 +34,7 @@ export const authStore = {
       const user = await authApi.me();
       state.set({ token, user, status: "authenticated", error: null });
     } catch {
-      // Solo un 401 invalida el token y el interceptor ya lo borra; sin red se conserva.
+      // Solo un 401 inválida el token y el interceptor ya lo borra; sin red se conserva.
       state.set({ ...initial, status: "unauthenticated" });
     }
   },
@@ -46,7 +46,7 @@ export const authStore = {
       state.set({ token, user, status: "authenticated", error: null });
       return user;
     } catch (err) {
-      const message = err instanceof Error ? err.message : "No se pudo iniciar sesion";
+      const message = err instanceof Error ? err.message : "No se pudo iniciar sesión";
       state.update((s) => ({ ...s, status: "error", error: message }));
       throw err;
     }

@@ -31,7 +31,7 @@ export const companiesApi = {
     const res = await api.get("/companies/me/receipt");
     return unwrap<ReceiptHeader>(res);
   },
-  // Solo oculta IVA en pantalla: si falla la consulta se asume responsable en vez de bloquear la pagina.
+  // Solo oculta IVA en pantalla: si falla la consulta se asume responsable en vez de bloquear la página.
   ivaResponsible: (): Promise<boolean> =>
     companiesApi.receiptHeader().then(
       (company) => company.ivaResponsible,
@@ -55,10 +55,10 @@ export const healthApi = {
   },
 };
 
-// Una direccion solo se guarda si el servidor responde: devuelve la URL normalizada o falla con el motivo.
+// Una dirección solo se guarda si el servidor responde: devuelve la URL normalizada o falla con el motivo.
 export async function reachServer(rawUrl: string): Promise<string> {
   const url = normalizeApiUrl(rawUrl);
-  if (!url) throw new Error("Ingresa la direccion del servidor");
+  if (!url) throw new Error("Ingresa la dirección del servidor");
   try {
     await healthApi.check(url);
   } catch {

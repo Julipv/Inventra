@@ -38,7 +38,7 @@
 	async function changePassword(event: SubmitEvent) {
 		event.preventDefault();
 		if (newPassword !== confirmPassword) {
-			passwordResult = { tone: "danger", text: "La confirmacion no coincide con la nueva contrasena" };
+			passwordResult = { tone: "danger", text: "La confirmación no coincide con la nueva contraseña" };
 			return;
 		}
 		passwordBusy = true;
@@ -46,9 +46,9 @@
 		try {
 			await authStore.changePassword(currentPassword, newPassword);
 			currentPassword = newPassword = confirmPassword = "";
-			passwordResult = { tone: "success", text: "Contrasena actualizada. Las demas sesiones se cerraron." };
+			passwordResult = { tone: "success", text: "Contraseña actualizada. Las demás sesiones se cerraron." };
 		} catch (err) {
-			passwordResult = failure(err, "No se pudo cambiar la contrasena");
+			passwordResult = failure(err, "No se pudo cambiar la contraseña");
 		} finally {
 			passwordBusy = false;
 		}
@@ -99,16 +99,16 @@
 		</div>
 	</Panel>
 
-	<Panel title="Cambiar mi contrasena">
+	<Panel title="Cambiar mi contraseña">
 		<form onsubmit={changePassword} class="grid gap-4">
-			<Field label="Contrasena actual">
+			<Field label="Contraseña actual">
 				<input bind:value={currentPassword} type="password" required autocomplete="current-password" class="input" />
 			</Field>
 			<div class="grid gap-4 sm:grid-cols-2">
-				<Field label="Nueva contrasena" hint="Entre 8 y 72 caracteres">
+				<Field label="Nueva contraseña" hint="Entre 8 y 72 caracteres">
 					<input bind:value={newPassword} type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="input" />
 				</Field>
-				<Field label="Confirmar nueva contrasena">
+				<Field label="Confirmar nueva contraseña">
 					<input bind:value={confirmPassword} type="password" required autocomplete="new-password" class="input" />
 				</Field>
 			</div>
@@ -117,15 +117,15 @@
 			{/if}
 			<div>
 				<Button type="submit" variant="primary" disabled={passwordBusy}>
-					{passwordBusy ? "Guardando…" : "Cambiar contrasena"}
+					{passwordBusy ? "Guardando…" : "Cambiar contraseña"}
 				</Button>
 			</div>
 		</form>
 	</Panel>
 
-	<Panel title="Servidor" description="Se prueba la conexion antes de guardar la direccion">
+	<Panel title="Servidor" description="Se prueba la conexión antes de guardar la dirección">
 		<form onsubmit={saveServer} class="grid gap-4">
-			<Field label="Direccion del servidor" hint="Por ejemplo http://192.168.1.10:3000">
+			<Field label="Dirección del servidor" hint="Por ejemplo http://192.168.1.10:3000">
 				<input bind:value={serverUrl} type="url" required class="input" />
 			</Field>
 			{#if serverResult}
@@ -143,10 +143,10 @@
 		</a>
 	</Panel>
 
-	<Panel title="Sesion" description="Inventra {config.version}">
+	<Panel title="Sesión" description="Inventra {config.version}">
 		<Button variant="danger" onclick={logout}>
 			<LogOut size={18} aria-hidden="true" />
-			Cerrar sesion
+			Cerrar sesión
 		</Button>
 	</Panel>
 </div>

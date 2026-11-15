@@ -25,7 +25,7 @@
 		try {
 			await authStore.login(email.trim(), password);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo iniciar sesion";
+			error = err instanceof Error ? err.message : "No se pudo iniciar sesión";
 		} finally {
 			loading = false;
 		}
@@ -38,7 +38,7 @@
 			<img src={logo} alt="" class="size-14 object-contain" draggable="false" />
 			<div>
 				<h1 class="text-2xl font-semibold tracking-tight">Inventra</h1>
-				<p class="text-fg-muted">Inicia sesion para abrir la caja</p>
+				<p class="text-fg-muted">Inicia sesión para abrir la caja</p>
 			</div>
 		</header>
 
@@ -46,7 +46,7 @@
 			<Field label="Correo">
 				<input bind:value={email} type="email" required autocomplete="email" disabled={loading} class="input" />
 			</Field>
-			<Field label="Contrasena">
+			<Field label="Contraseña">
 				<input bind:value={password} type="password" required autocomplete="current-password" disabled={loading} class="input" />
 			</Field>
 			{#if error}
@@ -59,7 +59,7 @@
 
 		<p class="text-center text-sm text-fg-muted">
 			Primera vez en este equipo?
-			<a href={resolve("/setup")} class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalacion</a>
+			<a href={resolve("/setup")} class="font-medium text-accent underline-offset-4 hover:underline">Configurar instalación</a>
 		</p>
 
 		<LegalFooter />

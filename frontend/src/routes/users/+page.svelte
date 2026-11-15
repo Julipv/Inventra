@@ -124,7 +124,7 @@
 		<Notice>{actionError}</Notice>
 	{/if}
 
-	<Table label="Usuarios" rows={users.length} {loading} {error} onretry={load} empty="Aun no hay usuarios registrados">
+	<Table label="Usuarios" rows={users.length} {loading} {error} onretry={load} empty="Aún no hay usuarios registrados">
 		{#snippet head()}
 			<th>Nombre</th>
 			<th>Correo</th>
@@ -164,7 +164,7 @@
 				<td class="whitespace-nowrap">{formatDate(user.createdAt)}</td>
 				{#if isAdmin}
 					<td class="py-1.5 text-right whitespace-nowrap">
-						<Button variant="ghost" onclick={() => openReset(user)}>Cambiar contrasena</Button>
+						<Button variant="ghost" onclick={() => openReset(user)}>Cambiar contraseña</Button>
 						{#if editable}
 							<Button
 								variant="ghost"
@@ -189,7 +189,7 @@
 		<Field label="Correo">
 			<input bind:value={newUser.email} type="email" required autocomplete="off" class="input" />
 		</Field>
-		<Field label="Contrasena" hint="Entre 8 y 72 caracteres">
+		<Field label="Contraseña" hint="Entre 8 y 72 caracteres">
 			<input bind:value={newUser.password} type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="input" />
 		</Field>
 		<Field label="Rol">
@@ -211,10 +211,10 @@
 	{/snippet}
 </Modal>
 
-<Modal bind:open={resetOpen} title="Cambiar contrasena" size="sm">
+<Modal bind:open={resetOpen} title="Cambiar contraseña" size="sm">
 	<form id={resetFormId} onsubmit={resetPassword} class="grid gap-4">
 		<p class="text-fg-muted">{resetTarget?.name} · {resetTarget?.email}</p>
-		<Field label="Nueva contrasena" hint="Entre 8 y 72 caracteres">
+		<Field label="Nueva contraseña" hint="Entre 8 y 72 caracteres">
 			<input bind:value={newPassword} type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="input" />
 		</Field>
 		{#if formError}
@@ -224,7 +224,7 @@
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (resetOpen = false)}>Cancelar</Button>
 		<Button type="submit" form={resetFormId} variant="primary" disabled={saving}>
-			{saving ? "Guardando…" : "Guardar contrasena"}
+			{saving ? "Guardando…" : "Guardar contraseña"}
 		</Button>
 	{/snippet}
 </Modal>

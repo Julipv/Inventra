@@ -25,7 +25,7 @@
 	} = $props();
 </script>
 
-<!-- En una pagina en columna flexible la tabla se encoge hasta caber y desplaza su cuerpo bajo el encabezado fijo. -->
+<!-- En una página en columna flexible la tabla se encoge hasta caber y desplaza su cuerpo bajo el encabezado fijo. -->
 <div class="isolate min-h-0 overflow-auto rounded-xl border border-border bg-surface">
 	<ListState {loading} {error} {onretry} empty={rows === 0} emptyText={empty}>
 		<table class="data w-full border-collapse text-left" aria-label={label}>

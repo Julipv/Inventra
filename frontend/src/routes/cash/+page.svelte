@@ -46,7 +46,7 @@
 			sessions = [...sessions, ...page.items];
 			nextCursor = page.nextCursor;
 		} catch (err) {
-			moreError = err instanceof Error ? err.message : "No se pudieron cargar mas cajas";
+			moreError = err instanceof Error ? err.message : "No se pudieron cargar más cajas";
 		} finally {
 			loadingMore = false;
 		}
@@ -68,7 +68,7 @@
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-4">
-	<Table label="Cajas" rows={sessions.length} {loading} {error} onretry={load} empty="Aun no se ha abierto ninguna caja">
+	<Table label="Cajas" rows={sessions.length} {loading} {error} onretry={load} empty="Aún no se ha abierto ninguna caja">
 		{#snippet head()}
 			<th>Cajero</th>
 			<th>Apertura</th>
@@ -108,7 +108,7 @@
 					{#if moreError}
 						<Notice>{moreError}</Notice>
 					{/if}
-					<Button disabled={loadingMore} onclick={loadMore}>{loadingMore ? "Cargando…" : "Cargar mas"}</Button>
+					<Button disabled={loadingMore} onclick={loadMore}>{loadingMore ? "Cargando…" : "Cargar más"}</Button>
 				</div>
 			{/if}
 		{/snippet}

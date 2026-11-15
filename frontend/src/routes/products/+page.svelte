@@ -76,7 +76,7 @@
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		if (form.price == null || form.price < 0) {
-			formError = "Ingresa un precio valido";
+			formError = "Ingresa un precio válido";
 			return;
 		}
 		saving = true;
@@ -115,7 +115,7 @@
 	<div class="flex flex-wrap items-center justify-between gap-3">
 		<div class="relative w-full max-w-sm">
 			<Search size={18} class="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-fg-muted" aria-hidden="true" />
-			<input bind:value={search} type="search" placeholder="Buscar por nombre, codigo o categoria" aria-label="Buscar por nombre, codigo o categoria" class="input pl-10" />
+			<input bind:value={search} type="search" placeholder="Buscar por nombre, código o categoría" aria-label="Buscar por nombre, código o categoría" class="input pl-10" />
 		</div>
 		<div class="flex items-center gap-4">
 			<p class="text-sm text-fg-muted tabular-nums">
@@ -140,12 +140,12 @@
 		{loading}
 		{error}
 		onretry={load}
-		empty={search ? `Ningun producto coincide con "${search}"` : "Aun no hay productos registrados"}
+		empty={search ? `Ningún producto coincide con "${search}"` : "Aún no hay productos registrados"}
 	>
 		{#snippet head()}
-			<th>Codigo</th>
+			<th>Código</th>
 			<th>Nombre</th>
-			<th>Categoria</th>
+			<th>Categoría</th>
 			<th class="text-right">Precio</th>
 			<th class="text-right">Existencias</th>
 			{#if ivaResponsible}<th class="text-right">IVA</th>{/if}
@@ -180,7 +180,7 @@
 
 <Modal bind:open={formOpen} title={editing ? "Editar producto" : "Nuevo producto"}>
 	<form id={formId} onsubmit={save} class="grid gap-4 sm:grid-cols-2">
-		<Field label="Codigo" hint={editing ? "El codigo no se puede cambiar" : undefined}>
+		<Field label="Código" hint={editing ? "El código no se puede cambiar" : undefined}>
 			<input bind:value={form.code} required minlength="2" maxlength="40" disabled={!!editing} class="input" />
 		</Field>
 		<Field label="Unidad">
@@ -193,7 +193,7 @@
 		<Field label="Nombre" class="sm:col-span-2">
 			<input bind:value={form.name} required minlength="2" class="input" />
 		</Field>
-		<Field label="Categoria (opcional)">
+		<Field label="Categoría (opcional)">
 			<input bind:value={form.category} maxlength="80" class="input" />
 		</Field>
 		<Field label="Precio de venta">
@@ -228,6 +228,6 @@
 		onconfirm={() => deactivate(product)}
 		onclose={() => (deactivating = null)}
 	>
-		<strong>{product.name}</strong> dejara de aparecer en el punto de venta. Podras activarlo de nuevo cuando quieras.
+		<strong>{product.name}</strong> dejará de aparecer en el punto de venta. Podrás activarlo de nuevo cuando quieras.
 	</ConfirmDialog>
 {/if}

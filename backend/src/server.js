@@ -17,7 +17,7 @@ const server = app.listen(PORT, HOST, () => {
 });
 
 const shutdown = async (signal, exitCode = 0) => {
-  logger.info({ signal }, `Senal ${signal} recibida. Cerrando servidor de Inventra...`);
+  logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Inventra...`);
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(exitCode);

@@ -20,7 +20,7 @@
 		try {
 			events = await auditApi.recent(LIMIT);
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo cargar la auditoria";
+			error = err instanceof Error ? err.message : "No se pudo cargar la auditoría";
 		} finally {
 			loading = false;
 		}
@@ -39,14 +39,14 @@
 
 <div class="flex h-full min-h-0 flex-col gap-4">
 	<div class="flex flex-wrap items-center justify-between gap-3">
-		<p class="text-sm text-fg-muted">Ultimos {LIMIT} eventos de ventas e inventario</p>
+		<p class="text-sm text-fg-muted">Últimos {LIMIT} eventos de ventas e inventario</p>
 		<Button disabled={loading} onclick={load}>
 			<RefreshCw size={18} aria-hidden="true" />
 			Actualizar
 		</Button>
 	</div>
 
-	<Table label="Auditoria" rows={events.length} {loading} {error} onretry={load} empty="Aun no hay eventos registrados">
+	<Table label="Auditoría" rows={events.length} {loading} {error} onretry={load} empty="Aún no hay eventos registrados">
 		{#snippet head()}
 			<th>Fecha</th>
 			<th>Evento</th>

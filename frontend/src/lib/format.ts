@@ -50,9 +50,9 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {
   PURCHASE: "Compra",
-  RETURN: "Devolucion",
+  RETURN: "Devolución",
   LOSS: "Perdida",
-  DAMAGE: "Averia",
+  DAMAGE: "Avería",
   ADJUSTMENT_IN: "Entrada por ajuste",
   ADJUSTMENT_OUT: "Salida por ajuste",
   SALE: "Venta",
@@ -68,9 +68,9 @@ export const ROLE_LABEL: Record<AuthUser["role"], string> = {
 };
 
 export const SYNC_EVENT_LABEL: Record<string, string> = {
-  CREATE: "Creacion",
-  UPDATE: "Actualizacion",
-  DELETE: "Eliminacion",
+  CREATE: "Creación",
+  UPDATE: "Actualización",
+  DELETE: "Eliminación",
   SALE: "Venta",
 };
 
@@ -87,11 +87,11 @@ export const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
   REJECTED: { label: "Rechazado", tone: "danger" },
   COMPLETED: { label: "Completada", tone: "success" },
   VOIDED: { label: "Anulada", tone: "danger" },
-  PARTIAL_RETURN: { label: "Devolucion parcial", tone: "warning" },
+  PARTIAL_RETURN: { label: "Devolución parcial", tone: "warning" },
   PROCESSING: { label: "Procesando", tone: "neutral" },
   FAILED: { label: "Fallida", tone: "danger" },
-  ONLINE: { label: "En linea", tone: "success" },
-  OFFLINE: { label: "Sin conexion", tone: "danger" },
+  ONLINE: { label: "En línea", tone: "success" },
+  OFFLINE: { label: "Sin conexión", tone: "danger" },
   PAUSED: { label: "En pausa", tone: "neutral" },
 };
 

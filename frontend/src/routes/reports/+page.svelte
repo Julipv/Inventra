@@ -77,9 +77,9 @@
 			label="Reportes"
 			bind:value={tab}
 			tabs={[
-				{ id: "sales", label: "Ventas por dia" },
+				{ id: "sales", label: "Ventas por día" },
 				{ id: "tax", label: "IVA" },
-				{ id: "top", label: "Mas vendidos" },
+				{ id: "top", label: "Más vendidos" },
 				{ id: "stock", label: "Pocas existencias" },
 			]}
 		/>
@@ -104,7 +104,7 @@
 					<dd class="text-2xl font-semibold tracking-tight tabular-nums">{formatCOP(totalSales)}</dd>
 				</div>
 				<div class="grid gap-1 p-5">
-					<dt class="text-sm text-fg-muted">Numero de ventas</dt>
+					<dt class="text-sm text-fg-muted">Número de ventas</dt>
 					<dd class="text-2xl font-semibold tabular-nums">{totalCount}</dd>
 				</div>
 				<div class="grid gap-1 p-5">
@@ -113,9 +113,9 @@
 				</div>
 			</dl>
 		{/if}
-		<Table label="Ventas por dia" rows={sales.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
+		<Table label="Ventas por día" rows={sales.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
 			{#snippet head()}
-				<th>Dia</th>
+				<th>Día</th>
 				<th class="text-right">Ventas</th>
 				<th class="text-right">Bruto</th>
 				<th class="text-right">Devoluciones</th>
@@ -156,9 +156,9 @@
 			{/if}
 		</Table>
 	{:else if tab === "top"}
-		<Table label="Productos mas vendidos" rows={top.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
+		<Table label="Productos más vendidos" rows={top.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
 			{#snippet head()}
-				<th>Codigo</th>
+				<th>Código</th>
 				<th>Producto</th>
 				<th class="text-right">Cantidad vendida</th>
 				<th class="text-right">Ingresos</th>
@@ -182,7 +182,7 @@
 			empty="Todos los productos tienen existencias suficientes"
 		>
 			{#snippet head()}
-				<th>Codigo</th>
+				<th>Código</th>
 				<th>Producto</th>
 				<th class="text-right">Existencias</th>
 			{/snippet}

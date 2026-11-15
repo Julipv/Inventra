@@ -42,7 +42,7 @@ export class ApiError extends Error {
 const timeout = Number(import.meta.env.VITE_API_TIMEOUT) || 15000;
 
 const toApiError = (error: AxiosError<ApiErrorPayload>): ApiError => {
-  if (!error.response) return new ApiError("Sin conexion con el servidor", 0);
+  if (!error.response) return new ApiError("Sin conexión con el servidor", 0);
   const data = error.response.data;
   return new ApiError(data?.message || error.message, error.response.status, data?.code ?? null);
 };
@@ -55,7 +55,7 @@ const createClient = (): AxiosInstance => {
       Accept: "application/json",
     },
   });
-  // El servidor puede cambiarse en tiempo de ejecucion: la URL base se resuelve en cada peticion.
+  // El servidor puede cambiarse en tiempo de ejecución: la URL base se resuelve en cada petición.
   instance.interceptors.request.use((config) => {
     config.baseURL ||= configService.load().apiBaseUrl;
     return config;
@@ -84,7 +84,7 @@ api.interceptors.response.use(
   }
 );
 
-// Autentica como esta caja (sin sesion de usuario): un 401 nunca redirige al login.
+// Autentica como esta caja (sin sesión de usuario): un 401 nunca redirige al login.
 export const nodeApi = createClient();
 
 nodeApi.interceptors.request.use((config) => {

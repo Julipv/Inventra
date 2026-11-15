@@ -56,7 +56,7 @@ const updateUser = async ({ companyId, targetUserId, actorUserId, body }) => {
   }
 
   if (Object.keys(updateData).length === 0) {
-    throw new AppError('No hay datos validos para actualizar', 400);
+    throw new AppError('No hay datos válidos para actualizar', 400);
   }
 
   return usersRepository.updateUser({

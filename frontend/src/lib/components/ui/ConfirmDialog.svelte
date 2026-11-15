@@ -37,7 +37,7 @@
 			await onconfirm(reason.trim());
 			open = false;
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo completar la accion";
+			error = err instanceof Error ? err.message : "No se pudo completar la acción";
 		} finally {
 			busy = false;
 		}

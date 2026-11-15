@@ -92,18 +92,18 @@
 	) {
 		const userId = authStore.current().user?.id;
 		if (!userId) {
-			error = "Sesion no valida: inicia sesion de nuevo para guardar la venta";
+			error = "Sesión no válida: inicia sesión de nuevo para guardar la venta";
 			return;
 		}
 		try {
-			// Misma clave que el intento en linea: si ese intento si llego al servidor, la sincronizacion no lo duplica.
+			// Misma clave que el intento en línea: si ese intento si llego al servidor, la sincronización no lo duplica.
 			queueStore.enqueue(
 				{ userId, items, paymentMethod: method, paidAmount, customerId: customerId || null },
 				key,
 			);
 			finish({ kind: "queued" });
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo guardar la venta sin conexion";
+			error = err instanceof Error ? err.message : "No se pudo guardar la venta sin conexión";
 		}
 	}
 
@@ -124,7 +124,7 @@
 		</div>
 
 		<fieldset class="grid gap-2">
-			<legend class="mb-2 text-sm text-fg-muted">Metodo de pago</legend>
+			<legend class="mb-2 text-sm text-fg-muted">Método de pago</legend>
 			<div class="grid grid-cols-3 gap-2">
 				{#each METHODS as [value, label] (value)}
 					<label
@@ -142,7 +142,7 @@
 
 		{#if isCash}
 			<div class="grid gap-3">
-				<label for="{formId}-paid" class="text-sm text-fg-muted">Recibido (vacio = pago exacto)</label>
+				<label for="{formId}-paid" class="text-sm text-fg-muted">Recibido (vacío = pago exacto)</label>
 				<input
 					bind:this={paidInput}
 					bind:value={paid}

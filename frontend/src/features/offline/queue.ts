@@ -80,7 +80,7 @@ export const offlineQueue = {
     try {
       write([...read(), sale]);
     } catch {
-      throw new Error("No se pudo guardar la venta sin conexion");
+      throw new Error("No se pudo guardar la venta sin conexión");
     }
     return sale;
   },

@@ -67,7 +67,7 @@
 
 	async function approve(id: string) {
 		await countsApi.approve(id);
-		reviewed("Conteo aprobado: el stock se ajusto a lo contado");
+		reviewed("Conteo aprobado: el stock se ajustó a lo contado");
 	}
 
 	async function reject(id: string, reason: string) {
@@ -92,12 +92,12 @@
 	{/if}
 
 	<Table
-		label="Conteos fisicos"
+		label="Conteos físicos"
 		rows={visible.length}
 		{loading}
 		{error}
 		onretry={load}
-		empty={onlyPending ? "No hay conteos esperando aprobacion" : "Aun no se ha registrado ningun conteo"}
+		empty={onlyPending ? "No hay conteos esperando aprobación" : "Aún no se ha registrado ningún conteo"}
 	>
 		{#snippet head()}
 			<th>Fecha</th>
@@ -119,7 +119,7 @@
 	</Table>
 </div>
 
-<Modal bind:open={detailOpen} title="Conteo fisico" size="lg">
+<Modal bind:open={detailOpen} title="Conteo físico" size="lg">
 	{#if detail}
 		{@const status = STATUS_BADGE[detail.status]}
 		<div class="grid gap-4">

@@ -52,7 +52,7 @@
 	<header class="grid gap-2">
 		<Vault size={28} strokeWidth={1.5} class="text-accent" aria-hidden="true" />
 		<h2 id="open-cash-title" class="text-2xl font-semibold tracking-tight">Abrir caja</h2>
-		<p class="text-fg-muted">Cuenta el efectivo con el que empiezas el turno y registralo como base.</p>
+		<p class="text-fg-muted">Cuenta el efectivo con el que empiezas el turno y regístralo como base.</p>
 	</header>
 
 	{#if closedNotice}

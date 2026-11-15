@@ -22,7 +22,7 @@
 	let from = $state("");
 	let to = $state("");
 	let selectedId = $state<string | null>(null);
-	// "Cargar mas" sigue el rango ya aplicado, no lo que este escrito en los filtros.
+	// "Cargar más" sigue el rango ya aplicado, no lo que este escrito en los filtros.
 	let applied = localDayRange("", "");
 
 	async function load() {
@@ -47,7 +47,7 @@
 			sales = [...sales, ...page.items];
 			nextCursor = page.nextCursor;
 		} catch (err) {
-			moreError = err instanceof Error ? err.message : "No se pudieron cargar mas ventas";
+			moreError = err instanceof Error ? err.message : "No se pudieron cargar más ventas";
 		} finally {
 			loadingMore = false;
 		}
@@ -88,7 +88,7 @@
 		{loading}
 		{error}
 		onretry={load}
-		empty={from || to ? "No hay ventas en ese rango de fechas" : "Aun no hay ventas registradas"}
+		empty={from || to ? "No hay ventas en ese rango de fechas" : "Aún no hay ventas registradas"}
 	>
 		{#snippet head()}
 			<th>Fecha</th>
@@ -124,7 +124,7 @@
 					{#if moreError}
 						<Notice>{moreError}</Notice>
 					{/if}
-					<Button disabled={loadingMore} onclick={loadMore}>{loadingMore ? "Cargando…" : "Cargar mas"}</Button>
+					<Button disabled={loadingMore} onclick={loadMore}>{loadingMore ? "Cargando…" : "Cargar más"}</Button>
 				</div>
 			{/if}
 		{/snippet}

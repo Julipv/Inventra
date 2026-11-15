@@ -58,7 +58,7 @@ const logout = async (req, res, next) => {
 
     res.json({
       status: 'success',
-      data: { message: 'Sesion finalizada.' },
+      data: { message: 'Sesión finalizada.' },
     });
   } catch (error) {
     next(error);
