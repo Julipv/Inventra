@@ -2,7 +2,7 @@
 
 **Inventario y punto de venta para tiendas**, pensado para que cualquier persona lo use sin capacitación.
 Funciona en una o varias cajas dentro del mismo local, **sigue vendiendo aunque se caiga la red** y se
-actualiza solo sin perder datos.
+actualiza sin perder datos.
 
 - **Punto de venta** rápido con lector de código de barras, efectivo/tarjeta y comprobante.
 - **Inventario claro**: cantidad grande por producto y botones **＋ Entrada**, **− Salida** y **✎ Corregir**,
@@ -11,12 +11,13 @@ actualiza solo sin perder datos.
 - **Varias cajas**: las cajas secundarias encuentran solas a la caja principal en la red local.
 - **Sin conexión**: si la caja principal no responde, las demás siguen vendiendo y sincronizan al volver.
 - **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
-- **Actualizaciones seguras**: respaldo automático antes de actualizar y vuelta atrás si algo falla.
+- **Actualizaciones seguras**: el instalador nuevo respalda la base de datos antes de actualizar y vuelve atrás
+  si algo falla.
 
 | Para… | Lee |
 |---|---|
 | Instalar en una tienda | [docs/instalacion.md](docs/instalacion.md) |
-| Publicar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
+| Generar y entregar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
 | Protocolo de sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
 
 ---
@@ -118,8 +119,9 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
 ```
 
 Descarga (con caché y verificación de hash) Node, PostgreSQL y WinSW, arma el servidor y genera
-`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe` firmado para el
-actualizador. Detalle en [docs/publicar-version.md](docs/publicar-version.md).
+`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe`. El instalador es
+privado (Inventra se vende): se entrega a cada cliente por un canal privado. Detalle en
+[docs/publicar-version.md](docs/publicar-version.md).
 
 ---
 

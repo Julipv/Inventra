@@ -37,5 +37,6 @@ Desinstalar quita servicios y reglas, **nunca los datos**. Reinstalar los vuelve
 
 ## Actualizar
 
-Cuando hay versión nueva aparece **"Actualizar a X"** en el encabezado. En la Master se respalda la base de datos
-antes; si algo falla, vuelve sola a la versión anterior. Para publicar versiones: [publicar-version.md](publicar-version.md).
+Cierra Inventra y ejecuta el instalador de la versión nueva encima del anterior, empezando por la caja principal.
+En la Master se respalda la base de datos antes; si algo falla, vuelve sola a la versión anterior con los datos
+intactos y el instalador lo avisa. Cómo generar y entregar versiones: [publicar-version.md](publicar-version.md).

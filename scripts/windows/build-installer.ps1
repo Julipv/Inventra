@@ -91,13 +91,8 @@ if (-not $SkipTauri) {
     try {
         & npm.cmd run tauri build
         if ($LASTEXITCODE -ne 0) { throw 'tauri build falló' }
-        # Firma para el actualizador, aparte: dentro de "tauri build" se queda esperando una contraseña.
-        $version = (Get-Content 'src-tauri\tauri.conf.json' -Raw | ConvertFrom-Json).version
-        $setup = "src-tauri\target\release\bundle\nsis\Inventra_${version}_x64-setup.exe"
-        & npx.cmd tauri signer sign -f "$env:USERPROFILE\.tauri\inventra-updater.key" -p '""' $setup
-        if ($LASTEXITCODE -ne 0) { throw 'firmar el instalador falló' }
     } finally {
         Pop-Location
     }
-    Write-Host 'Instalador y su firma (.sig) en frontend\src-tauri\target\release\bundle\nsis'
+    Write-Host 'Instalador en frontend\src-tauri\target\release\bundle\nsis'
 }
