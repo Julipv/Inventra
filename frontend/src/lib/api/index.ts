@@ -31,6 +31,12 @@ export const companiesApi = {
     const res = await api.get("/companies/me/receipt");
     return unwrap<ReceiptHeader>(res);
   },
+  // Solo oculta IVA en pantalla: si falla la consulta se asume responsable en vez de bloquear la pagina.
+  ivaResponsible: (): Promise<boolean> =>
+    companiesApi.receiptHeader().then(
+      (company) => company.ivaResponsible,
+      () => true,
+    ),
   update: async (data: CompanyInput): Promise<Company> => {
     const res = await api.patch("/companies/me", data);
     return unwrap<Company>(res);

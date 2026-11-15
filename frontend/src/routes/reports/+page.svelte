@@ -67,7 +67,7 @@
 	onMount(() => {
 		load();
 		loadTax();
-		companiesApi.receiptHeader().then((company) => (ivaResponsible = company.ivaResponsible), () => {});
+		companiesApi.ivaResponsible().then((value) => (ivaResponsible = value));
 	});
 </script>
 
@@ -134,28 +134,27 @@
 	{:else if tab === "tax"}
 		{#if !ivaResponsible}
 			<Notice tone="warning">La empresa no es responsable de IVA</Notice>
-		{:else}
-			{#if !taxLoading && !taxError && tax && tax.historic.count > 0}
-				<Notice tone="warning">
-					{tax.historic.count} {tax.historic.count === 1 ? "venta" : "ventas"} ({formatCOP(tax.historic.total)}) anteriores al IVA no tienen desglose
-				</Notice>
-			{/if}
-			<Table label="IVA por tarifa" rows={tax?.rows.length ?? 0} loading={taxLoading} error={taxError} onretry={loadTax} empty="No hay ventas en este periodo">
-				{#snippet head()}
-					<th>Tarifa</th>
-					<th class="text-right">Base</th>
-					<th class="text-right">IVA</th>
-					<th class="text-right">Total</th>
-				{/snippet}
-				{#if tax}
-					{#each tax.rows as row (row.rate)}
-						{@render amounts(TAX_RATE_LABEL[row.rate], formatCOP(row.base), formatCOP(row.tax), formatCOP(row.total), "font-medium")}
-					{/each}
-					{@render amounts("Devoluciones", negated(tax.returns.base), negated(tax.returns.tax), negated(tax.returns.total), "text-fg-muted")}
-					{@render amounts("Neto", formatCOP(tax.net.base), formatCOP(tax.net.tax), formatCOP(tax.net.total), "font-semibold")}
-				{/if}
-			</Table>
 		{/if}
+		{#if !taxLoading && !taxError && tax && tax.historic.count > 0}
+			<Notice tone="warning">
+				{tax.historic.count} {tax.historic.count === 1 ? "venta" : "ventas"} ({formatCOP(tax.historic.total)}) anteriores al IVA no tienen desglose
+			</Notice>
+		{/if}
+		<Table label="IVA por tarifa" rows={tax?.rows.length ?? 0} loading={taxLoading} error={taxError} onretry={loadTax} empty="No hay ventas en este periodo">
+			{#snippet head()}
+				<th>Tarifa</th>
+				<th class="text-right">Base</th>
+				<th class="text-right">IVA</th>
+				<th class="text-right">Total</th>
+			{/snippet}
+			{#if tax}
+				{#each tax.rows as row (row.rate)}
+					{@render amounts(TAX_RATE_LABEL[row.rate], formatCOP(row.base), formatCOP(row.tax), formatCOP(row.total), "font-medium")}
+				{/each}
+				{@render amounts("Devoluciones", negated(tax.returns.base), negated(tax.returns.tax), negated(tax.returns.total), "text-fg-muted")}
+				{@render amounts("Neto", formatCOP(tax.net.base), formatCOP(tax.net.tax), formatCOP(tax.net.total), "font-semibold")}
+			{/if}
+		</Table>
 	{:else if tab === "top"}
 		<Table label="Productos mas vendidos" rows={top.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
 			{#snippet head()}

@@ -58,7 +58,7 @@
 
 	onMount(() => {
 		load();
-		companiesApi.receiptHeader().then((company) => (ivaResponsible = company.ivaResponsible), () => {});
+		companiesApi.ivaResponsible().then((value) => (ivaResponsible = value));
 	});
 
 	function openForm(product: Product | null) {
