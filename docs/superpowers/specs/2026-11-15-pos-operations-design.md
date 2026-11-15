@@ -80,3 +80,8 @@ offline (ver decisión D9), caché offline del catálogo.
 - **D12 Tauri:** `.msi` con `npm run tauri build`; requiere Rust (instalado) y MSVC Build
   Tools (pendiente de instalar por la dueña). Guía `docs/instalacion.md` en español, incluida
   la prueba con dos PCs.
+
+## Ampliación (2026-11-15, pedida por la dueña)
+
+- **D13 IVA opcional:** `Company.ivaResponsible Boolean @default(true)`. Si es `false` ("No responsable de IVA"), toda venta guarda `taxRate 0` / base = total / IVA 0 en cada línea sin importar la tarifa del producto; el comprobante muestra "No responsable de IVA" sin desglose; el formulario de producto oculta la tarifa; la pestaña IVA de reportes muestra un aviso en vez de la tabla. Se edita en Empresa (ADMIN).
+- **D14 Legal en la app:** textos en español para Colombia (borradores, requieren revisión de abogado): Términos y condiciones de uso, Licencia de uso del software, Política de privacidad y tratamiento de datos personales (Ley 1581 de 2012 y Decreto 1377 de 2013). Proveedor del software: persona natural Julipv, C.C. ***REMOVED***, Medellín, github.com/Julipv. Inventra se instala localmente: cada tienda es **Responsable** de los datos de sus clientes; la proveedora no accede a ellos salvo soporte autorizado. Sección "Legal" en la app (también accesible sin sesión desde login/instalador); aceptación obligatoria en el instalador (casilla); el backend guarda `Company.termsVersion`, `termsAcceptedAt`, `termsAcceptedById`. Versión de los textos: `LEGAL_VERSION = "2026-11-15"`.
