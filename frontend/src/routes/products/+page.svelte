@@ -1,7 +1,7 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { Plus, Search } from "@lucide/svelte";
-	import { productsApi, type Product, type ProductUnit } from "$lib/api/products";
+	import { productsApi, type Product, type ProductUnit, type TaxRate } from "$lib/api/products";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
@@ -10,13 +10,14 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatCOP, UNIT_LABEL } from "$lib/format";
+	import { formatCOP, TAX_RATE_LABEL, UNIT_LABEL } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
-	type Form = { name: string; code: string; unit: ProductUnit; price: number | null; category: string };
+	type Form = { name: string; code: string; unit: ProductUnit; price: number | null; taxRate: TaxRate; category: string };
 
 	const UNITS = Object.keys(UNIT_LABEL) as ProductUnit[];
-	const emptyForm = (): Form => ({ name: "", code: "", unit: "UNIT", price: null, category: "" });
+	const TAX_RATES = Object.keys(TAX_RATE_LABEL).map(Number) as TaxRate[];
+	const emptyForm = (): Form => ({ name: "", code: "", unit: "UNIT", price: null, taxRate: 19, category: "" });
 	const formId = $props.id();
 
 	let products = $state<Product[]>([]);
@@ -58,7 +59,7 @@
 	function openForm(product: Product | null) {
 		editing = product;
 		form = product
-			? { name: product.name, code: product.code, unit: product.unit, price: Number(product.price), category: product.category ?? "" }
+			? { name: product.name, code: product.code, unit: product.unit, price: Number(product.price), taxRate: product.taxRate, category: product.category ?? "" }
 			: emptyForm();
 		formError = null;
 		formOpen = true;
@@ -75,7 +76,7 @@
 		}
 		saving = true;
 		formError = null;
-		const fields = { name: form.name.trim(), unit: form.unit, price: form.price, category: form.category.trim() };
+		const fields = { name: form.name.trim(), unit: form.unit, price: form.price, taxRate: form.taxRate, category: form.category.trim() };
 		try {
 			if (editing) {
 				replace(await productsApi.update(editing.id, fields), editing);
@@ -142,6 +143,7 @@
 			<th>Categoria</th>
 			<th class="text-right">Precio</th>
 			<th class="text-right">Existencias</th>
+			<th class="text-right">IVA</th>
 			<th>Estado</th>
 			{#if canManage}<th><span class="sr-only">Acciones</span></th>{/if}
 		{/snippet}
@@ -152,6 +154,7 @@
 				<td>{product.category || "—"}</td>
 				<td class="text-right">{formatCOP(product.price)}</td>
 				<td class="text-right whitespace-nowrap">{product.stocks?.[0]?.quantity ?? 0} {UNIT_LABEL[product.unit]}</td>
+				<td class="text-right whitespace-nowrap">{TAX_RATE_LABEL[product.taxRate]}</td>
 				<td>
 					<Badge tone={product.isActive ? "success" : "neutral"}>{product.isActive ? "Activo" : "Inactivo"}</Badge>
 				</td>
@@ -190,6 +193,13 @@
 		</Field>
 		<Field label="Precio de venta">
 			<input bind:value={form.price} type="number" min="0" step="any" inputmode="numeric" required class="input tabular-nums" />
+		</Field>
+		<Field label="IVA">
+			<select bind:value={form.taxRate} class="input">
+				{#each TAX_RATES as rate (rate)}
+					<option value={rate}>{TAX_RATE_LABEL[rate]}</option>
+				{/each}
+			</select>
 		</Field>
 		{#if formError}
 			<div class="sm:col-span-2"><Notice>{formError}</Notice></div>

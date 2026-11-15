@@ -1,4 +1,5 @@
 import { api, unwrap } from "./client";
+import type { TaxRate } from "./products";
 
 export type PaymentMethod = "CASH" | "CARD" | "TRANSFER" | "MIXED" | "OTHER";
 
@@ -16,11 +17,23 @@ export interface CreateSalePayload {
   notes?: string;
 }
 
+export interface SaleItem {
+  id: string;
+  productId: string;
+  quantity: string | number;
+  unitPrice: string | number;
+  taxRate: TaxRate;
+  baseAmount: string | number;
+  taxAmount: string | number;
+  lineTotal: string | number;
+}
+
 export interface Sale {
   id: string;
   companyId: string;
   total: string | number;
   subtotal: string | number;
+  taxTotal: string | number;
   paidAmount?: string | number | null;
   changeAmount?: string | number | null;
   paymentMethod: PaymentMethod;
@@ -28,7 +41,7 @@ export interface Sale {
   createdAt: string;
   customer?: { id: string; name: string } | null;
   createdBy?: { id: string; name: string; role: string };
-  items?: Array<{ id: string; productId: string; quantity: string | number; unitPrice: string | number; lineTotal: string | number }>;
+  items?: SaleItem[];
 }
 
 export interface SalePage {

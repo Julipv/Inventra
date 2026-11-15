@@ -22,6 +22,7 @@ function product(overrides: Partial<Product> = {}): Product {
     category: null,
     unit: "UNIT",
     price: "2500",
+    taxRate: 19,
     isActive: true,
     createdAt: "2026-11-01T00:00:00.000Z",
     stocks: [{ quantity: "10", updatedAt: "2026-11-01T00:00:00.000Z" }],

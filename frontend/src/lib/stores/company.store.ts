@@ -1,5 +1,5 @@
 import { writable } from "svelte/store";
-import { companiesApi, type Company } from "$lib/api";
+import { companiesApi, type Company, type CompanyInput } from "$lib/api";
 
 interface CompanyState {
   current: Company | null;
@@ -25,8 +25,8 @@ export const companyStore = {
     }
   },
 
-  async update(name: string) {
-    const company = await companiesApi.update({ name });
+  async update(data: CompanyInput) {
+    const company = await companiesApi.update(data);
     state.update((s) => ({ ...s, current: company }));
     return company;
   },

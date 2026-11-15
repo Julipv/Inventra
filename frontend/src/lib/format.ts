@@ -1,7 +1,7 @@
 import type { AuthUser } from "$lib/api/auth";
 import type { MovementType } from "$lib/api/inventory";
-import type { ProductUnit } from "$lib/api/products";
-import type { PaymentMethod } from "$lib/api/sales";
+import type { ProductUnit, TaxRate } from "$lib/api/products";
+import type { PaymentMethod, SaleItem } from "$lib/api/sales";
 
 const cop = new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 });
 const copShort = new Intl.NumberFormat("es-CO", { notation: "compact", maximumFractionDigits: 1 });
@@ -30,6 +30,12 @@ export const UNIT_LABEL: Record<ProductUnit, string> = {
   BOX: "caja",
   PACK: "paq",
   BUNDLE: "bulto",
+};
+
+export const TAX_RATE_LABEL: Record<TaxRate, string> = {
+  0: "Excluido 0 %",
+  5: "5 %",
+  19: "19 %",
 };
 
 export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
@@ -85,3 +91,14 @@ export const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
   OFFLINE: { label: "Sin conexion", tone: "danger" },
   PAUSED: { label: "En pausa", tone: "neutral" },
 };
+
+export function taxBreakdown(items: Pick<SaleItem, "taxRate" | "baseAmount" | "taxAmount">[]) {
+  const byRate = new Map<TaxRate, { rate: TaxRate; base: number; tax: number }>();
+  for (const { taxRate, baseAmount, taxAmount } of items) {
+    const row = byRate.get(taxRate) ?? { rate: taxRate, base: 0, tax: 0 };
+    row.base += Number(baseAmount);
+    row.tax += Number(taxAmount);
+    byRate.set(taxRate, row);
+  }
+  return [...byRate.values()].sort((a, b) => a.rate - b.rate);
+}

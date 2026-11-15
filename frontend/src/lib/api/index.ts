@@ -5,18 +5,30 @@ import { customersApi, type Customer } from "./company";
 export { customersApi };
 export type { Customer };
 
-export interface Company {
-  id: string;
+export interface ReceiptHeader {
   name: string;
+  nit: string | null;
+  address: string | null;
+  phone: string | null;
+}
+
+export interface Company extends ReceiptHeader {
+  id: string;
   createdAt: string;
 }
+
+export type CompanyInput = Pick<Company, "name"> & Partial<Record<"nit" | "address" | "phone", string>>;
 
 export const companiesApi = {
   get: async (): Promise<Company> => {
     const res = await api.get("/companies/me");
     return unwrap<Company>(res);
   },
-  update: async (data: { name: string }): Promise<Company> => {
+  receiptHeader: async (): Promise<ReceiptHeader> => {
+    const res = await api.get("/companies/me/receipt");
+    return unwrap<ReceiptHeader>(res);
+  },
+  update: async (data: CompanyInput): Promise<Company> => {
     const res = await api.patch("/companies/me", data);
     return unwrap<Company>(res);
   },

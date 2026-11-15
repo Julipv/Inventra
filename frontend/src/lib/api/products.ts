@@ -3,6 +3,8 @@ import type { AuthUser } from "./auth";
 
 export type ProductUnit = "UNIT" | "KG" | "BOX" | "PACK" | "BUNDLE";
 
+export type TaxRate = 0 | 5 | 19;
+
 export interface Product {
   id: string;
   companyId: string;
@@ -12,6 +14,7 @@ export interface Product {
   category: string | null;
   unit: ProductUnit;
   price: string | number;
+  taxRate: TaxRate;
   isActive: boolean;
   createdAt: string;
   stocks?: Array<{ quantity: string | number; updatedAt: string }>;
@@ -24,6 +27,7 @@ export interface ProductInput {
   category?: string;
   unit: ProductUnit;
   price: number;
+  taxRate: TaxRate;
 }
 
 export const productsApi = {

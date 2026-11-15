@@ -50,6 +50,16 @@ test('company receipt fields are saved and blanks become null', async () => {
   );
 });
 
+test('cashier reads only the receipt header, not the company admin endpoint', async () => {
+  const { tokens, company } = await createCompany();
+  await api(server.baseUrl, tokens.admin).patch('/companies/me', { name: company.name, nit: '900123456-7' });
+  const http = api(server.baseUrl, tokens.cashier);
+  const res = await http.get('/companies/me/receipt');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, { name: company.name, nit: '900123456-7', address: null, phone: null });
+  assert.equal((await http.get('/companies/me')).status, 403);
+});
+
 test('cashier cannot create products', async () => {
   const { tokens } = await createCompany();
   const res = await api(server.baseUrl, tokens.cashier).post('/products', { name: 'Nuevo', code: 'NEW-1', unit: 'UNIT', price: 10 });

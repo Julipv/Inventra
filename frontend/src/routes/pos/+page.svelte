@@ -1,20 +1,21 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { CircleCheck, CloudOff } from "@lucide/svelte";
-	import { customersApi, type Customer } from "$lib/api";
+	import { CloudOff } from "@lucide/svelte";
+	import { companiesApi, customersApi, type Customer, type ReceiptHeader } from "$lib/api";
 	import { productsApi, type Product } from "$lib/api/products";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import { hasRole, SALE_ROLES } from "$lib/components/layout/nav";
-	import { formatCOP } from "$lib/format";
-	import { authStore } from "$lib/stores/auth.store";
+		import { authStore } from "$lib/stores/auth.store";
 	import Cart from "$features/pos/Cart.svelte";
 	import Catalog from "$features/pos/Catalog.svelte";
+	import Receipt from "$features/pos/Receipt.svelte";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
 	import { addProduct, emptyCart, removeLine, setQty } from "$features/pos/cart";
 
 	let products = $state<Product[]>([]);
 	let customers = $state<Customer[]>([]);
+	let company = $state<ReceiptHeader | null>(null);
 	let loading = $state(true);
 	let loadError = $state<string | null>(null);
 	let cart = $state(emptyCart());
@@ -24,11 +25,16 @@
 	let catalog = $state<Catalog>();
 
 	const canSell = $derived(hasRole(SALE_ROLES, $authStore.user?.role));
+	const productNames = $derived(new Map(products.map((p) => [p.id, p.name])));
 	const selectedLine = $derived(cart.lines.find((l) => l.productId === selectedId));
 
 	async function load() {
 		try {
-			[products, customers] = await Promise.all([productsApi.list(), customersApi.list()]);
+			[products, customers, company] = await Promise.all([
+				productsApi.list(),
+				customersApi.list(),
+				companiesApi.receiptHeader(),
+			]);
 			loadError = null;
 		} catch (err) {
 			loadError = err instanceof Error ? err.message : "No se pudo cargar el catalogo";
@@ -123,24 +129,7 @@
 	>
 		{#if result.kind === "sold"}
 			{@const sale = result.sale}
-			<div class="grid gap-4">
-				<p class="flex items-center gap-2 text-success">
-					<CircleCheck size={22} aria-hidden="true" />
-					Venta #{sale.id.slice(0, 8)}
-				</p>
-				<dl class="grid grid-cols-[1fr_auto] items-baseline gap-x-4 gap-y-2 tabular-nums">
-					<dt class="text-fg-muted">Total</dt>
-					<dd class="text-right text-3xl font-semibold tracking-tight">{formatCOP(sale.total)}</dd>
-					{#if sale.paidAmount != null}
-						<dt class="text-fg-muted">Recibido</dt>
-						<dd class="text-right text-lg">{formatCOP(sale.paidAmount)}</dd>
-					{/if}
-					{#if sale.changeAmount != null}
-						<dt class="text-fg-muted">Cambio</dt>
-						<dd class="text-right text-2xl font-semibold">{formatCOP(sale.changeAmount)}</dd>
-					{/if}
-				</dl>
-			</div>
+			<Receipt {sale} {company} names={productNames} />
 		{:else}
 			<p class="flex items-start gap-3 text-warning">
 				<CloudOff size={22} class="mt-0.5 shrink-0" aria-hidden="true" />

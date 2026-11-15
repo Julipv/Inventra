@@ -6,9 +6,12 @@ const { requireAuth, requireRoles } = require('../../core/middlewares/authentica
 const { ROLES } = require('../../shared/constants/roles.constants');
 
 router.use(requireAuth);
-router.use(requireRoles(ROLES.ADMIN));
+
+// Cualquier rol imprime comprobantes: solo se exponen los datos del encabezado.
+router.get('/me/receipt', companiesController.getReceiptHeader);
 
 // La creacion inicial vive en /auth/setup. Aqui se administra la empresa actual.
+router.use(requireRoles(ROLES.ADMIN));
 router.get('/me', companiesController.getCurrentCompany);
 router.patch('/me', companiesController.updateCurrentCompany);
 
