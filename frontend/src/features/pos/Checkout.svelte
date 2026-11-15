@@ -15,11 +15,11 @@
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import { queueStore } from "$features/offline/queue.store";
-	import { quickCashAmounts, totals, type Cart } from "./cart";
+	import { markSubmitted, quickCashAmounts, rejectSubmit, totals, type Cart } from "./cart";
 
 	let {
 		open = $bindable(false),
-		cart,
+		cart = $bindable(),
 		customers,
 		ondone,
 	}: { open: boolean; cart: Cart; customers: Customer[]; ondone: (result: CheckoutResult) => void } = $props();
@@ -50,14 +50,16 @@
 
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
-		if (submitting || !cart.idempotencyKey || shortfall > 0) return;
+		const key = cart.idempotencyKey;
+		if (submitting || !key || shortfall > 0) return;
+		cart = markSubmitted(cart);
 		submitting = true;
 		error = null;
 		const items = cart.lines.map(({ productId, quantity }) => ({ productId, quantity }));
 		const paidAmount = isCash && paid != null ? paid : undefined;
 		try {
 			const sale = await salesApi.create({
-				idempotency_key: cart.idempotencyKey,
+				idempotency_key: key,
 				payment_method: method,
 				customer_id: customerId || undefined,
 				paid_amount: paidAmount,
@@ -66,8 +68,9 @@
 			finish({ kind: "sold", sale });
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 0 && configService.load().nodeRole === "SECONDARY") {
-				queueOffline(items, paidAmount);
+				queueOffline(key, items, paidAmount);
 			} else {
+				if (err instanceof ApiError && err.status >= 400 && err.status < 500) cart = rejectSubmit(cart);
 				error = err instanceof Error ? err.message : "No se pudo registrar la venta";
 			}
 		} finally {
@@ -75,7 +78,11 @@
 		}
 	}
 
-	function queueOffline(items: Array<{ productId: string; quantity: number }>, paidAmount: number | undefined) {
+	function queueOffline(
+		key: string,
+		items: Array<{ productId: string; quantity: number }>,
+		paidAmount: number | undefined,
+	) {
 		const userId = authStore.current().user?.id;
 		if (!userId) {
 			error = "Sesion no valida: inicia sesion de nuevo para guardar la venta";
@@ -85,7 +92,7 @@
 			// Misma clave que el intento en linea: si ese intento si llego al servidor, la sincronizacion no lo duplica.
 			queueStore.enqueue(
 				{ userId, items, paymentMethod: method, paidAmount, customerId: customerId || null },
-				cart.idempotencyKey!,
+				key,
 			);
 			finish({ kind: "queued" });
 		} catch (err) {

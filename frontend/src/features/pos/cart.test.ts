@@ -1,6 +1,16 @@
 import { describe, expect, it } from "vitest";
 import type { Product } from "$lib/api/products";
-import { addProduct, emptyCart, findByCode, quickCashAmounts, removeLine, setQty, totals } from "./cart";
+import {
+  addProduct,
+  emptyCart,
+  findByCode,
+  markSubmitted,
+  quickCashAmounts,
+  rejectSubmit,
+  removeLine,
+  setQty,
+  totals,
+} from "./cart";
 
 function product(overrides: Partial<Product> = {}): Product {
   return {
@@ -44,6 +54,37 @@ describe("cart", () => {
     expect(second.lines).toHaveLength(2);
     expect(second.idempotencyKey).toBe(first.idempotencyKey);
     expect(removeLine(second, "p1").idempotencyKey).toBe(first.idempotencyKey);
+  });
+
+  it("removing the last line resets the cart and its key", () => {
+    const cart = addProduct(emptyCart(), product());
+    expect(removeLine(cart, "p1")).toEqual(emptyCart());
+  });
+
+  it("mints a fresh key when a submitted cart is changed", () => {
+    const attempted = markSubmitted(addProduct(addProduct(emptyCart(), product()), product({ id: "p2" })));
+    const key = attempted.idempotencyKey;
+    for (const changed of [
+      addProduct(attempted, product({ id: "p3" })),
+      setQty(attempted, "p1", 2),
+      removeLine(attempted, "p2"),
+    ]) {
+      expect(changed.idempotencyKey).not.toBe(key);
+      expect(changed.submitAttempted).toBe(false);
+    }
+  });
+
+  it("keeps the key when an unchanged cart is retried", () => {
+    const attempted = markSubmitted(addProduct(emptyCart(), product()));
+    expect(markSubmitted(attempted).idempotencyKey).toBe(attempted.idempotencyKey);
+    expect(setQty(attempted, "p1", 1)).toBe(attempted);
+  });
+
+  it("mints a fresh key after a definitive rejection", () => {
+    const attempted = markSubmitted(addProduct(emptyCart(), product()));
+    const rejected = rejectSubmit(attempted);
+    expect(rejected.idempotencyKey).not.toBe(attempted.idempotencyKey);
+    expect(rejected).toMatchObject({ submitAttempted: false, lines: attempted.lines });
   });
 
   it("setQty keeps two decimals and ignores non-positive values", () => {

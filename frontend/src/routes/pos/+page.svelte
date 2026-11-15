@@ -44,8 +44,11 @@
 	});
 
 	function add(product: Product) {
-		cart = addProduct(cart, product);
-		if (cart.lines.some((l) => l.productId === product.id)) selectedId = product.id;
+		const next = addProduct(cart, product);
+		if (next === cart) return false;
+		cart = next;
+		selectedId = product.id;
+		return true;
 	}
 
 	function remove(productId: string) {
@@ -109,7 +112,7 @@
 		/>
 	</div>
 
-	<Checkout bind:open={checkoutOpen} {cart} {customers} ondone={done} />
+	<Checkout bind:open={checkoutOpen} bind:cart {customers} ondone={done} />
 {/if}
 
 {#if result}

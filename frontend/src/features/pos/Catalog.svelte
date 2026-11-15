@@ -9,10 +9,10 @@
 		loading,
 		error,
 		onadd,
-	}: { products: Product[]; loading: boolean; error: string | null; onadd: (product: Product) => void } = $props();
+	}: { products: Product[]; loading: boolean; error: string | null; onadd: (product: Product) => boolean } = $props();
 
 	let search = $state("");
-	let missedCode = $state<string | null>(null);
+	let notice = $state<string | null>(null);
 	let input: HTMLInputElement;
 
 	const filtered = $derived.by(() => {
@@ -26,17 +26,20 @@
 		input.select();
 	}
 
+	function add(product: Product) {
+		notice = onadd(product) ? null : `Sin mas existencias de ${product.name}`;
+	}
+
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key !== "Enter" || !search.trim()) return;
 		event.preventDefault();
 		const match = findByCode(products, search);
 		if (match && match.isActive && stockOf(match) > 0) {
-			onadd(match);
-			missedCode = null;
+			add(match);
 			search = "";
 		} else if (match || filtered.length === 0) {
 			// Escaneo fallido: limpiar para que el siguiente codigo no se concatene.
-			missedCode = search.trim();
+			notice = `No hay un producto disponible con el codigo ${search.trim()}`;
 			search = "";
 		}
 	}
@@ -55,7 +58,7 @@
 				bind:this={input}
 				bind:value={search}
 				{onkeydown}
-				oninput={() => (missedCode = null)}
+				oninput={() => (notice = null)}
 				id="pos-search"
 				type="search"
 				autocomplete="off"
@@ -65,7 +68,7 @@
 			/>
 		</div>
 		<p id="pos-search-status" role="status" class="mt-1.5 min-h-5 text-sm text-danger">
-			{#if missedCode}No hay un producto disponible con el codigo {missedCode}{/if}
+			{notice ?? ""}
 		</p>
 	</div>
 
@@ -86,7 +89,7 @@
 					<button
 						type="button"
 						disabled={stock <= 0}
-						onclick={() => onadd(product)}
+						onclick={() => add(product)}
 						class="flex h-full w-full cursor-pointer flex-col gap-1 rounded-lg border border-border bg-surface p-3 text-left transition-colors duration-100 hover:border-accent hover:bg-surface-2 active:bg-surface-2 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:border-border disabled:hover:bg-surface"
 					>
 						<span class="line-clamp-2 text-base leading-snug font-medium text-fg">{product.name}</span>
