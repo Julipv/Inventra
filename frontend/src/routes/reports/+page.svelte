@@ -1,36 +1,38 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import { reportsApi, type LowStockItem, type SalesByDayPoint, type TopProduct } from "$lib/api/reports";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Table from "$lib/components/ui/Table.svelte";
+	import Tabs from "$lib/components/ui/Tabs.svelte";
+	import { formatCOP, formatDate, localDayRange, UNIT_LABEL } from "$lib/format";
 
-	let tab: "sales" | "top" | "inventory" = "sales";
-	let sales: SalesByDayPoint[] = [];
-	let top: TopProduct[] = [];
-	let lowStock: LowStockItem[] = [];
-	let loading = true;
-	let error: string | null = null;
+	const LOW_STOCK_THRESHOLD = 5;
+	const isoDay = (d: Date) => d.toLocaleDateString("en-CA");
+	const monthAgo = new Date();
+	monthAgo.setDate(monthAgo.getDate() - 30);
 
-	let from: string = "";
-	let to: string = "";
+	let tab = $state<"sales" | "top" | "stock">("sales");
+	let from = $state(isoDay(monthAgo));
+	let to = $state(isoDay(new Date()));
+	let sales = $state<SalesByDayPoint[]>([]);
+	let top = $state<TopProduct[]>([]);
+	let lowStock = $state<LowStockItem[]>([]);
+	let loading = $state(true);
+	let error = $state<string | null>(null);
 
-	function todayISO() {
-		return new Date().toISOString().slice(0, 10);
-	}
-
-	function thirtyDaysAgo() {
-		const d = new Date();
-		d.setDate(d.getDate() - 30);
-		return d.toISOString().slice(0, 10);
-	}
+	const totalSales = $derived(sales.reduce((sum, p) => sum + p.total, 0));
+	const totalCount = $derived(sales.reduce((sum, p) => sum + p.count, 0));
 
 	async function load() {
 		loading = true;
 		error = null;
+		const range = localDayRange(from, to);
 		try {
-			const params = { from: from || undefined, to: to || undefined };
 			[sales, top, lowStock] = await Promise.all([
-				reportsApi.salesByDay(params),
-				reportsApi.topProducts({ ...params, limit: 10 }),
-				reportsApi.lowStock(5),
+				reportsApi.salesByDay(range),
+				reportsApi.topProducts({ ...range, limit: 10 }),
+				reportsApi.lowStock(LOW_STOCK_THRESHOLD),
 			]);
 		} catch (err) {
 			error = err instanceof Error ? err.message : "No se pudieron cargar los reportes";
@@ -39,276 +41,109 @@
 		}
 	}
 
-	onMount(() => {
-		from = thirtyDaysAgo();
-		to = todayISO();
+	function apply(event: SubmitEvent) {
+		event.preventDefault();
 		load();
-	});
-
-	function formatCurrency(value: number) {
-		return new Intl.NumberFormat("es-CO", { style: "currency", currency: "COP", maximumFractionDigits: 0 }).format(value);
 	}
 
-	$: totalSales = sales.reduce((s, p) => s + p.total, 0);
-	$: totalCount = sales.reduce((s, p) => s + p.count, 0);
+	onMount(load);
 </script>
 
-<div class="page">
-	<header>
-		<div>
-			<h1>Reportes</h1>
-			<p>Analisis operativo del negocio</p>
-		</div>
-		<div class="filters">
-			<label>
-				<span>Desde</span>
-				<input type="date" bind:value={from} />
-			</label>
-			<label>
-				<span>Hasta</span>
-				<input type="date" bind:value={to} />
-			</label>
-			<button class="primary" on:click={load}>Aplicar</button>
-		</div>
-	</header>
+<div class="flex h-full min-h-0 flex-col gap-4">
+	<div class="flex flex-wrap items-end justify-between gap-4">
+		<Tabs
+			label="Reportes"
+			bind:value={tab}
+			tabs={[
+				{ id: "sales", label: "Ventas por dia" },
+				{ id: "top", label: "Mas vendidos" },
+				{ id: "stock", label: "Pocas existencias" },
+			]}
+		/>
+		{#if tab !== "stock"}
+			<form onsubmit={apply} class="flex flex-wrap items-end gap-3">
+				<Field label="Desde">
+					<input bind:value={from} type="date" required max={to} class="input" />
+				</Field>
+				<Field label="Hasta">
+					<input bind:value={to} type="date" required min={from} class="input" />
+				</Field>
+				<Button type="submit">Aplicar</Button>
+			</form>
+		{/if}
+	</div>
 
-	{#if error}
-		<p class="error">{error}</p>
-	{/if}
-
-	<nav class="tabs">
-		<button class:active={tab === "sales"} on:click={() => (tab = "sales")}>Ventas</button>
-		<button class:active={tab === "top"} on:click={() => (tab = "top")}>Top productos</button>
-		<button class:active={tab === "inventory"} on:click={() => (tab = "inventory")}>Stock bajo</button>
-	</nav>
-
-	{#if loading}
-		<p class="muted">Cargando...</p>
-	{:else if tab === "sales"}
-		<div class="cards">
-			<div class="card">
-				<span>Total periodo</span>
-				<strong>{formatCurrency(totalSales)}</strong>
-			</div>
-			<div class="card">
-				<span>Numero de ventas</span>
-				<strong>{totalCount}</strong>
-			</div>
-			<div class="card">
-				<span>Promedio</span>
-				<strong>{formatCurrency(totalCount > 0 ? totalSales / totalCount : 0)}</strong>
-			</div>
-		</div>
-		<table>
-			<thead>
+	{#if tab === "sales"}
+		{#if !loading && !error}
+			<dl class="grid rounded-xl border border-border bg-surface sm:grid-cols-3 sm:divide-x sm:divide-border">
+				<div class="grid gap-1 p-5">
+					<dt class="text-sm text-fg-muted">Total del periodo</dt>
+					<dd class="text-2xl font-semibold tracking-tight tabular-nums">{formatCOP(totalSales)}</dd>
+				</div>
+				<div class="grid gap-1 p-5">
+					<dt class="text-sm text-fg-muted">Numero de ventas</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{totalCount}</dd>
+				</div>
+				<div class="grid gap-1 p-5">
+					<dt class="text-sm text-fg-muted">Venta promedio</dt>
+					<dd class="text-2xl font-semibold tabular-nums">{formatCOP(totalCount > 0 ? totalSales / totalCount : 0)}</dd>
+				</div>
+			</dl>
+		{/if}
+		<Table label="Ventas por dia" rows={sales.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
+			{#snippet head()}
+				<th>Dia</th>
+				<th class="text-right">Ventas</th>
+				<th class="text-right">Total</th>
+			{/snippet}
+			{#each sales as point (point.day)}
 				<tr>
-					<th>Dia</th>
-					<th class="right">Ventas</th>
-					<th class="right">Total</th>
+					<td class="capitalize">{formatDate(`${point.day}T12:00:00`)}</td>
+					<td class="text-right">{point.count}</td>
+					<td class="text-right font-medium">{formatCOP(point.total)}</td>
 				</tr>
-			</thead>
-			<tbody>
-				{#each sales as p}
-					<tr>
-						<td>{p.day}</td>
-						<td class="right">{p.count}</td>
-						<td class="right">{formatCurrency(p.total)}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+			{/each}
+		</Table>
 	{:else if tab === "top"}
-		<table>
-			<thead>
+		<Table label="Productos mas vendidos" rows={top.length} {loading} {error} onretry={load} empty="No hay ventas en este periodo">
+			{#snippet head()}
+				<th>Codigo</th>
+				<th>Producto</th>
+				<th class="text-right">Cantidad vendida</th>
+				<th class="text-right">Ingresos</th>
+			{/snippet}
+			{#each top as product (product.productId)}
 				<tr>
-					<th>Codigo</th>
-					<th>Producto</th>
-					<th class="right">Cantidad vendida</th>
-					<th class="right">Ingresos</th>
+					<td class="text-sm text-fg-muted">{product.code}</td>
+					<td class="font-medium">{product.name}</td>
+					<td class="text-right whitespace-nowrap">{product.quantity} {UNIT_LABEL[product.unit]}</td>
+					<td class="text-right font-medium">{formatCOP(product.revenue)}</td>
 				</tr>
-			</thead>
-			<tbody>
-				{#each top as p}
-					<tr>
-						<td><code>{p.code}</code></td>
-						<td>{p.name}</td>
-						<td class="right">{p.quantity.toFixed(2)} {p.unit}</td>
-						<td class="right"><strong>{formatCurrency(p.revenue)}</strong></td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+			{/each}
+		</Table>
 	{:else}
-		<table>
-			<thead>
+		<Table
+			label="Productos con pocas existencias"
+			rows={lowStock.length}
+			{loading}
+			{error}
+			onretry={load}
+			empty="Todos los productos tienen existencias suficientes"
+		>
+			{#snippet head()}
+				<th>Codigo</th>
+				<th>Producto</th>
+				<th class="text-right">Existencias</th>
+			{/snippet}
+			{#each lowStock as item (item.id)}
 				<tr>
-					<th>Codigo</th>
-					<th>Producto</th>
-					<th>Unidad</th>
-					<th class="right">Existencia</th>
+					<td class="text-sm text-fg-muted">{item.code}</td>
+					<td class="font-medium">{item.name}</td>
+					<td class="text-right whitespace-nowrap {item.quantity <= 0 ? 'font-medium text-danger' : ''}">
+						{item.quantity <= 0 ? "Sin stock" : `${item.quantity} ${UNIT_LABEL[item.unit]}`}
+					</td>
 				</tr>
-			</thead>
-			<tbody>
-				{#each lowStock as p}
-					<tr>
-						<td><code>{p.code}</code></td>
-						<td>{p.name}</td>
-						<td>{p.unit}</td>
-						<td class="right" class:critical={p.quantity <= 0}>{p.quantity}</td>
-					</tr>
-				{/each}
-			</tbody>
-		</table>
+			{/each}
+		</Table>
 	{/if}
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		flex-wrap: wrap;
-		gap: 12px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.7rem;
-	}
-
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.filters {
-		display: flex;
-		gap: 8px;
-		align-items: flex-end;
-	}
-
-	.filters label {
-		display: flex;
-		flex-direction: column;
-		gap: 4px;
-		font-size: 0.78rem;
-		color: #94a3b8;
-	}
-
-	input {
-		padding: 8px 10px;
-		border-radius: 8px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	button.primary {
-		padding: 9px 14px;
-		background: #22c55e;
-		color: white;
-		border: none;
-		border-radius: 10px;
-		font-weight: 600;
-		cursor: pointer;
-	}
-
-	.tabs {
-		display: flex;
-		gap: 4px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-	}
-
-	.tabs button {
-		padding: 10px 18px;
-		background: transparent;
-		color: #94a3b8;
-		border: none;
-		border-bottom: 2px solid transparent;
-		cursor: pointer;
-		font-weight: 500;
-	}
-
-	.tabs button.active {
-		color: #22c55e;
-		border-bottom-color: #22c55e;
-	}
-
-	.cards {
-		display: grid;
-		grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-		gap: 12px;
-	}
-
-	.card {
-		padding: 16px;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 12px;
-		display: flex;
-		flex-direction: column;
-		gap: 6px;
-	}
-
-	.card span {
-		color: #94a3b8;
-		font-size: 0.85rem;
-	}
-
-	.card strong {
-		font-size: 1.4rem;
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 12px;
-		overflow: hidden;
-	}
-
-	th,
-	td {
-		text-align: left;
-		padding: 12px 14px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-	}
-
-	th {
-		font-size: 0.78rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: #94a3b8;
-	}
-
-	.right {
-		text-align: right;
-	}
-
-	code {
-		background: rgba(255, 255, 255, 0.05);
-		padding: 2px 6px;
-		border-radius: 4px;
-		font-size: 0.85rem;
-	}
-
-	.critical {
-		color: #ef4444;
-		font-weight: 600;
-	}
-
-	.muted {
-		color: #94a3b8;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-</style>

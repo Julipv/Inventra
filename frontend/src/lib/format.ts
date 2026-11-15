@@ -13,6 +13,12 @@ export const formatCOPShort = (value: number) => "$" + copShort.format(value);
 export const formatDateTime = (value: string) => dateTime.format(new Date(value));
 export const formatDate = (value: string) => date.format(new Date(value));
 
+// Los filtros usan dias locales: se envian como instantes para incluir completo el dia "hasta".
+export const localDayRange = (from: string, to: string) => ({
+  from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+  to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
+});
+
 export const UNIT_LABEL: Record<ProductUnit, string> = {
   UNIT: "und",
   KG: "kg",

@@ -1,152 +1,70 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { goto } from "$app/navigation";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import ListState from "$lib/components/ui/ListState.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import Panel from "$lib/components/ui/Panel.svelte";
+	import { formatDate } from "$lib/format";
 	import { companyStore } from "$lib/stores/company.store";
-	import { authStore } from "$lib/stores/auth.store";
 
-	$: if ($authStore.status === "unauthenticated") goto("/login");
+	let name = $state("");
+	let saving = $state(false);
+	let result = $state<{ tone: "success" | "danger"; text: string } | null>(null);
 
-	let name = "";
-	let saving = false;
-	let error: string | null = null;
-	let success: string | null = null;
-
-	onMount(async () => {
+	async function load() {
 		try {
-			const c = await companyStore.load();
-			name = c.name;
-		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo cargar la empresa";
+			name = (await companyStore.load()).name;
+		} catch {
+			// El store conserva el error y ListState lo muestra con Reintentar.
 		}
-	});
+	}
 
-	async function save() {
-		error = null;
-		success = null;
-		if (name.trim().length < 2) {
-			error = "Nombre requerido";
-			return;
-		}
+	onMount(load);
+
+	async function save(event: SubmitEvent) {
+		event.preventDefault();
 		saving = true;
+		result = null;
 		try {
 			await companyStore.update(name.trim());
-			success = "Cambios guardados";
+			result = { tone: "success", text: "Cambios guardados" };
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo guardar";
+			result = { tone: "danger", text: err instanceof Error ? err.message : "No se pudo guardar" };
 		} finally {
 			saving = false;
 		}
 	}
 </script>
 
-<div class="page">
-	<header>
-		<h1>Mi empresa</h1>
-		<p>Datos del negocio</p>
-	</header>
-
-	<section class="card">
-		<form on:submit|preventDefault={save}>
-			<label>
-				<span>Nombre de la empresa</span>
-				<input type="text" bind:value={name} required disabled={saving} />
-			</label>
-
-			{#if $companyStore.current}
-				<p class="muted">ID: <code>{$companyStore.current.id}</code></p>
-				<p class="muted">Creada: {new Date($companyStore.current.createdAt).toLocaleDateString("es-CO")}</p>
-			{/if}
-
-			{#if error}<p class="error">{error}</p>{/if}
-			{#if success}<p class="success">{success}</p>{/if}
-
-			<button class="primary" type="submit" disabled={saving}>
-				{saving ? "Guardando..." : "Guardar cambios"}
-			</button>
-		</form>
-	</section>
+<div class="mx-auto grid max-w-2xl gap-6">
+	<ListState
+		loading={$companyStore.loading && !$companyStore.current}
+		error={$companyStore.current ? null : $companyStore.error}
+		onretry={load}
+		empty={false}
+		emptyText=""
+	>
+		<Panel title="Datos del negocio" description="El nombre aparece en el inicio de todas las cajas">
+			<form onsubmit={save} class="grid gap-4">
+				<Field label="Nombre de la empresa">
+					<input bind:value={name} required minlength="2" disabled={saving} class="input" />
+				</Field>
+				{#if $companyStore.current}
+					<dl class="grid grid-cols-[auto_1fr] gap-x-6 gap-y-1 text-sm">
+						<dt class="text-fg-muted">Creada</dt>
+						<dd>{formatDate($companyStore.current.createdAt)}</dd>
+						<dt class="text-fg-muted">Identificador</dt>
+						<dd class="break-all text-fg-muted">{$companyStore.current.id}</dd>
+					</dl>
+				{/if}
+				{#if result}
+					<Notice tone={result.tone}>{result.text}</Notice>
+				{/if}
+				<div>
+					<Button type="submit" variant="primary" disabled={saving}>{saving ? "Guardando…" : "Guardar cambios"}</Button>
+				</div>
+			</form>
+		</Panel>
+	</ListState>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.7rem;
-	}
-
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.card {
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-		padding: 22px;
-	}
-
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		font-size: 0.85rem;
-		color: #94a3b8;
-	}
-
-	input {
-		padding: 11px 13px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	button.primary {
-		padding: 11px 16px;
-		background: #22c55e;
-		color: white;
-		border: none;
-		border-radius: 10px;
-		font-weight: 600;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-
-	button:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-
-	.muted {
-		color: #94a3b8;
-		font-size: 0.85rem;
-		margin: 0;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-
-	.success {
-		color: #22c55e;
-	}
-
-	code {
-		background: rgba(255, 255, 255, 0.05);
-		padding: 1px 6px;
-		border-radius: 4px;
-		font-size: 0.85rem;
-	}
-</style>

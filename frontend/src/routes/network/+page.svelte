@@ -1,441 +1,304 @@
 <script lang="ts">
 	import { onMount } from "svelte";
-	import { networkApi, type NodeRole, type NodeWithToken, type SyncQueueEntry } from "$lib/api/network";
+	import { Copy, Plus, RefreshCw } from "@lucide/svelte";
+	import { networkApi, type Node, type NodeRole, type NodeWithToken, type SyncQueueEntry } from "$lib/api/network";
+	import Badge from "$lib/components/ui/Badge.svelte";
+	import Button from "$lib/components/ui/Button.svelte";
+	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Modal from "$lib/components/ui/Modal.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import Panel from "$lib/components/ui/Panel.svelte";
+	import Table from "$lib/components/ui/Table.svelte";
+	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import { configService } from "$lib/services/config";
 	import { networkStore } from "$lib/stores/network.store";
+	import { queueStore } from "$features/offline/queue.store";
+	import type { QueuedSale } from "$features/offline/queue";
 
-	let showForm = false;
-	let formData: { name: string; role: NodeRole; endpoint: string } = { name: "", role: "SECONDARY", endpoint: "" };
-	let formError: string | null = null;
-	let creating = false;
+	const ROLE_NAME: Record<NodeRole, string> = { MASTER: "Principal", SECONDARY: "Secundaria" };
+	const formId = $props.id();
+	const isSecondary = configService.load().nodeRole === "SECONDARY";
 
-	let lastToken: { nodeName: string; token: string } | null = null;
+	let syncQueue = $state<SyncQueueEntry[]>([]);
+	let syncLoading = $state(true);
+	let syncError = $state<string | null>(null);
+	let processing = $state(false);
+	let notice = $state<string | null>(null);
 
-	let pending: SyncQueueEntry[] = [];
-	let pendingLoading = false;
+	let registerOpen = $state(false);
+	let form = $state<{ name: string; role: NodeRole; endpoint: string }>({ name: "", role: "SECONDARY", endpoint: "" });
+	let formError = $state<string | null>(null);
+	let registering = $state(false);
+	let issued = $state<{ nodeName: string; token: string } | null>(null);
+	let tokenOpen = $state(false);
+	let copied = $state(false);
+	let rotating = $state<Node | null>(null);
+	let discarding = $state<QueuedSale | null>(null);
 
-	$: nodes = $networkStore.nodes;
-	$: canManage = true;
-
-	async function load() {
-		await networkStore.load();
-		await loadPending();
-	}
-
-	async function loadPending() {
-		pendingLoading = true;
+	async function loadSyncQueue() {
+		syncLoading = true;
+		syncError = null;
 		try {
-			pending = await networkApi.pendingSync();
-		} catch {
-			pending = [];
-		} finally {
-			pendingLoading = false;
-		}
-	}
-
-	onMount(load);
-
-	function openCreate() {
-		formData = { name: "", role: "SECONDARY", endpoint: "" };
-		formError = null;
-		showForm = true;
-	}
-
-	async function create() {
-		formError = null;
-		if (formData.name.trim().length < 2) {
-			formError = "Nombre obligatorio";
-			return;
-		}
-		creating = true;
-		try {
-			const created: NodeWithToken = await networkApi.registerNode(formData);
-			networkStore.upsert({ ...created, tokenHash: null } as never);
-			lastToken = { nodeName: created.name, token: created.token };
-			showForm = false;
+			syncQueue = await networkApi.pendingSync();
 		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo registrar el nodo";
+			syncError = err instanceof Error ? err.message : "No se pudo cargar la cola de sincronizacion";
 		} finally {
-			creating = false;
+			syncLoading = false;
 		}
 	}
 
-	async function rotate(n: { id: string; name: string }) {
-		if (!confirm(`Rotar token de ${n.name}? El token actual dejara de funcionar.`)) return;
-		try {
-			const updated = await networkApi.rotateToken(n.id);
-			lastToken = { nodeName: updated.name, token: updated.token };
-			networkStore.upsert({ ...updated, tokenHash: null } as never);
-		} catch (err) {
-			formError = err instanceof Error ? err.message : "No se pudo rotar";
-		}
-	}
+	onMount(() => {
+		networkStore.load();
+		loadSyncQueue();
+	});
 
 	async function processQueue() {
+		processing = true;
+		notice = null;
 		try {
 			await networkApi.processSync();
-			await loadPending();
-		} catch {
-			// ignore
+			await loadSyncQueue();
+		} catch (err) {
+			notice = err instanceof Error ? err.message : "No se pudo procesar la cola";
+		} finally {
+			processing = false;
 		}
 	}
 
-	function formatDate(value: string | null) {
-		if (!value) return "Nunca";
-		return new Date(value).toLocaleString("es-CO");
+	async function retry(sale: QueuedSale) {
+		notice = null;
+		try {
+			await queueStore.retry(sale.idempotencyKey);
+		} catch (err) {
+			notice = err instanceof Error ? err.message : "No se pudo reintentar la venta";
+		}
 	}
 
-	function copyToken() {
-		if (!lastToken) return;
-		navigator.clipboard?.writeText(lastToken.token);
+	// El token completo solo existe en esta respuesta: no se guarda en el store.
+	function showToken({ token, ...node }: NodeWithToken) {
+		networkStore.upsert(node);
+		issued = { nodeName: node.name, token };
+		copied = false;
+		tokenOpen = true;
+	}
+
+	function openRegister() {
+		form = { name: "", role: "SECONDARY", endpoint: "" };
+		formError = null;
+		registerOpen = true;
+	}
+
+	async function register(event: SubmitEvent) {
+		event.preventDefault();
+		registering = true;
+		formError = null;
+		try {
+			const created = await networkApi.registerNode({
+				name: form.name.trim(),
+				role: form.role,
+				endpoint: form.endpoint.trim() || undefined,
+			});
+			registerOpen = false;
+			showToken(created);
+		} catch (err) {
+			formError = err instanceof Error ? err.message : "No se pudo registrar la caja";
+		} finally {
+			registering = false;
+		}
+	}
+
+	async function copyToken() {
+		if (!issued) return;
+		await navigator.clipboard.writeText(issued.token);
+		copied = true;
 	}
 </script>
 
-<div class="page">
-	<header>
-		<div>
-			<h1>Red de nodos</h1>
-			<p>Cajas Master y Secundarias sincronizadas</p>
-		</div>
-		{#if canManage}
-			<button class="primary" on:click={openCreate}>+ Registrar nodo</button>
-		{/if}
-	</header>
+<div class="mx-auto grid max-w-6xl gap-8">
+	{#if notice}
+		<Notice>{notice}</Notice>
+	{/if}
 
-	<section>
-		<h2>Nodos</h2>
-		{#if nodes.length === 0}
-			<p class="muted">No hay nodos registrados</p>
-		{:else}
-			<table>
-				<thead>
-					<tr>
-						<th>Nombre</th>
-						<th>Rol</th>
-						<th>Endpoint</th>
-						<th>Estado</th>
+	{#if isSecondary}
+		<Panel
+			title="Ventas guardadas en esta caja"
+			description={$queueStore.lastSyncAt ? `Ultima sincronizacion: ${formatDateTime($queueStore.lastSyncAt)}` : "Aun no se ha sincronizado"}
+		>
+			{#snippet actions()}
+				<Button disabled={$queueStore.flushing} onclick={() => queueStore.flush()}>
+					<RefreshCw size={18} aria-hidden="true" />
+					{$queueStore.flushing ? "Sincronizando…" : "Sincronizar ahora"}
+				</Button>
+			{/snippet}
+			<p class="tabular-nums">
+				{#if $queueStore.pending === 0}
+					<span class="text-fg-muted">No hay ventas esperando envio.</span>
+				{:else}
+					<strong>{$queueStore.pending}</strong> {$queueStore.pending === 1 ? "venta espera" : "ventas esperan"} conexion con la caja principal.
+				{/if}
+			</p>
+			{#if $queueStore.conflicts.length > 0}
+				<h3 class="mt-6 mb-2 font-semibold text-warning">Ventas rechazadas por la caja principal</h3>
+				<ul class="divide-y divide-border rounded-lg border border-border">
+					{#each $queueStore.conflicts as sale (sale.idempotencyKey)}
+						<li class="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
+							<div class="min-w-0">
+								<p class="font-medium tabular-nums">
+									{formatDateTime(sale.createdAt)} · {sale.data.items.length} productos · {PAYMENT_LABEL[sale.data.paymentMethod as keyof typeof PAYMENT_LABEL] ?? sale.data.paymentMethod}
+								</p>
+								<p class="text-sm text-fg-muted">{sale.lastReason ?? "Sin motivo informado"}</p>
+							</div>
+							<div class="flex gap-2">
+								<Button variant="ghost" onclick={() => (discarding = sale)}>Descartar</Button>
+								<Button onclick={() => retry(sale)}>Reintentar</Button>
+							</div>
+						</li>
+					{/each}
+				</ul>
+			{/if}
+		</Panel>
+	{/if}
+
+	<section class="grid gap-3" aria-labelledby="{formId}-nodes">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 id="{formId}-nodes" class="text-lg font-semibold">Cajas registradas</h2>
+			<Button variant="primary" onclick={openRegister}>
+				<Plus size={18} aria-hidden="true" />
+				Registrar caja
+			</Button>
+		</div>
+		<Table
+			label="Cajas registradas"
+			rows={$networkStore.nodes.length}
+			loading={$networkStore.loading}
+			error={$networkStore.error}
+			onretry={() => networkStore.load()}
+			empty="Aun no hay cajas registradas"
+		>
+			{#snippet head()}
+				<th>Nombre</th>
+				<th>Tipo</th>
+				<th>Direccion</th>
+				<th>Estado</th>
 				<th>Ultima conexion</th>
-				{#if canManage}<th></th>{/if}
-			</tr>
-				</thead>
-				<tbody>
-					{#each nodes as n (n.id)}
-						<tr>
-							<td><strong>{n.name}</strong></td>
-							<td><span class="badge" class:master={n.role === "MASTER"}>{n.role}</span></td>
-							<td><code>{n.endpoint || "—"}</code></td>
-							<td>
-								<span class="dot" class:online={n.status === "ONLINE"} class:offline={n.status === "OFFLINE"}></span>
-								{n.status}
-							</td>
-							<td>{formatDate(n.lastSeenAt)}</td>
-							{#if canManage}
-								<td>
-									<button on:click={() => rotate(n)}>Rotar token</button>
-								</td>
-							{/if}
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		{/if}
+				<th><span class="sr-only">Acciones</span></th>
+			{/snippet}
+			{#each $networkStore.nodes as node (node.id)}
+				{@const status = STATUS_BADGE[node.status]}
+				<tr>
+					<td class="font-medium">{node.name}</td>
+					<td>{ROLE_NAME[node.role]}</td>
+					<td class="text-sm text-fg-muted">{node.endpoint ?? "—"}</td>
+					<td><Badge tone={status.tone}>{status.label}</Badge></td>
+					<td class="whitespace-nowrap">{node.lastSeenAt ? formatDateTime(node.lastSeenAt) : "Nunca"}</td>
+					<td class="py-1.5 text-right">
+						<Button variant="ghost" onclick={() => (rotating = node)}>Nuevo token</Button>
+					</td>
+				</tr>
+			{/each}
+		</Table>
 	</section>
 
-	<section>
-		<header class="section-head">
-			<h2>Cola de sincronizacion</h2>
-			<button class="ghost" on:click={processQueue} disabled={pendingLoading}>
-				{pendingLoading ? "Procesando..." : "Procesar ahora"}
-			</button>
-		</header>
-		{#if pending.length === 0}
-			<p class="muted">Sin entradas pendientes</p>
-		{:else}
-			<table>
-				<thead>
-					<tr>
-						<th>Fecha</th>
-						<th>Evento</th>
-						<th>Entidad</th>
-						<th>Intentos</th>
-						<th>Estado</th>
-					</tr>
-				</thead>
-				<tbody>
-					{#each pending as e (e.id)}
-						<tr>
-							<td>{formatDate(e.createdAt)}</td>
-							<td>{e.eventType}</td>
-							<td>{e.entityType}</td>
-							<td>{e.attempts}</td>
-							<td><span class="badge">{e.status}</span></td>
-						</tr>
-					{/each}
-				</tbody>
-			</table>
-		{/if}
+	<section class="grid gap-3" aria-labelledby="{formId}-sync">
+		<div class="flex flex-wrap items-center justify-between gap-3">
+			<h2 id="{formId}-sync" class="text-lg font-semibold">Cola de sincronizacion</h2>
+			<Button disabled={processing} onclick={processQueue}>{processing ? "Procesando…" : "Procesar ahora"}</Button>
+		</div>
+		<Table
+			label="Cola de sincronizacion"
+			rows={syncQueue.length}
+			loading={syncLoading}
+			error={syncError}
+			onretry={loadSyncQueue}
+			empty="No hay operaciones pendientes"
+		>
+			{#snippet head()}
+				<th>Fecha</th>
+				<th>Evento</th>
+				<th>Entidad</th>
+				<th class="text-right">Intentos</th>
+				<th>Estado</th>
+				<th>Ultimo error</th>
+			{/snippet}
+			{#each syncQueue as entry (entry.id)}
+				{@const status = STATUS_BADGE[entry.status]}
+				<tr>
+					<td class="whitespace-nowrap">{formatDateTime(entry.createdAt)}</td>
+					<td>{entry.eventType}</td>
+					<td>{entry.entityType}</td>
+					<td class="text-right">{entry.attempts}</td>
+					<td><Badge tone={status.tone}>{status.label}</Badge></td>
+					<td class="text-sm text-fg-muted">{entry.lastError ?? "—"}</td>
+				</tr>
+			{/each}
+		</Table>
 	</section>
-
-	{#if showForm}
-		<div class="modal-backdrop" on:click|self={() => (showForm = false)}>
-			<div class="modal">
-				<h2>Registrar nodo</h2>
-				<form on:submit|preventDefault={create}>
-					<label>
-						<span>Nombre</span>
-						<input type="text" bind:value={formData.name} required disabled={creating} />
-					</label>
-					<label>
-						<span>Rol</span>
-						<select bind:value={formData.role} disabled={creating}>
-							<option value="MASTER">MASTER</option>
-							<option value="SECONDARY">SECONDARY</option>
-						</select>
-					</label>
-					<label>
-						<span>Endpoint (opcional)</span>
-						<input type="text" bind:value={formData.endpoint} placeholder="http://192.168.1.20:3000" disabled={creating} />
-					</label>
-					{#if formError}<p class="error">{formError}</p>{/if}
-					<div class="actions">
-						<button type="button" class="ghost" on:click={() => (showForm = false)} disabled={creating}>Cancelar</button>
-						<button type="submit" class="primary" disabled={creating}>
-							{creating ? "Creando..." : "Registrar"}
-						</button>
-					</div>
-				</form>
-			</div>
-		</div>
-	{/if}
-
-	{#if lastToken}
-		<div class="modal-backdrop" on:click|self={() => (lastToken = null)}>
-			<div class="modal">
-				<h2>Token del nodo {lastToken.nodeName}</h2>
-				<p class="warning">
-					Copia este token. <strong>No se mostrara de nuevo</strong>. Guardalo en la configuracion
-					de la caja secundaria.
-				</p>
-				<div class="token-box">
-					<code>{lastToken.token}</code>
-					<button on:click={copyToken}>Copiar</button>
-				</div>
-				<button class="primary" on:click={() => (lastToken = null)}>Listo</button>
-			</div>
-		</div>
-	{/if}
 </div>
 
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 22px;
-	}
+<Modal bind:open={registerOpen} title="Registrar caja">
+	<form id={formId} onsubmit={register} class="grid gap-4">
+		<Field label="Nombre">
+			<input bind:value={form.name} required minlength="2" class="input" />
+		</Field>
+		<Field label="Tipo">
+			<select bind:value={form.role} class="input">
+				{#each Object.entries(ROLE_NAME) as [role, label] (role)}
+					<option value={role}>{label}</option>
+				{/each}
+			</select>
+		</Field>
+		<Field label="Direccion (opcional)" hint="Por ejemplo http://192.168.1.20:3000">
+			<input bind:value={form.endpoint} type="url" class="input" />
+		</Field>
+		{#if formError}
+			<Notice>{formError}</Notice>
+		{/if}
+	</form>
+	{#snippet footer()}
+		<Button variant="ghost" onclick={() => (registerOpen = false)}>Cancelar</Button>
+		<Button type="submit" form={formId} variant="primary" disabled={registering}>
+			{registering ? "Registrando…" : "Registrar"}
+		</Button>
+	{/snippet}
+</Modal>
 
-	header {
-		display: flex;
-		justify-content: space-between;
-		align-items: flex-end;
-		flex-wrap: wrap;
-	}
+<Modal bind:open={tokenOpen} title="Token de {issued?.nodeName ?? ''}" onclose={() => (issued = null)}>
+	<div class="grid gap-4">
+		<Notice tone="warning">Copialo ahora: no se volvera a mostrar. Se ingresa en la configuracion de la caja secundaria.</Notice>
+		<div class="flex items-center gap-2">
+			<code class="min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 py-2.5 text-sm break-all">{issued?.token}</code>
+			<Button onclick={copyToken}>
+				<Copy size={18} aria-hidden="true" />
+				{copied ? "Copiado" : "Copiar"}
+			</Button>
+		</div>
+	</div>
+	{#snippet footer()}
+		<Button variant="primary" onclick={() => (tokenOpen = false)}>Listo</Button>
+	{/snippet}
+</Modal>
 
-	header h1 {
-		margin: 0;
-		font-size: 1.7rem;
-	}
+{#if rotating}
+	{@const node = rotating}
+	<ConfirmDialog
+		title="Generar nuevo token"
+		confirmLabel="Generar token"
+		onconfirm={async () => showToken(await networkApi.rotateToken(node.id))}
+		onclose={() => (rotating = null)}
+	>
+		El token actual de <strong>{node.name}</strong> dejara de funcionar y esa caja tendra que configurarse con el nuevo.
+	</ConfirmDialog>
+{/if}
 
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.section-head {
-		display: flex;
-		justify-content: space-between;
-		align-items: center;
-	}
-
-	section h2 {
-		margin: 0 0 12px;
-		font-size: 1.05rem;
-		color: #cbd5e1;
-	}
-
-	table {
-		width: 100%;
-		border-collapse: collapse;
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 12px;
-		overflow: hidden;
-	}
-
-	th,
-	td {
-		text-align: left;
-		padding: 12px 14px;
-		border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-	}
-
-	th {
-		font-size: 0.78rem;
-		text-transform: uppercase;
-		letter-spacing: 0.04em;
-		color: #94a3b8;
-	}
-
-	code {
-		background: rgba(255, 255, 255, 0.05);
-		padding: 2px 6px;
-		border-radius: 4px;
-		font-size: 0.85rem;
-	}
-
-	.badge {
-		padding: 3px 8px;
-		background: rgba(255, 255, 255, 0.05);
-		border-radius: 999px;
-		font-size: 0.75rem;
-	}
-
-	.badge.master {
-		background: rgba(168, 85, 247, 0.18);
-		color: #d8b4fe;
-	}
-
-	.dot {
-		display: inline-block;
-		width: 8px;
-		height: 8px;
-		border-radius: 50%;
-		background: #64748b;
-		margin-right: 6px;
-	}
-
-	.dot.online {
-		background: #22c55e;
-		box-shadow: 0 0 8px #22c55e;
-	}
-
-	.dot.offline {
-		background: #ef4444;
-	}
-
-	button {
-		padding: 9px 14px;
-		border-radius: 10px;
-		font-weight: 600;
-		border: none;
-		cursor: pointer;
-	}
-
-	button.primary {
-		background: #22c55e;
-		color: white;
-	}
-
-	button.ghost {
-		background: transparent;
-		color: #cbd5e1;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	table button {
-		padding: 6px 10px;
-		background: rgba(255, 255, 255, 0.05);
-		color: #cbd5e1;
-		font-size: 0.85rem;
-	}
-
-	.muted {
-		color: #94a3b8;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-
-	.modal-backdrop {
-		position: fixed;
-		inset: 0;
-		background: rgba(0, 0, 0, 0.55);
-		display: flex;
-		align-items: center;
-		justify-content: center;
-		z-index: 100;
-	}
-
-	.modal {
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		border-radius: 18px;
-		padding: 26px;
-		width: min(520px, 92vw);
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	.modal h2 {
-		margin: 0;
-	}
-
-	.warning {
-		background: rgba(245, 158, 11, 0.1);
-		border: 1px solid rgba(245, 158, 11, 0.25);
-		color: #fbbf24;
-		padding: 10px 14px;
-		border-radius: 10px;
-		margin: 0;
-		font-size: 0.9rem;
-	}
-
-	.token-box {
-		display: flex;
-		gap: 8px;
-		align-items: center;
-		background: rgba(0, 0, 0, 0.3);
-		padding: 10px;
-		border-radius: 8px;
-	}
-
-	.token-box code {
-		flex: 1;
-		font-size: 0.8rem;
-		word-break: break-all;
-	}
-
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		font-size: 0.85rem;
-		color: #94a3b8;
-	}
-
-	input,
-	select {
-		padding: 10px 12px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	.actions {
-		display: flex;
-		justify-content: flex-end;
-		gap: 8px;
-	}
-
-	button:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-</style>
+{#if discarding}
+	{@const sale = discarding}
+	<ConfirmDialog
+		title="Descartar venta"
+		confirmLabel="Descartar venta"
+		onconfirm={() => queueStore.discard(sale.idempotencyKey)}
+		onclose={() => (discarding = null)}
+	>
+		La venta se eliminara de esta caja y no se enviara a la caja principal. Esta accion no se puede deshacer.
+	</ConfirmDialog>
+{/if}

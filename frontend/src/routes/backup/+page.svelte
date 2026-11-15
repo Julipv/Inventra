@@ -1,22 +1,25 @@
 <script lang="ts">
-	import { onMount } from "svelte";
-	import { companyStore } from "$lib/stores/company.store";
-	import { healthApi, type HealthResponse } from "$lib/api";
+	import { healthApi } from "$lib/api";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import Panel from "$lib/components/ui/Panel.svelte";
+	import { configService } from "$lib/services/config";
 
-	let health: HealthResponse | null = null;
-	let checking = false;
-	let error: string | null = null;
+	const BACKUP_COMMAND = "pg_dump -U postgres -d inventra -F c -f backup.dump";
+	const serverUrl = configService.load().apiBaseUrl;
 
-	$: company = $companyStore.current;
+	let healthy = $state(false);
+	let checking = $state(false);
+	let error = $state<string | null>(null);
 
-	onMount(() => companyStore.load());
-
-	async function checkHealth() {
+	async function check() {
 		checking = true;
 		error = null;
 		try {
-			health = await healthApi.check();
+			await healthApi.check();
+			healthy = true;
 		} catch (err) {
+			healthy = false;
 			error = err instanceof Error ? err.message : "No se pudo conectar con el servidor";
 		} finally {
 			checking = false;
@@ -24,124 +27,26 @@
 	}
 </script>
 
-<div class="page">
-	<header>
-		<div>
-			<h1>Estado del sistema</h1>
-			<p>Diagnostico del backend y la base de datos</p>
-		</div>
-	</header>
-
-	<section class="card">
-		<h2>Empresa</h2>
-		{#if company}
-			<p><strong>{company.name}</strong></p>
-			<p class="muted">Creada: {new Date(company.createdAt).toLocaleDateString("es-CO")}</p>
-			<p class="muted">ID: <code>{company.id}</code></p>
-		{:else}
-			<p class="muted">Cargando...</p>
-		{/if}
-	</section>
-
-	<section class="card">
-		<h2>Backend</h2>
-		<button class="primary" on:click={checkHealth} disabled={checking}>
-			{checking ? "Verificando..." : "Verificar ahora"}
-		</button>
-
+<div class="mx-auto grid max-w-2xl gap-6">
+	<Panel title="Estado del servidor" description={serverUrl}>
+		{#snippet actions()}
+			<Button disabled={checking} onclick={check}>{checking ? "Verificando…" : "Verificar ahora"}</Button>
+		{/snippet}
 		{#if error}
-			<p class="error">⚠ {error}</p>
+			<Notice>{error}</Notice>
+		{:else if healthy}
+			<!-- /health responde 503 si la base de datos no contesta, asi que llegar aqui implica ambos en linea. -->
+			<Notice tone="success">Servidor y base de datos en linea</Notice>
+		{:else}
+			<p class="text-fg-muted">Verifica que el servidor y la base de datos respondan antes de hacer un respaldo.</p>
 		{/if}
+	</Panel>
 
-		{#if health}
-			<pre>{JSON.stringify(health, null, 2)}</pre>
-		{/if}
-	</section>
-
-	<section class="card warning">
-		<h2>Respaldo</h2>
-		<p>
-			Para respaldar la base de datos, ejecuta en el servidor:
-		</p>
-		<pre>pg_dump -U postgres -d inventra -F c -f backup.dump</pre>
-		<p class="muted">Consulta la documentacion del README para instrucciones detalladas.</p>
-	</section>
+	<Panel title="Respaldo de la base de datos">
+		<div class="grid gap-3">
+			<p>Ejecuta este comando en el computador donde esta instalado el servidor:</p>
+			<pre class="overflow-x-auto rounded-lg border border-border bg-bg px-4 py-3 text-sm"><code>{BACKUP_COMMAND}</code></pre>
+			<p class="text-sm text-fg-muted">Guarda el archivo resultante fuera de ese computador, por ejemplo en una memoria USB.</p>
+		</div>
+	</Panel>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.7rem;
-	}
-
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.card {
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-		padding: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-
-	.card.warning {
-		border-color: rgba(245, 158, 11, 0.25);
-	}
-
-	.card h2 {
-		margin: 0;
-		font-size: 1.05rem;
-	}
-
-	pre {
-		background: rgba(0, 0, 0, 0.3);
-		padding: 12px;
-		border-radius: 8px;
-		font-size: 0.8rem;
-		overflow-x: auto;
-		margin: 0;
-	}
-
-	code {
-		background: rgba(255, 255, 255, 0.05);
-		padding: 1px 6px;
-		border-radius: 4px;
-		font-size: 0.85rem;
-	}
-
-	button.primary {
-		padding: 9px 14px;
-		background: #22c55e;
-		color: white;
-		border: none;
-		border-radius: 10px;
-		font-weight: 600;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-
-	button:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-
-	.muted {
-		color: #94a3b8;
-		font-size: 0.85rem;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-</style>

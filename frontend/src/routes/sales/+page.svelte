@@ -6,7 +6,7 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatCOP, formatDateTime, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
+	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, STATUS_BADGE } from "$lib/format";
 
 	const PAGE_SIZE = 50;
 
@@ -19,11 +19,7 @@
 	let from = $state("");
 	let to = $state("");
 
-	// Los dias del filtro son locales: se envian como instantes para incluir el dia "hasta" completo.
-	const range = () => ({
-		from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
-		to: to ? new Date(`${to}T23:59:59.999`).toISOString() : undefined,
-	});
+	const range = () => localDayRange(from, to);
 
 	async function load() {
 		loading = true;

@@ -1,185 +1,144 @@
 <script lang="ts">
-	import { onMount } from "svelte";
 	import { goto } from "$app/navigation";
-	import { companyStore } from "$lib/stores/company.store";
+	import { LogOut, Moon, Sun } from "@lucide/svelte";
+	import { reachServer } from "$lib/api";
+	import Button from "$lib/components/ui/Button.svelte";
+	import Field from "$lib/components/ui/Field.svelte";
+	import Notice from "$lib/components/ui/Notice.svelte";
+	import Panel from "$lib/components/ui/Panel.svelte";
+	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
 	import { themeStore } from "$lib/stores/theme.store";
 
-	let name = "";
-	let saving = false;
-	let error: string | null = null;
-	let success: string | null = null;
+	type Result = { tone: "success" | "danger"; text: string } | null;
 
-	onMount(async () => {
-		try {
-			const c = await companyStore.load();
-			name = c.name;
-		} catch {
-			// ignore
-		}
+	const config = configService.load();
+	const THEMES = [
+		{ id: "light", label: "Claro", icon: Sun },
+		{ id: "dark", label: "Oscuro", icon: Moon },
+	] as const;
+
+	let currentPassword = $state("");
+	let newPassword = $state("");
+	let confirmPassword = $state("");
+	let passwordBusy = $state(false);
+	let passwordResult = $state<Result>(null);
+
+	let serverUrl = $state(config.apiBaseUrl);
+	let serverBusy = $state(false);
+	let serverResult = $state<Result>(null);
+
+	const failure = (err: unknown, fallback: string): Result => ({
+		tone: "danger",
+		text: err instanceof Error ? err.message : fallback,
 	});
 
-	async function save() {
-		error = null;
-		success = null;
-		if (name.trim().length < 2) {
-			error = "El nombre debe tener al menos 2 caracteres";
+	async function changePassword(event: SubmitEvent) {
+		event.preventDefault();
+		if (newPassword !== confirmPassword) {
+			passwordResult = { tone: "danger", text: "La confirmacion no coincide con la nueva contrasena" };
 			return;
 		}
-		saving = true;
+		passwordBusy = true;
+		passwordResult = null;
 		try {
-			await companyStore.update(name.trim());
-			success = "Datos guardados";
+			await authStore.changePassword(currentPassword, newPassword);
+			currentPassword = newPassword = confirmPassword = "";
+			passwordResult = { tone: "success", text: "Contrasena actualizada. Las demas sesiones se cerraron." };
 		} catch (err) {
-			error = err instanceof Error ? err.message : "No se pudo guardar";
+			passwordResult = failure(err, "No se pudo cambiar la contrasena");
 		} finally {
-			saving = false;
+			passwordBusy = false;
+		}
+	}
+
+	async function saveServer(event: SubmitEvent) {
+		event.preventDefault();
+		serverBusy = true;
+		serverResult = null;
+		try {
+			serverUrl = configService.save({ apiBaseUrl: await reachServer(serverUrl) }).apiBaseUrl;
+			serverResult = { tone: "success", text: "Servidor guardado" };
+		} catch (err) {
+			serverResult = failure(err, "No se pudo guardar el servidor");
+		} finally {
+			serverBusy = false;
 		}
 	}
 
 	async function logout() {
 		await authStore.logout();
-		await goto("/login");
+		goto("/login");
 	}
 </script>
 
-<div class="page">
-	<header>
-		<h1>Configuracion</h1>
-		<p>Ajustes de la empresa y la aplicacion</p>
-	</header>
+<div class="mx-auto grid max-w-2xl gap-6">
+	<Panel title="Apariencia" description="Se guarda en esta caja">
+		<div role="radiogroup" aria-label="Tema" class="grid max-w-xs grid-cols-2 gap-2">
+			{#each THEMES as theme (theme.id)}
+				{@const Icon = theme.icon}
+				<label
+					class="flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-lg border px-3 font-medium transition-colors duration-100 has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-focus {$themeStore ===
+					theme.id
+						? 'border-accent bg-surface-2 text-fg'
+						: 'border-border text-fg-muted hover:bg-surface-2 hover:text-fg'}"
+				>
+					<input
+						type="radio"
+						name="theme"
+						class="sr-only"
+						checked={$themeStore === theme.id}
+						onchange={() => $themeStore !== theme.id && themeStore.toggle()}
+					/>
+					<Icon size={18} aria-hidden="true" />
+					{theme.label}
+				</label>
+			{/each}
+		</div>
+	</Panel>
 
-	<section class="card">
-		<h2>Empresa</h2>
-		<form on:submit|preventDefault={save}>
-			<label>
-				<span>Nombre</span>
-				<input type="text" bind:value={name} required disabled={saving} />
-			</label>
-			{#if error}<p class="error">{error}</p>{/if}
-			{#if success}<p class="success">{success}</p>{/if}
-			<button class="primary" type="submit" disabled={saving}>{saving ? "Guardando..." : "Guardar"}</button>
+	<Panel title="Cambiar mi contrasena">
+		<form onsubmit={changePassword} class="grid gap-4">
+			<Field label="Contrasena actual">
+				<input bind:value={currentPassword} type="password" required autocomplete="current-password" class="input" />
+			</Field>
+			<div class="grid gap-4 sm:grid-cols-2">
+				<Field label="Nueva contrasena" hint="Entre 8 y 72 caracteres">
+					<input bind:value={newPassword} type="password" required minlength="8" maxlength="72" autocomplete="new-password" class="input" />
+				</Field>
+				<Field label="Confirmar nueva contrasena">
+					<input bind:value={confirmPassword} type="password" required autocomplete="new-password" class="input" />
+				</Field>
+			</div>
+			{#if passwordResult}
+				<Notice tone={passwordResult.tone}>{passwordResult.text}</Notice>
+			{/if}
+			<div>
+				<Button type="submit" variant="primary" disabled={passwordBusy}>
+					{passwordBusy ? "Guardando…" : "Cambiar contrasena"}
+				</Button>
+			</div>
 		</form>
-	</section>
+	</Panel>
 
-	<section class="card">
-		<h2>Apariencia</h2>
-		<p>Tema actual: <strong>{$themeStore === "dark" ? "Oscuro" : "Claro"}</strong></p>
-		<button class="ghost" on:click={() => themeStore.toggle()}>Cambiar tema</button>
-	</section>
+	<Panel title="Servidor" description="Se prueba la conexion antes de guardar la direccion">
+		<form onsubmit={saveServer} class="grid gap-4">
+			<Field label="Direccion del servidor" hint="Por ejemplo http://192.168.1.10:3000">
+				<input bind:value={serverUrl} type="url" required class="input" />
+			</Field>
+			{#if serverResult}
+				<Notice tone={serverResult.tone}>{serverResult.text}</Notice>
+			{/if}
+			<div>
+				<Button type="submit" disabled={serverBusy}>{serverBusy ? "Probando…" : "Probar y guardar"}</Button>
+			</div>
+		</form>
+	</Panel>
 
-	<section class="card">
-		<h2>Sesion</h2>
-		<p>Cerrar sesion en este dispositivo.</p>
-		<button class="danger" on:click={logout}>Cerrar sesion</button>
-	</section>
-
-	<section class="card">
-		<h2>Acerca de</h2>
-		<p>Inventra v1.0.0 - Sistema de gestion de inventario y POS</p>
-		<p class="muted">Backend: Express + Prisma + PostgreSQL</p>
-		<p class="muted">Frontend: SvelteKit + Tauri</p>
-	</section>
+	<Panel title="Sesion" description="Inventra {config.version}">
+		<Button variant="danger" onclick={logout}>
+			<LogOut size={18} aria-hidden="true" />
+			Cerrar sesion
+		</Button>
+	</Panel>
 </div>
-
-<style>
-	.page {
-		display: flex;
-		flex-direction: column;
-		gap: 16px;
-	}
-
-	header h1 {
-		margin: 0;
-		font-size: 1.7rem;
-	}
-
-	header p {
-		margin: 4px 0 0;
-		color: #94a3b8;
-	}
-
-	.card {
-		background: var(--surface, #18181b);
-		border: 1px solid rgba(255, 255, 255, 0.06);
-		border-radius: 14px;
-		padding: 18px;
-		display: flex;
-		flex-direction: column;
-		gap: 12px;
-	}
-
-	.card h2 {
-		margin: 0 0 4px;
-		font-size: 1.05rem;
-	}
-
-	.card p {
-		margin: 0;
-	}
-
-	form {
-		display: flex;
-		flex-direction: column;
-		gap: 10px;
-	}
-
-	label {
-		display: flex;
-		flex-direction: column;
-		gap: 5px;
-		font-size: 0.85rem;
-		color: #94a3b8;
-	}
-
-	input {
-		padding: 10px 12px;
-		border-radius: 10px;
-		background: rgba(255, 255, 255, 0.04);
-		border: 1px solid rgba(255, 255, 255, 0.08);
-		color: inherit;
-	}
-
-	button {
-		padding: 9px 14px;
-		border-radius: 10px;
-		font-weight: 600;
-		border: none;
-		cursor: pointer;
-		align-self: flex-start;
-	}
-
-	.primary {
-		background: #22c55e;
-		color: white;
-	}
-
-	.ghost {
-		background: transparent;
-		color: #cbd5e1;
-		border: 1px solid rgba(255, 255, 255, 0.1);
-	}
-
-	.danger {
-		background: rgba(239, 68, 68, 0.15);
-		color: #fca5a5;
-	}
-
-	.error {
-		color: #ef4444;
-	}
-
-	.success {
-		color: #22c55e;
-	}
-
-	.muted {
-		color: #94a3b8;
-		font-size: 0.85rem;
-	}
-
-	button:disabled {
-		opacity: 0.6;
-		cursor: not-allowed;
-	}
-</style>

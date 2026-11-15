@@ -8,17 +8,17 @@ const FLUSH_INTERVAL_MS = 30_000;
 
 interface QueueState {
   pending: number;
-  conflicts: number;
+  conflicts: QueuedSale[];
   flushing: boolean;
   lastSyncAt: string | null;
 }
 
-const state = writable<QueueState>({ pending: 0, conflicts: 0, flushing: false, lastSyncAt: null });
+const state = writable<QueueState>({ pending: 0, conflicts: [], flushing: false, lastSyncAt: null });
 
 function refresh() {
   const sales = offlineQueue.list();
-  const conflicts = sales.filter((s) => s.lastStatus === "CONFLICT").length;
-  const pending = sales.length - conflicts;
+  const conflicts = sales.filter((s) => s.lastStatus === "CONFLICT");
+  const pending = sales.length - conflicts.length;
   state.update((s) => ({ ...s, pending, conflicts }));
   connectionStore.setPending(pending);
 }
