@@ -178,12 +178,12 @@ test('tax summary groups by rate, nets returns and excludes voided sales', async
   assert.equal(tax.status, 200);
   assert.deepEqual(tax.body.data, {
     rows: [
-      { rate: 0, base: 500, tax: 0, total: 1000 },
+      { rate: 0, base: 500, tax: 0, total: 500 },
       { rate: 19, base: 1680.67, tax: 319.33, total: 2000 },
     ],
     returns: { base: 840.33, tax: 159.67, total: 1000 },
-    net: { base: 1340.34, tax: 159.66, total: 2000 },
-    historicWithoutTax: 1,
+    net: { base: 1340.34, tax: 159.66, total: 1500 },
+    historic: { count: 1, total: 500 },
   });
 
   const days = await admin$.get('/reports/sales-by-day');

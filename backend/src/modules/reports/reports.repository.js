@@ -6,6 +6,11 @@ const completedInRange = (companyId, { from, to }) => ({
   createdAt: { gte: from, lte: to },
 });
 
+// shortcut: a genuinely free 0 % sale also matches; the D3 migration defaults are indistinguishable.
+const withoutTaxBreakdown = {
+  items: { none: { OR: [{ taxRate: { not: 0 } }, { baseAmount: { not: 0 } }] } },
+};
+
 const salesByDay = (companyId, { from, to }) =>
   prisma.sale.findMany({
     where: completedInRange(companyId, { from, to }),
@@ -22,17 +27,16 @@ const returnsInRange = (companyId, { from, to }) =>
 const taxByRate = (companyId, { from, to }) =>
   prisma.saleItem.groupBy({
     by: ['taxRate'],
-    where: { sale: completedInRange(companyId, { from, to }) },
+    where: { sale: { ...completedInRange(companyId, { from, to }), NOT: withoutTaxBreakdown } },
     _sum: { baseAmount: true, taxAmount: true, lineTotal: true },
     orderBy: { taxRate: 'asc' },
   });
 
-const countHistoricSales = (companyId, range) =>
-  prisma.sale.count({
-    where: {
-      ...completedInRange(companyId, range),
-      items: { none: { OR: [{ taxRate: { not: 0 } }, { baseAmount: { not: 0 } }] } },
-    },
+const historicSales = (companyId, range) =>
+  prisma.sale.aggregate({
+    where: { ...completedInRange(companyId, range), ...withoutTaxBreakdown },
+    _count: true,
+    _sum: { total: true },
   });
 
 const topProducts = (companyId, { from, to, limit = 10 }) =>
@@ -78,4 +82,4 @@ const lowStock = (companyId, threshold = 5) =>
     LIMIT 50
   `;
 
-module.exports = { salesByDay, returnsInRange, taxByRate, countHistoricSales, topProducts, inventoryValue, lowStock };
+module.exports = { salesByDay, returnsInRange, taxByRate, historicSales, topProducts, inventoryValue, lowStock };

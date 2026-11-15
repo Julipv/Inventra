@@ -42,10 +42,10 @@ const salesByDay = async (companyId, query) => {
 
 const taxSummary = async (companyId, query) => {
   const range = parseRange(query);
-  const [groups, returns, historicWithoutTax] = await Promise.all([
+  const [groups, returns, historic] = await Promise.all([
     repository.taxByRate(companyId, range),
     repository.returnsInRange(companyId, range),
-    repository.countHistoricSales(companyId, range),
+    repository.historicSales(companyId, range),
   ]);
   const rows = groups.map((g) => ({
     rate: g.taxRate,
@@ -65,7 +65,7 @@ const taxSummary = async (companyId, query) => {
       tax: round2(gross.tax - returned.tax),
       total: round2(gross.total - returned.total),
     },
-    historicWithoutTax,
+    historic: { count: historic._count, total: Number(historic._sum.total ?? 0) },
   };
 };
 
