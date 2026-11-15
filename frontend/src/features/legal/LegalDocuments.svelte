@@ -1,8 +1,7 @@
 <script lang="ts">
-	import Notice from "$lib/components/ui/Notice.svelte";
 	import Tabs from "$lib/components/ui/Tabs.svelte";
 	import { LEGAL_DOCUMENTS } from "./documents";
-	import { DRAFT_NOTICE, LEGAL_VERSION, type LegalDocumentId } from "./legal";
+	import { LEGAL_VERSION, type LegalDocumentId } from "./legal";
 
 	let { value = $bindable("terminos") }: { value?: LegalDocumentId } = $props();
 
@@ -16,7 +15,6 @@
 
 	<article class="grid max-w-[70ch] gap-6">
 		<header class="grid gap-3">
-			<Notice tone="warning">{DRAFT_NOTICE}</Notice>
 			<div class="grid gap-1">
 				<h2 class="text-2xl font-semibold tracking-tight text-balance">{doc.title}</h2>
 				<p class="text-sm text-fg-muted">Versión {LEGAL_VERSION}</p>

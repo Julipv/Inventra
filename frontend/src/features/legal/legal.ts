@@ -1,7 +1,5 @@
 export const LEGAL_VERSION = "2026-11-15";
 
-export const DRAFT_NOTICE = "Borrador — revisar con un abogado antes de su uso comercial";
-
 export const PROVIDER = {
 	name: "Julipv",
 	city: "Medellín (Antioquia), Colombia",
