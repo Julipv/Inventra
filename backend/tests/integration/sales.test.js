@@ -147,3 +147,14 @@ test('quantity with more than 2 decimals is rejected', async () => {
   assert.equal(res.status, 400);
   assert.equal(res.body.code, 'VALIDATION_ERROR');
 });
+
+test('audit shows a sale as one event with its products', async () => {
+  const { http, product, tokens } = await setup();
+  const res = await http.post('/sales', { items: [{ productId: product.id, quantity: 2 }], payment_method: 'CARD' });
+  assert.equal(res.status, 201);
+  const events = (await api(server.baseUrl, tokens.admin).get('/audit/recent')).body.data;
+  const sales = events.filter((e) => e.type === 'SALE');
+  assert.equal(sales.length, 1);
+  assert.deepEqual(sales[0].details.items.map((i) => i.quantity), [2]);
+  assert.equal(events.some((e) => e.type === 'INVENTORY_MOVEMENT' && e.action === 'SALE'), false);
+});

@@ -4,8 +4,9 @@ const prisma = require('../../core/database/prisma');
 
 const recentActivity = async (companyId, { limit = 100 } = {}) => {
   const [movements, sales] = await Promise.all([
+    // Las salidas por venta se muestran dentro de su venta, no como filas sueltas.
     prisma.inventoryMovement.findMany({
-      where: { companyId },
+      where: { companyId, type: { not: 'SALE' } },
       include: {
         product: { select: { name: true, code: true } },
         createdBy: { select: { id: true, name: true, role: true } },
@@ -20,6 +21,10 @@ const recentActivity = async (companyId, { limit = 100 } = {}) => {
         createdBy: { select: { id: true, name: true, role: true } },
         customer: { select: { id: true, name: true } },
         _count: { select: { items: true } },
+        movements: {
+          where: { type: 'SALE' },
+          select: { quantity: true, product: { select: { name: true } } },
+        },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -58,6 +63,7 @@ const recentActivity = async (companyId, { limit = 100 } = {}) => {
       total: Number(s.total),
       itemsCount: s._count.items,
       idempotencyKey: s.idempotencyKey,
+      items: s.movements.map((m) => ({ productName: m.product?.name ?? '—', quantity: Number(m.quantity) })),
     },
   }));
 

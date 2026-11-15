@@ -30,11 +30,9 @@
 
 	const label = (e: AuditEvent) => (e.type === "SALE" ? "Venta" : (MOVEMENT_LABEL[e.action as MovementType] ?? e.action));
 
-	function detail(e: AuditEvent) {
-		const d = e.details as { total?: number; itemsCount?: number; quantity?: number; productName?: string };
-		if (e.type === "SALE") return `${formatCOP(d.total ?? 0)} · ${d.itemsCount ?? 0} productos`;
-		return `${d.quantity ?? 0} · ${d.productName ?? "—"}`;
-	}
+	type Details = { total?: number; itemsCount?: number; quantity?: number; productName?: string; items?: { productName: string; quantity: number }[] };
+	const details = (e: AuditEvent) => e.details as Details;
+	const plural = (n: number) => `${n} ${n === 1 ? "producto" : "productos"}`;
 </script>
 
 <div class="flex h-full min-h-0 flex-col gap-4">
@@ -60,7 +58,21 @@
 			<tr>
 				<td class="whitespace-nowrap">{formatDateTime(event.at)}</td>
 				<td class="font-medium">{label(event)}</td>
-				<td class="tabular-nums">{detail(event)}</td>
+				<td class="tabular-nums">
+					{#if event.type === "SALE"}
+						{@const d = details(event)}
+						<details>
+							<summary class="cursor-pointer">{formatCOP(d.total ?? 0)} · {plural(d.itemsCount ?? 0)}</summary>
+							<ul class="mt-1 text-sm text-fg-muted">
+								{#each d.items ?? [] as item, i (i)}
+									<li>{item.quantity} × {item.productName}</li>
+								{/each}
+							</ul>
+						</details>
+					{:else}
+						{details(event).quantity ?? 0} · {details(event).productName ?? "—"}
+					{/if}
+				</td>
 				<td>{event.user?.name ?? "—"}</td>
 				<td>{event.reviewedBy?.name ?? "—"}</td>
 				<td><Badge tone={status.tone}>{status.label}</Badge></td>
