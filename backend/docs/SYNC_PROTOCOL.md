@@ -115,8 +115,8 @@ Cada entrada de `results` tiene `status` en uno de:
 | status     | Significado                                                                 | Acción recomendada del cliente |
 |------------|------------------------------------------------------------------------------|---------------------------------|
 | `OK`       | Operación aplicada (o ya existía por idempotencia).                          | Eliminar de la cola local.      |
-| `CONFLICT` | Los datos ya no encajan con el estado actual del Master; requiere revisión.   | Marcar para revisión de un supervisor, no reintentar automáticamente. |
-| `ERROR`    | Payload inválido o fallo transitorio del servidor.                           | Reintentar con backoff.         |
+| `CONFLICT` | Rechazo de negocio (cualquier error 4xx); requiere revisión.                 | Marcar para revisión de un supervisor, no reintentar automáticamente. |
+| `ERROR`    | Fallo inesperado del servidor (5xx).                                         | Reintentar cada 30 s.           |
 | `SKIPPED`  | Tipo de operación no soportado todavía.                                      | Descartar o loguear.            |
 
 ### Códigos de conflicto (`code`)
@@ -130,8 +130,8 @@ Cada entrada de `results` tiene `status` en uno de:
 | `INVALID_PRODUCT`    | Un producto referenciado no existe o está inactivo.                  |
 | `FORBIDDEN_ROLE`     | El usuario existe pero su rol no puede registrar ventas.              |
 
-Cualquier otro `code` (o `code: null`) con `status: "ERROR"` indica un problema de payload o
-un error inesperado del servidor — reintentable, salvo que persista tras varios intentos.
+Cualquier otro rechazo 4xx (por ejemplo `PAID_INSUFFICIENT` o `VALIDATION_ERROR`) también es
+`CONFLICT` con su `code`. `status: "ERROR"` indica un error inesperado del servidor y es reintentable.
 
 ### Reintentos e idempotencia
 
@@ -139,9 +139,9 @@ un error inesperado del servidor — reintentable, salvo que persista tras vario
 siempre que aún no haya sido aplicada como `CONFLICT`/`ERROR` es seguro: si ya se aplicó,
 el servidor devuelve la venta existente con `status: "OK"` sin duplicarla.
 
-El cliente de la caja debe implementar esta semántica: en `CONFLICT` detiene el drenaje de
-la cola (espera revisión), en `ERROR`/fallo de red reintenta con backoff hasta un máximo de
-intentos, y en `OK` retira la operación de la cola local y continúa con la siguiente.
+La caja implementa esta semántica: una operación en `CONFLICT` deja de enviarse hasta que un
+supervisor la reintenta o la descarta, las de `ERROR`/fallo de red se reenvían cada 30 s, y en
+`OK` se retiran de la cola local. En ese mismo ciclo la caja envía su heartbeat.
 
 ## 4. Trabajo futuro (pendientes secundarios, no implementados en este cambio)
 

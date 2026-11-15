@@ -27,7 +27,7 @@ multinodo (Master + Secundarias) y sincronizacion offline idempotente.
 ```bash
 # 1. Backend
 cd backend
-cp .env.example .env       # ajusta DATABASE_URL, JWT_SECRET
+cp .env.example .env       # ajusta DATABASE_URL; el JWT_SECRET de ejemplo es solo para desarrollo local
 npm install
 npx prisma migrate dev
 npm run seed               # empresa demo; si ya existe, no cambia nada (`npm run seed:reset` la reinicia)
@@ -83,8 +83,8 @@ Servicios:
 | `PORT` | Puerto HTTP | `3000` |
 | `DATABASE_URL` | URL Postgres | `postgresql://user:pass@host:5432/inventra?schema=public` |
 | `JWT_SECRET` | Secreto JWT; en produccion es obligatorio, >= 32 caracteres y no puede ser un placeholder | `<output de crypto.randomBytes>` |
-| `JWT_EXPIRES_IN` | Tiempo de vida del token | `8h` |
-| `CORS_ORIGIN` | Lista separada por comas | `http://localhost:5173,tauri://localhost` |
+| `JWT_EXPIRES_IN` | Tiempo de vida del token | `12h` |
+| `CORS_ORIGIN` | Lista separada por comas | `http://localhost:5173,tauri://localhost,http://tauri.localhost` |
 | `LOG_LEVEL` | `trace\|debug\|info\|warn\|error` | `info` |
 | `TRUST_PROXY` | Saltos de proxy inverso de confianza (IP real del cliente) | `1` |
 | `REPORT_TZ` | Zona horaria de los reportes | `America/Bogota` (defecto) |
@@ -163,8 +163,8 @@ completo. Resumen:
 4. Las ventas offline se encolan localmente y se envian en bloques a
    `POST /network/sync/submit` con `idempotencyKey`. El servidor responde:
    - `OK` → la operacion se aplico (o ya existia).
-   - `CONFLICT` → requiere revision manual del supervisor.
-   - `ERROR` → reintentar con backoff.
+   - `CONFLICT` → rechazo de negocio (4xx); requiere revision manual del supervisor.
+   - `ERROR` → fallo del servidor; la caja reintenta cada 30 s.
    - `SKIPPED` → tipo no soportado todavia.
 
    Un nodo `PAUSED` recibe `403 NODE_PAUSED`; los tokens de nodos MASTER se rechazan.
@@ -209,7 +209,7 @@ Inventra/
 ├── frontend/           SvelteKit (SPA) + Tauri
 │   ├── src/
 │   │   ├── features/   Wizards, splash
-│   │   ├── lib/        API, stores, theme, componentes
+│   │   ├── lib/        API, stores, componentes
 │   │   └── routes/     Paginas (login, dashboard, products, etc.)
 │   └── src-tauri/      Configuracion Tauri (Rust)
 ├── scripts/            initdb.sql
