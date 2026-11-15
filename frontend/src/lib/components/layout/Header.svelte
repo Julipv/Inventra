@@ -1,6 +1,8 @@
 <script lang="ts">
 	import { page } from "$app/stores";
-	import { Moon, Sun } from "@lucide/svelte";
+	import { Maximize, Minimize, Moon, Sun } from "@lucide/svelte";
+	import { isTauri } from "@tauri-apps/api/core";
+	import { fullscreen, setFullscreen } from "$lib/fullscreen";
 	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Help from "$lib/components/ui/Help.svelte";
@@ -41,6 +43,21 @@
 			<span class="size-2 shrink-0 rounded-full {status.tone}" aria-hidden="true"></span>
 			{status.label}
 		</p>
+		{#if isTauri()}
+			<Button
+				variant="ghost"
+				iconOnly
+				onclick={() => setFullscreen(!$fullscreen)}
+				aria-label={$fullscreen ? "Salir de pantalla completa (Esc)" : "Pantalla completa (F11)"}
+				title={$fullscreen ? "Salir de pantalla completa (Esc)" : "Pantalla completa (F11)"}
+			>
+				{#if $fullscreen}
+					<Minimize size={20} aria-hidden="true" />
+				{:else}
+					<Maximize size={20} aria-hidden="true" />
+				{/if}
+			</Button>
+		{/if}
 		<Button
 			variant="ghost"
 			iconOnly

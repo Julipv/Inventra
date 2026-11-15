@@ -6,8 +6,7 @@
 	import { authStore } from "$lib/stores/auth.store";
 	import "$lib/stores/theme.store";
 	import AppLayout from "$lib/components/layout/AppLayout.svelte";
-	import { isTauri } from "@tauri-apps/api/core";
-	import { getCurrentWindow } from "@tauri-apps/api/window";
+	import { fullscreenKeys, watchFullscreen } from "$lib/fullscreen";
 
 	let { children }: { children: Snippet } = $props();
 
@@ -15,18 +14,7 @@
 
 	const isPublic = $derived(PUBLIC_ROUTES.has($page.url.pathname));
 
-	// La app abre en pantalla completa: F11 alterna y Esc sale. Si hay un diálogo o
-	// ayuda abierta, Esc solo la cierra a ella.
-	function fullscreenKeys(event: KeyboardEvent) {
-		if (!isTauri()) return;
-		const win = getCurrentWindow();
-		if (event.key === "F11") {
-			event.preventDefault();
-			win.isFullscreen().then((on) => win.setFullscreen(!on));
-		} else if (event.key === "Escape" && !document.querySelector("dialog[open], :popover-open")) {
-			win.setFullscreen(false);
-		}
-	}
+	$effect(watchFullscreen);
 
 	$effect(() => {
 		if (isPublic) return;

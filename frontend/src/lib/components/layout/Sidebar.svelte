@@ -8,7 +8,7 @@
 </script>
 
 <!-- Dock flotante: icono + nombre corto, siempre visible para quien no conoce la app. -->
-<nav aria-label="Menú principal" class="glass m-3 mr-0 flex w-[5.75rem] shrink-0 flex-col items-center gap-0.5 overflow-x-hidden overflow-y-auto rounded-[1.75rem] border border-border py-3">
+<nav aria-label="Menú principal" class="glass m-3 mr-0 flex w-[5.75rem] shrink-0 flex-col items-center dock gap-1 overflow-x-hidden overflow-y-auto rounded-[1.75rem] border border-border py-3">
 	{#each items as item (item.href)}
 		{@const active = isActive($page.url.pathname, item.href)}
 		<a href={resolve(item.href)} aria-current={active ? "page" : undefined} class="dock-item" class:active>
@@ -19,6 +19,10 @@
 </nav>
 
 <style>
+	/* Centrado vertical; "safe" evita cortar arriba si las secciones no caben. */
+	.dock {
+		justify-content: safe center;
+	}
 	.dock-item {
 		display: grid;
 		justify-items: center;
