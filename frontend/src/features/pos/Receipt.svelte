@@ -3,7 +3,7 @@
 	import type { Sale } from "$lib/api/sales";
 	import { formatCOP, formatDateTime, taxBreakdown, TAX_RATE_LABEL } from "$lib/format";
 
-	let { sale, company, names }: { sale: Sale; company: ReceiptHeader | null; names: Map<string, string> } = $props();
+	let { sale, company }: { sale: Sale; company: ReceiptHeader | null } = $props();
 
 	const items = $derived(sale.items ?? []);
 	const taxes = $derived(taxBreakdown(items));
@@ -28,7 +28,7 @@
 		{#each items as item (item.id)}
 			<li class="flex justify-between gap-4">
 				<span class="min-w-0">
-					{names.get(item.productId) ?? "Producto"}
+					{item.product?.name ?? "Producto"}
 					<span class="text-fg-muted">× {Number(item.quantity)}</span>
 				</span>
 				<span>{formatCOP(item.lineTotal)}</span>

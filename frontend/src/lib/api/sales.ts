@@ -20,6 +20,7 @@ export interface CreateSalePayload {
 export interface SaleItem {
   id: string;
   productId: string;
+  product?: { name: string; code: string };
   quantity: string | number;
   unitPrice: string | number;
   taxRate: TaxRate;

@@ -4,7 +4,7 @@ const { computeTotals, round2 } = require('./sales.validators');
 const { applyStockChange } = require('../inventory/inventory.repository');
 
 const SALE_INCLUDE = {
-  items: true,
+  items: { include: { product: { select: { name: true, code: true } } } },
   customer: { select: { id: true, name: true } },
   createdBy: { select: { id: true, name: true, role: true } },
 };
