@@ -163,7 +163,8 @@ if ($task -and $task.State -eq 'Running') {
 Invoke-Step 'Instalar dependencias (npm ci --omit=dev) y aplicar migraciones (prisma migrate deploy)' {
     Push-Location $BackendDir
     try {
-        Invoke-Native npm.cmd @('ci', '--omit=dev')
+        # The Master package (package-master.ps1) already ships node_modules and the Prisma client.
+        if (-not (Test-Path (Join-Path $BackendDir '.packaged'))) { Invoke-Native npm.cmd @('ci', '--omit=dev') }
         Invoke-Native npx.cmd @('prisma', 'migrate', 'deploy')
     } finally {
         Pop-Location

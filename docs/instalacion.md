@@ -11,6 +11,15 @@ Todo lo que sigue es para Windows 10 u 11.
 
 ---
 
+## Instalación rápida de la Master (recomendada)
+
+1. Copia `inventra-master.zip` al PC que será la Master y descomprímelo en una carpeta fija, por ejemplo `C:\Inventra` (no lo muevas después).
+2. Haz doble clic en **`Instalar Inventra Master.cmd`** y acepta el permiso de administrador.
+3. Espera a que termine: al final muestra la IP de la Master para conectar las cajas.
+4. Instala la app (`Inventra_1.1.0_x64-setup.exe`) y en el primer arranque elige **Caja principal**.
+
+Para generar el paquete (solo quien desarrolla): `powershell -ExecutionPolicy Bypass -File scripts\windows\package-master.ps1` crea `dist\inventra-master.zip`.
+
 ## 1. Instalar la caja principal
 
 1. Copia la carpeta de Inventra en el equipo principal, por ejemplo en `C:\Inventra`.
