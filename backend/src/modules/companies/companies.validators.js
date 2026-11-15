@@ -1,6 +1,13 @@
 const { z } = require('zod');
-const { nameField } = require('../../core/validation/fields');
+const { nameField, blankToNull } = require('../../core/validation/fields');
 
-const updateCompanySchema = z.object({ name: nameField });
+const optionalText = (max) => blankToNull(z.string().trim().max(max).nullish());
+
+const updateCompanySchema = z.object({
+  name: nameField,
+  nit: optionalText(30),
+  address: optionalText(200),
+  phone: optionalText(30),
+});
 
 module.exports = { updateCompanySchema };

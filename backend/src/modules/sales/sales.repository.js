@@ -1,6 +1,6 @@
 const prisma = require('../../core/database/prisma');
 const AppError = require('../../core/errors/AppError');
-const { computeTotals, round2 } = require('./sales.validators');
+const { computeTotals } = require('./sales.validators');
 const { applyStockChange } = require('../inventory/inventory.repository');
 
 const SALE_INCLUDE = {
@@ -18,7 +18,7 @@ const loadLine = async (tx, companyId, { productId, quantity }) => {
   await applyStockChange(tx, { companyId, productId, type: 'SALE', quantity }, (available) =>
     new AppError(`Stock insuficiente para ${product.name}. Disponible: ${available}`, 400, 'INSUFFICIENT_STOCK'));
 
-  return { productId, quantity, unitPrice: Number(product.price) };
+  return { productId, quantity, unitPrice: Number(product.price), taxRate: product.taxRate };
 };
 
 const assertCustomer = async (tx, companyId, customerId) => {
@@ -39,7 +39,7 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
   for (const item of items) {
     lines.push(await loadLine(tx, companyId, item));
   }
-  const totals = computeTotals(lines, payment_method, paid_amount);
+  const { lines: priced, ...totals } = computeTotals(lines, payment_method, paid_amount);
 
   const sale = await tx.sale.create({
     data: {
@@ -55,9 +55,10 @@ const createSale = async (tx, { companyId, userId, nodeId, customer_id, idempote
     },
   });
 
-  for (const { productId, quantity, unitPrice } of lines) {
+  for (const [index, { productId, quantity, unitPrice, taxRate }] of lines.entries()) {
+    const { lineTotal, base, tax } = priced[index];
     await tx.saleItem.create({
-      data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal: round2(quantity * unitPrice) },
+      data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal, taxRate, baseAmount: base, taxAmount: tax },
     });
     await tx.inventoryMovement.create({
       data: {

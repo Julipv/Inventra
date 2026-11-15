@@ -42,6 +42,18 @@ test('server price wins over client unitPrice', async () => {
   assert.equal(Number(res.body.data.items[0].unitPrice), 1000);
 });
 
+test('price-inclusive IVA is split per line and summed on the sale', async () => {
+  const { http, product } = await setup({ stock: 5, price: 10500, taxRate: 5 });
+  const res = await http.post('/sales', { items: [{ productId: product.id, quantity: 2 }], payment_method: 'CARD' });
+  assert.equal(res.status, 201);
+  const { subtotal, taxTotal, total, items } = res.body.data;
+  assert.deepEqual([Number(subtotal), Number(taxTotal), Number(total)], [20000, 1000, 21000]);
+  assert.deepEqual(
+    [items[0].taxRate, Number(items[0].baseAmount), Number(items[0].taxAmount)],
+    [5, 20000, 1000],
+  );
+});
+
 test('master can sell twice in a row', async () => {
   const { http, product } = await setup();
   const sale = () => http.post('/sales', { items: [{ productId: product.id, quantity: 1 }], paid_amount: 1000 });

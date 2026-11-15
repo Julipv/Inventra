@@ -1,6 +1,7 @@
 const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
 
+const TAX_RATES = [0, 5, 19];
 const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'MIXED', 'OTHER'];
 
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
@@ -32,16 +33,27 @@ const mergeItems = (items) => {
   return [...quantities].map(([productId, quantity]) => ({ productId, quantity }));
 };
 
-const computeTotals = (lines, paymentMethod, paidAmount) => {
-  const subtotal = round2(lines.reduce((sum, { quantity, unitPrice }) => sum + quantity * unitPrice, 0));
-  if (paymentMethod !== 'CASH') {
-    return { subtotal, total: subtotal, paidAmount: subtotal, changeAmount: 0 };
-  }
-  const paid = paidAmount ?? subtotal;
-  if (paid < subtotal) {
-    throw new AppError('El pago es insuficiente', 400, 'PAID_INSUFFICIENT');
-  }
-  return { subtotal, total: subtotal, paidAmount: paid, changeAmount: round2(paid - subtotal) };
+const splitTax = (lineTotal, rate) => {
+  const base = round2(lineTotal / (1 + rate / 100));
+  return { base, tax: round2(lineTotal - base) };
 };
 
-module.exports = { round2, saleSchema, listQuerySchema, mergeItems, computeTotals };
+const computeTotals = (lines, paymentMethod, paidAmount) => {
+  const priced = lines.map(({ quantity, unitPrice, taxRate }) => {
+    const lineTotal = round2(quantity * unitPrice);
+    return { lineTotal, ...splitTax(lineTotal, taxRate) };
+  });
+  const sum = (key) => round2(priced.reduce((acc, line) => acc + line[key], 0));
+  const total = sum('lineTotal');
+  const amounts = { subtotal: sum('base'), taxTotal: sum('tax'), total, lines: priced };
+  if (paymentMethod !== 'CASH') {
+    return { ...amounts, paidAmount: total, changeAmount: 0 };
+  }
+  const paid = paidAmount ?? total;
+  if (paid < total) {
+    throw new AppError('El pago es insuficiente', 400, 'PAID_INSUFFICIENT');
+  }
+  return { ...amounts, paidAmount: paid, changeAmount: round2(paid - total) };
+};
+
+module.exports = { TAX_RATES, round2, splitTax, saleSchema, listQuerySchema, mergeItems, computeTotals };

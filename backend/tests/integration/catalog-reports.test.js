@@ -25,6 +25,31 @@ test('PATCH product accepts a partial body', async () => {
   assert.equal(res.body.data.name, product.name);
 });
 
+test('PATCH product rejects a tax rate outside 0, 5 and 19', async () => {
+  const { tokens, product } = await createCompany();
+  const http = api(server.baseUrl, tokens.admin);
+  assert.equal((await http.patch(`/products/${product.id}`, { taxRate: 7 })).status, 400);
+  const ok = await http.patch(`/products/${product.id}`, { taxRate: 5 });
+  assert.equal(ok.body.data.taxRate, 5);
+});
+
+test('products default to 19% IVA', async () => {
+  const { tokens } = await createCompany();
+  const res = await api(server.baseUrl, tokens.admin).post('/products', { name: 'Nuevo', code: 'NEW-IVA', unit: 'UNIT', price: 10 });
+  assert.equal(res.body.data.taxRate, 19);
+});
+
+test('company receipt fields are saved and blanks become null', async () => {
+  const { tokens, company } = await createCompany();
+  const http = api(server.baseUrl, tokens.admin);
+  const res = await http.patch('/companies/me', { name: company.name, nit: '900123456-7', address: 'Calle 1 # 2-3', phone: '' });
+  assert.equal(res.status, 200);
+  assert.deepEqual(
+    [res.body.data.nit, res.body.data.address, res.body.data.phone],
+    ['900123456-7', 'Calle 1 # 2-3', null],
+  );
+});
+
 test('cashier cannot create products', async () => {
   const { tokens } = await createCompany();
   const res = await api(server.baseUrl, tokens.cashier).post('/products', { name: 'Nuevo', code: 'NEW-1', unit: 'UNIT', price: 10 });

@@ -27,7 +27,7 @@ const createUser = (companyId, suffix, role) =>
     },
   });
 
-const createCompany = async ({ stock = 100, price = 1000 } = {}) => {
+const createCompany = async ({ stock = 100, price = 1000, taxRate = 19 } = {}) => {
   const suffix = randomUUID().slice(0, 8);
   const company = await prisma.company.create({ data: { name: `Test Co ${suffix}` } });
   companyIds.push(company.id);
@@ -36,7 +36,7 @@ const createCompany = async ({ stock = 100, price = 1000 } = {}) => {
     [ROLES.ADMIN, ROLES.CASHIER, ROLES.WORKER].map((role) => createUser(company.id, suffix, role)),
   );
   const product = await prisma.product.create({
-    data: { companyId: company.id, name: `Producto ${suffix}`, code: `SKU-${suffix}`, unit: 'UNIT', price },
+    data: { companyId: company.id, name: `Producto ${suffix}`, code: `SKU-${suffix}`, unit: 'UNIT', price, taxRate },
   });
   await prisma.inventoryStock.create({
     data: { companyId: company.id, productId: product.id, quantity: stock },
