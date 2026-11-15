@@ -57,3 +57,15 @@ test('runSerializable does not retry other errors', async (t) => {
   stubTransaction(t);
   await assert.rejects(runSerializable(async () => { throw new Error('boom'); }), /boom/);
 });
+
+test('el anuncio sale por la red de cada tarjeta del equipo', () => {
+  const os = require('os');
+  const original = os.networkInterfaces;
+  os.networkInterfaces = () => ({ eth: [{ family: 'IPv4', internal: false, address: '192.168.1.10', netmask: '255.255.255.0' }] });
+  try {
+    const { broadcastTargets } = require('../../src/core/network/beacon');
+    assert.deepEqual(broadcastTargets(), ['255.255.255.255', '192.168.1.255']);
+  } finally {
+    os.networkInterfaces = original;
+  }
+});

@@ -18,6 +18,18 @@ const registerNode = async (req, res, next) => {
   }
 };
 
+const respond = (status, run) => async (req, res, next) => {
+  try {
+    res.status(status).json({ status: 'success', data: await run(req) });
+  } catch (error) {
+    next(error);
+  }
+};
+
+const createPairingCode = respond(201, (req) => networkService.createPairingCode(req.user.companyId));
+const pairNode = respond(201, (req) => networkService.pairNode(req.body));
+const proveIdentity = respond(200, (req) => networkService.proveIdentity(req.body));
+
 const listNodes = async (req, res, next) => {
   try {
     const nodes = await networkService.listNodes(req.user.companyId);
@@ -101,6 +113,9 @@ const submitSyncOperations = async (req, res, next) => {
 };
 
 module.exports = {
+  createPairingCode,
+  pairNode,
+  proveIdentity,
   registerNode,
   listNodes,
   getSelfNode,

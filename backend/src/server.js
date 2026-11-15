@@ -8,6 +8,7 @@ assertJwtSecret();
 const app = require('./app');
 const prisma = require('./core/database/prisma');
 const logger = require('./core/logger');
+const { startBeacon } = require('./core/network/beacon');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
@@ -15,9 +16,11 @@ const HOST = process.env.HOST || '0.0.0.0';
 const server = app.listen(PORT, HOST, () => {
   logger.info({ port: PORT, host: HOST }, `INVENTRA API escuchando en http://${HOST}:${PORT}`);
 });
+const stopBeacon = startBeacon(PORT);
 
 const shutdown = async (signal, exitCode = 0) => {
   logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Inventra...`);
+  stopBeacon();
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(exitCode);

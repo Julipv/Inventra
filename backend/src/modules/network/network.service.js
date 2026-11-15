@@ -1,3 +1,4 @@
+const crypto = require('crypto');
 const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
 const validate = require('../../core/validation/validate');
@@ -6,6 +7,8 @@ const prisma = require('../../core/database/prisma');
 const { findActiveUserWithRole } = require('../../core/security/users');
 const { SALE_ROLES } = require('../../shared/constants/roles.constants');
 const { generateNodeToken, hashNodeToken } = require('../../core/security/nodeTokens');
+const { masterIdFor } = require('../../core/network/beacon');
+const { createPairingCode, consumePairingCode } = require('./pairing');
 
 const registerNodeSchema = z.object({
   name: z.string().trim().min(2).max(80),
@@ -39,6 +42,33 @@ const registerNode = async (companyId, body) => {
 
   // El token en texto plano solo se muestra una vez, en la respuesta de este registro.
   return { ...sanitizeNode(updatedNode), token };
+};
+
+const pairSchema = z.object({
+  code: z.string().regex(/^\d{6}$/),
+  name: z.string().trim().min(2).max(80),
+});
+
+// La caja cambia el código por su token; no se copian IPs ni tokens a mano.
+const pairNode = async (body) => {
+  const { code, name } = validate(pairSchema, body);
+  const companyId = consumePairingCode(code);
+  const { token, ...node } = await registerNode(companyId, { name, role: 'SECONDARY' });
+  return { node, token, masterId: masterIdFor(companyId) };
+};
+
+const proofSchema = z.object({
+  nodeId: z.uuid(),
+  nonce: z.string().min(16).max(128),
+});
+
+// La Master demuestra que es la verdadera sin que la caja le envíe su token:
+// solo ella guarda sha256(token) para firmar el reto.
+const proveIdentity = async (body) => {
+  const { nodeId, nonce } = validate(proofSchema, body);
+  const node = await prisma.node.findUnique({ where: { id: nodeId }, select: { tokenHash: true } });
+  if (!node?.tokenHash) throw new AppError('La caja no existe en esta Master', 404);
+  return { proof: crypto.createHmac('sha256', node.tokenHash).update(nonce).digest('hex') };
 };
 
 const rotateNodeToken = async (companyId, nodeId) => {
@@ -219,6 +249,9 @@ const submitSyncOperations = async (companyId, nodeId, rawOperations) => {
 
 module.exports = {
   registerNode,
+  createPairingCode,
+  pairNode,
+  proveIdentity,
   rotateNodeToken,
   authenticateNode,
   listNodes,

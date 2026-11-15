@@ -310,3 +310,28 @@ test('sync/submit rejects a non-object operation with 400', async () => {
 
   assert.equal(status, 400);
 });
+
+test('una caja se empareja con el código de 6 dígitos y la Master prueba su identidad', async () => {
+  const crypto = require('node:crypto');
+  const { adminToken } = await setupCompany();
+  const admin$ = api(baseUrl, adminToken);
+  const anon$ = api(baseUrl);
+
+  const { code } = (await admin$.post('/network/pairing-codes')).body.data;
+  assert.match(code, /^\d{6}$/);
+
+  const wrong = String((Number(code) + 1) % 1e6).padStart(6, '0');
+  assert.equal((await anon$.post('/network/pair', { code: wrong, name: 'Caja 2' })).status, 400);
+
+  const paired = await anon$.post('/network/pair', { code, name: 'Caja 2' });
+  assert.equal(paired.status, 201);
+  const { node, token, masterId } = paired.body.data;
+  assert.match(masterId, /^[0-9a-f]{16}$/);
+  assert.equal((await anon$.post('/network/pair', { code, name: 'Caja 3' })).status, 400);
+
+  const nonce = crypto.randomBytes(16).toString('hex');
+  const { proof } = (await anon$.post('/network/proof', { nodeId: node.id, nonce })).body.data;
+  const key = crypto.createHash('sha256').update(token).digest('hex');
+  assert.equal(proof, crypto.createHmac('sha256', key).update(nonce).digest('hex'));
+  assert.equal((await anon$.post('/network/proof', { nodeId: randomUUID(), nonce })).status, 404);
+});

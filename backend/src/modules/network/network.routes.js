@@ -8,6 +8,10 @@ const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
 
 const requireAdminSession = [requireAuth, requireRoles(...MANAGER_ROLES)];
 
+// Públicas: emparejar una caja nueva con su código y prueba de identidad de la Master.
+router.post('/pair', networkController.pairNode);
+router.post('/proof', networkController.proveIdentity);
+router.post('/pairing-codes', ...requireAdminSession, networkController.createPairingCode);
 router.post('/nodes', ...requireAdminSession, networkController.registerNode);
 router.get('/nodes', ...requireAdminSession, networkController.listNodes);
 router.get('/nodes/self', authenticateNodeToken, networkController.getSelfNode);
