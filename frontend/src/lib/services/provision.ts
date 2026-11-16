@@ -6,5 +6,5 @@ import { configService } from "$lib/services/config";
 export async function prepareMaster(): Promise<void> {
   if (!isTauri()) return;
   const state = await invoke<{ apiPort: number } | null>("provision_master");
-  if (state) configService.save({ apiBaseUrl: `http://localhost:${state.apiPort}` });
+  if (state) configService.save({ apiBaseUrl: `http://127.0.0.1:${state.apiPort}` });
 }

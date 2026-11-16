@@ -155,6 +155,11 @@ if (-not (Test-Path $envFile)) {
         'NODE_ENV=production'
     ) | Set-Content $envFile -Encoding Ascii
 }
+# La app de escritorio (esta caja y las secundarias) llama al servidor desde el origen de Tauri.
+# Se asegura en cada ejecución para que también lo reciban instalaciones anteriores.
+if (-not (Select-String -Path $envFile -Pattern '^CORS_ORIGIN=' -Quiet)) {
+    Add-Content $envFile 'CORS_ORIGIN="http://tauri.localhost,https://tauri.localhost,tauri://localhost"' -Encoding Ascii
+}
 $envVars = Read-Env $envFile
 $apiPort = [int]$envVars.PORT
 
