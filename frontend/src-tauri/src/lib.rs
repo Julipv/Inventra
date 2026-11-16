@@ -88,14 +88,80 @@ fn encode_ps(script: &str) -> String {
     out
 }
 
+/// Tauri entrega rutas "\\?\C:\..." en Windows; PowerShell no ejecuta scripts con ese prefijo.
+fn ps_path(p: &std::path::Path) -> String {
+    let s = p.display().to_string();
+    match s.strip_prefix(r"\\?\UNC\") {
+        Some(unc) => format!(r"\\{unc}"),
+        None => s.strip_prefix(r"\\?\").map(str::to_string).unwrap_or(s),
+    }
+}
+
 #[cfg(test)]
 mod tests {
+    /// Prueba real con la app instalada: pide permiso de administrador.
+    /// cargo test --lib -- --ignored provision_installed
+    #[test]
+    #[ignore]
+    fn provision_installed() {
+        let server = std::path::Path::new(r"\\?\C:\Program Files\Inventra\resources\server");
+        super::run_provision(&server.join("provision-master.ps1"), server).unwrap();
+    }
+
+    #[test]
+    fn ps_path_strips_verbatim_prefix() {
+        use std::path::Path;
+        assert_eq!(super::ps_path(Path::new(r"\\?\C:\Program Files\Inventra")), r"C:\Program Files\Inventra");
+        assert_eq!(super::ps_path(Path::new(r"\\?\UNC\srv\share\x")), r"\\srv\share\x");
+        assert_eq!(super::ps_path(Path::new(r"C:\Program Files\Inventra")), r"C:\Program Files\Inventra");
+    }
+
     #[test]
     fn encode_ps_matches_powershell_format() {
         // [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('exit 0'))
         assert_eq!(super::encode_ps("exit 0"), "ZQB4AGkAdAAgADAA");
         assert_eq!(super::encode_ps("ab"), "YQBiAA==");
     }
+}
+
+/// Ejecuta provision-master.ps1 con permisos de administrador y espera a que termine.
+/// Órdenes codificadas (-EncodedCommand): las comillas de "C:\Program Files\..." no se rompen al pasar
+/// de la app a PowerShell y de ahí al PowerShell elevado. Si falla, devuelve el error real del script.
+fn run_provision(script: &std::path::Path, server: &std::path::Path) -> Result<(), String> {
+    let quote = |p: &std::path::Path| ps_path(p).replace('\'', "''");
+    let elevated = encode_ps(&format!(
+        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'inventra-preparar-error.txt'; \
+         Remove-Item $e -ErrorAction SilentlyContinue; \
+         try {{ & '{}' -ResourceDir '{}'; if ($LASTEXITCODE) {{ throw \"El script terminó con código $LASTEXITCODE\" }} }} \
+         catch {{ ($_ | Out-String) | Set-Content -Path $e -Encoding UTF8; exit 1 }}",
+        quote(script),
+        quote(server)
+    ));
+    let launcher = encode_ps(&format!(
+        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'inventra-preparar-error.txt'; \
+         try {{ $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
+         -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{elevated}' }} \
+         catch {{ [Console]::Error.WriteLine('No se aceptó el permiso de administrador.'); exit 5 }}; \
+         if ($p.ExitCode -ne 0 -and (Test-Path $e)) {{ [Console]::Error.WriteLine((Get-Content $e -Raw)) }}; \
+         exit $p.ExitCode"
+    ));
+    let mut cmd = std::process::Command::new("powershell.exe");
+    cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &launcher]);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    }
+    let output = cmd.output().map_err(|e| e.to_string())?;
+    if output.status.success() {
+        return Ok(());
+    }
+    let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+    Err(format!(
+        "No se pudo preparar la caja principal (código {}). {}Registro: C:\\ProgramData\\Inventra\\logs\\provision.log",
+        output.status.code().unwrap_or(-1),
+        if detail.is_empty() { String::new() } else { format!("Detalle: {detail} ") }
+    ))
 }
 
 /// Deja lista esta PC como Master: base de datos y servidor propios como servicios de Windows.
@@ -115,40 +181,9 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
     if !script.exists() {
         return Ok(None);
     }
-    // Órdenes codificadas (-EncodedCommand): las comillas de "C:\Program Files\..." no se rompen
-    // al pasar de la app a PowerShell y de ahí al PowerShell con permisos de administrador.
-    let ps_quote = |p: &std::path::Path| p.display().to_string().replace('\'', "''");
-    let elevated = encode_ps(&format!(
-        "& '{}' -ResourceDir '{}'; exit $LASTEXITCODE",
-        ps_quote(&script),
-        ps_quote(&server)
-    ));
-    let launcher = encode_ps(&format!(
-        "try {{ $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
-         -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{elevated}'; exit $p.ExitCode }} \
-         catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 5 }}"
-    ));
-    let output = tauri::async_runtime::spawn_blocking(move || {
-        let mut cmd = std::process::Command::new("powershell.exe");
-        cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &launcher]);
-        #[cfg(windows)]
-        {
-            use std::os::windows::process::CommandExt;
-            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
-        }
-        cmd.output()
-    })
-    .await
-    .map_err(|e| e.to_string())?
-    .map_err(|e| e.to_string())?;
-    if !output.status.success() {
-        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
-        return Err(format!(
-            "No se pudo preparar la caja principal (código {}). {}Acepta el permiso de administrador y revisa C:\\ProgramData\\Inventra\\logs\\provision.log",
-            output.status.code().unwrap_or(-1),
-            if detail.is_empty() { String::new() } else { format!("Detalle: {detail}. ") }
-        ));
-    }
+    tauri::async_runtime::spawn_blocking(move || run_provision(&script, &server))
+        .await
+        .map_err(|e| e.to_string())??;
     read_master_state()
         .map(Some)
         .ok_or_else(|| "La preparación terminó sin datos del servidor".into())

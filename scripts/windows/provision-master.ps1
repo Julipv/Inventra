@@ -13,6 +13,8 @@ param(
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 
+# Rutas "\\?\C:\..." (así las entrega Tauri): Get-Content/Join-Path de PowerShell 5.1 fallan con ellas.
+$ResourceDir = $ResourceDir -replace '^\\\\\?\\', ''
 $Version = (Get-Content (Join-Path $ResourceDir 'VERSION') -Raw).Trim()
 $Paths = @{
     Pg       = Join-Path $DataDir 'pgsql'
@@ -280,3 +282,5 @@ Get-ChildItem $Paths.Backups -Filter *.dump | Sort-Object LastWriteTime -Descend
     ConvertTo-Json | Set-Content $Paths.State -Encoding UTF8
 Step "Listo: Inventra $Version escuchando en el puerto $apiPort"
 Stop-Transcript | Out-Null
+# Éxito explícito: el código de salida no debe depender del último comando externo (p. ej. netsh).
+exit 0
