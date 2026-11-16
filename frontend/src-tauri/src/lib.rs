@@ -74,6 +74,30 @@ fn read_master_state() -> Option<MasterState> {
     serde_json::from_str(text.trim_start_matches('\u{feff}')).ok()
 }
 
+/// Base64 de UTF-16LE: el formato que espera `powershell -EncodedCommand`.
+fn encode_ps(script: &str) -> String {
+    const ABC: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let bytes: Vec<u8> = script.encode_utf16().flat_map(u16::to_le_bytes).collect();
+    let mut out = String::with_capacity(bytes.len().div_ceil(3) * 4);
+    for chunk in bytes.chunks(3) {
+        let n = chunk.iter().enumerate().fold(0u32, |acc, (i, b)| acc | (*b as u32) << (16 - 8 * i));
+        for i in 0..4 {
+            out.push(if i <= chunk.len() { ABC[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn encode_ps_matches_powershell_format() {
+        // [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes('exit 0'))
+        assert_eq!(super::encode_ps("exit 0"), "ZQB4AGkAdAAgADAA");
+        assert_eq!(super::encode_ps("ab"), "YQBiAA==");
+    }
+}
+
 /// Deja lista esta PC como Master: base de datos y servidor propios como servicios de Windows.
 /// Pide permiso de administrador una vez. Sin el servidor empaquetado (modo desarrollo) devuelve None.
 #[tauri::command]
@@ -91,30 +115,39 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
     if !script.exists() {
         return Ok(None);
     }
-    let command = format!(
-        "$p = Start-Process -FilePath powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
-         -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-File','\"{}\"','-ResourceDir','\"{}\"'; exit $p.ExitCode",
-        script.display(),
-        server.display()
-    );
-    let status = tauri::async_runtime::spawn_blocking(move || {
+    // Órdenes codificadas (-EncodedCommand): las comillas de "C:\Program Files\..." no se rompen
+    // al pasar de la app a PowerShell y de ahí al PowerShell con permisos de administrador.
+    let ps_quote = |p: &std::path::Path| p.display().to_string().replace('\'', "''");
+    let elevated = encode_ps(&format!(
+        "& '{}' -ResourceDir '{}'; exit $LASTEXITCODE",
+        ps_quote(&script),
+        ps_quote(&server)
+    ));
+    let launcher = encode_ps(&format!(
+        "try {{ $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
+         -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{elevated}'; exit $p.ExitCode }} \
+         catch {{ [Console]::Error.WriteLine($_.Exception.Message); exit 5 }}"
+    ));
+    let output = tauri::async_runtime::spawn_blocking(move || {
         let mut cmd = std::process::Command::new("powershell.exe");
-        cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", &command]);
+        cmd.args(["-NoProfile", "-ExecutionPolicy", "Bypass", "-EncodedCommand", &launcher]);
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
             cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
         }
-        cmd.status()
+        cmd.output()
     })
     .await
     .map_err(|e| e.to_string())?
     .map_err(|e| e.to_string())?;
-    if !status.success() {
-        return Err(
-            "No se pudo preparar la caja principal. Acepta el permiso de administrador y revisa C:\\ProgramData\\Inventra\\logs\\provision.log"
-                .into(),
-        );
+    if !output.status.success() {
+        let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
+        return Err(format!(
+            "No se pudo preparar la caja principal (código {}). {}Acepta el permiso de administrador y revisa C:\\ProgramData\\Inventra\\logs\\provision.log",
+            output.status.code().unwrap_or(-1),
+            if detail.is_empty() { String::new() } else { format!("Detalle: {detail}. ") }
+        ));
     }
     read_master_state()
         .map(Some)
