@@ -182,6 +182,28 @@
 	}
 }
 
+/* Comprobante: al imprimir solo sale él, a 72 mm (papel térmico de 80 mm; en carta queda en la esquina). */
+@media print {
+	body:has(.print-receipt) * {
+		visibility: hidden;
+	}
+	.print-receipt,
+	.print-receipt * {
+		visibility: visible;
+		color: #000 !important;
+		border-color: #000 !important;
+	}
+	.print-receipt {
+		position: fixed;
+		top: 0;
+		left: 0;
+		width: 72mm;
+	}
+	@page {
+		margin: 4mm;
+	}
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

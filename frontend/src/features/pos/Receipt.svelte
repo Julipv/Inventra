@@ -9,7 +9,7 @@
 	const taxes = $derived(taxBreakdown(items));
 </script>
 
-<article class="grid gap-4 text-sm tabular-nums">
+<article class="print-receipt grid gap-4 text-sm tabular-nums">
 	{#if company}
 		<header class="grid gap-0.5 text-center">
 			<h3 class="text-base font-semibold">{company.name}</h3>

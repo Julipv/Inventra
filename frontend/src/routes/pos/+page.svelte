@@ -4,7 +4,7 @@
 	import { ApiError } from "$lib/api/client";
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
 	import { onMount, tick } from "svelte";
-	import { CloudOff } from "@lucide/svelte";
+	import { CloudOff, Printer } from "@lucide/svelte";
 	import { cashApi, type CashSession } from "$lib/api/cash";
 	import { companiesApi, customersApi, type Customer, type ReceiptHeader } from "$lib/api";
 	import { productsApi, type Product } from "$lib/api/products";
@@ -256,6 +256,12 @@
 			</p>
 		{/if}
 		{#snippet footer()}
+			{#if result?.kind === "sold"}
+				<Button variant="ghost" onclick={() => window.print()}>
+					<Printer size={18} aria-hidden="true" />
+					Imprimir
+				</Button>
+			{/if}
 			<Button variant="primary" autofocus onclick={closeResult}>Nueva venta</Button>
 		{/snippet}
 	</Modal>

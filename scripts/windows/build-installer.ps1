@@ -79,7 +79,7 @@ try {
 }
 # Caché de descargas de Prisma: duplica los motores ya instalados.
 Remove-Item (Join-Path $app 'node_modules\.cache') -Recurse -Force -ErrorAction SilentlyContinue
-Copy-Item (Join-Path $PSScriptRoot 'provision-master.ps1') $Out
+Copy-Item (Join-Path $PSScriptRoot 'provision-master.ps1'), (Join-Path $PSScriptRoot 'reset-admin.ps1') $Out
 (Get-Content (Join-Path $Root 'frontend\src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version |
     Set-Content (Join-Path $Out 'VERSION') -Encoding Ascii -NoNewline
 
