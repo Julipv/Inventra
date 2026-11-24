@@ -2,6 +2,32 @@
 
 Todos los cambios notables se documentan aqui.
 
+## [1.2.0] - 2026-11-24
+
+### Agregado
+- IVA incluido en el precio (tarifas 0/5/19 %), desglose en el comprobante y reporte de IVA por tarifa;
+  opción "No responsable de IVA" en Empresa
+- Cajas: apertura con monto inicial, cierre con efectivo contado, esperado y diferencia; vender en la Master
+  exige caja abierta (`CASH_SESSION_REQUIRED`)
+- Anulación de ventas y devoluciones parciales o totales (ADMIN/SUPERVISOR) con reintegro y regreso del stock
+- Pantalla de conteos físicos con aprobación y rechazo
+- Inventario por fila con ＋ Entrada, − Salida y ✎ Corregir, con vista previa del stock resultante
+- Interruptor "Exigir aprobación de movimientos"; ADMIN y primera carga de un producto se aplican al instante
+- Modo sin conexión en cajas secundarias: catálogo local, cola de ventas, entrada sin conexión y
+  "Diferencias por revisar" (`NEGATIVE_STOCK`, `OLD_PRICE`, `INACTIVE_PRODUCT`)
+- Descubrimiento automático de la Master por UDP 41234 y emparejamiento con código de 6 dígitos
+- Instalador NSIS todo en uno: PostgreSQL y servidor propios como servicios de Windows, respaldo antes de
+  actualizar y vuelta atrás automática si falla
+- Textos legales (términos, licencia, privacidad) con aceptación obligatoria en la instalación
+- Inicio de sesión con nombre de usuario
+- Rediseño "Aurora" (oscuro por defecto y claro), ayuda "?" en cada pantalla, auditoría agrupada por venta
+- Botón *Imprimir* en el comprobante (ancho de 72 mm, para papel térmico de 80 mm)
+- `reset-admin.ps1`: recupera un administrador desde la caja principal (requiere ser administrador de Windows)
+
+### Cambiado
+- Las actualizaciones se entregan por canal privado; no hay actualizador automático público
+- El instalador incluye WebView2 sin conexión: instala en Windows 10 viejos sin internet (~210 MB)
+
 ## [1.1.0] - 2026-11-14
 
 ### Agregado
