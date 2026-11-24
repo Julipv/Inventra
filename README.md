@@ -16,7 +16,10 @@ actualiza sin perder datos.
 
 | Para… | Lee |
 |---|---|
-| Instalar en una tienda | [docs/instalacion.md](docs/instalacion.md) |
+| Usar la app (por rol) | [docs/manual.md](docs/manual.md) |
+| Instalar en una tienda (con requisitos) | [docs/instalacion.md](docs/instalacion.md) |
+| Respaldos, problemas frecuentes | [docs/soporte.md](docs/soporte.md) |
+| Presentar Inventra a un cliente | [docs/ficha-comercial.md](docs/ficha-comercial.md) |
 | Generar y entregar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
 | Protocolo de sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
 
@@ -66,8 +69,8 @@ sin conexión ya cobradas, que quedan señaladas para revisión. Las ventas se r
 |---|---|
 | **Administrador** | Todo, incluidos usuarios, empresa y aprobaciones |
 | **Supervisor** | Productos, inventario, reportes, aprobar movimientos, red |
-| **Cajero** | Vender, productos, conteos y todos los movimientos de inventario |
-| **Billetera** | Vender |
+| **Cajero** | Vender, ver productos, conteos y todos los movimientos de inventario |
+| **Billetera** | Vender y registrar llegada de mercancía |
 | **Trabajador** | Conteos y movimientos (sin devoluciones de cliente) |
 
 Cada usuario entra con su **usuario** (por ejemplo `caja1`) y contraseña; el correo se guarda para
@@ -168,15 +171,14 @@ En una instalación real el instalador genera este archivo solo (contraseñas al
 
 ### Respaldos
 
-La caja principal guarda un respaldo automático en `C:\ProgramData\Inventra\backups` antes de cada
-actualización (se conservan los 5 últimos). Para uno manual, con el PostgreSQL de Inventra:
+Antes de cada actualización la Master guarda un respaldo automático en `C:\ProgramData\Inventra\backups`
+(los 5 últimos). Respaldo manual y restauración: [docs/soporte.md](docs/soporte.md).
 
-```powershell
-$port = (Get-Content C:\ProgramData\Inventra\master.json | ConvertFrom-Json).pgPort
-& "C:\ProgramData\Inventra\pgsql\bin\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d inventra -F c -f respaldo.dump
-```
+### Qué no incluye
 
-La contraseña del usuario `postgres` está en `C:\ProgramData\Inventra\secrets\postgres.pw` (solo administradores).
+Factura electrónica DIAN (el comprobante dice "no es factura electrónica"), descuentos, impresión directa ESC/POS
+(se imprime con el driver de Windows), recuperación de contraseña por correo, HTTPS
+en la red local, licencias por tienda ni actualizaciones automáticas (las versiones se entregan por canal privado).
 
 ### Estructura
 
@@ -188,7 +190,7 @@ Inventra/
 │   ├── src/              routes/ pantallas · features/ pos, inventory, offline, setup… · lib/ ui y API
 │   └── src-tauri/        Rust (descubrimiento, preparar Master), instalador NSIS e imágenes
 ├── scripts/windows/      build-installer, provision-master (instalar/actualizar), imágenes del instalador
-└── docs/                 Instalación, publicación de versiones y textos legales
+└── docs/                 Manual, instalación, soporte, ficha comercial, publicación y textos legales
 ```
 
 ---

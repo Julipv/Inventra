@@ -4,6 +4,25 @@ Un solo instalador para todas las cajas: **`Inventra_<versión>_x64-setup.exe`**
 instalado antes: trae su propio servidor, su propia base de datos (PostgreSQL 16) y no toca otros programas
 del equipo (si ya hay otro PostgreSQL, Inventra usa uno propio en otro puerto).
 
+## Requisitos
+
+| | Caja principal (Master) | Caja secundaria |
+|---|---|---|
+| Sistema | Windows 10 u 11 de 64 bits, actualizado | Igual |
+| Procesador | 4 núcleos (Intel Core i3 de 8.ª generación, Ryzen 3 o mejor) | 2 núcleos |
+| Memoria | 8 GB (mínimo 4 GB) | 4 GB |
+| Disco | SSD con 20 GB libres | 2 GB libres |
+| Pantalla | 1366×768 o más (mínimo 1024×680) | Igual |
+| Red | Por **cable** al router o switch, IP fija | Cable o WiFi en la misma red |
+| Energía | **UPS** para la Master, el router y el switch | Recomendada |
+| Periféricos | Lector de código de barras USB (modo teclado), opcional | Igual |
+
+- No necesita internet: el instalador trae WebView2 (el motor con el que Windows muestra la app) por si el equipo
+  no lo tiene.
+- Impresora opcional: cualquiera instalada en Windows. Una térmica de 80 mm con su driver es lo ideal; en una
+  impresora normal el comprobante sale en la esquina de la hoja.
+- La Master debe estar encendida mientras se vende. Si se apaga, las secundarias siguen vendiendo sin conexión.
+
 ## 1. Caja principal (Master)
 
 1. Ejecuta el instalador. Si Windows muestra "Windows protegió su PC": **Más información → Ejecutar de todas formas**.

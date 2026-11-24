@@ -1,28 +1,32 @@
-# Security Policy
+# Política de seguridad
 
-## Supported Versions
+## Versiones con soporte
 
-| Version | Supported |
+| Versión | Soporte |
 |---|---|
-| 1.x.x  | Yes |
+| 1.x.x | Sí |
 
-## Reporting a Vulnerability
+## Reportar una vulnerabilidad
 
-Por favor NO abras un issue publico para reportar vulnerabilidades. Escribenos a
-**security@inventra.local** (placeholder - reemplazar con tu correo real) con:
+No la publiques. Escribe a **github.com/Julipv** con:
 
-- Descripcion detallada del problema
-- Pasos para reproducir
-- Impacto potencial
-- Tu nombre y contacto si quieres ser acreditado
+- Descripción del problema
+- Pasos para reproducirlo
+- Impacto posible
+- Tu nombre y contacto si quieres que te demos crédito
 
-Responderemos en menos de 72 horas.
+Respondemos en menos de 72 horas.
 
-## Buenas practicas de despliegue
+## Buenas prácticas en la tienda
 
-- Cambia `JWT_SECRET` antes de salir a produccion (>= 64 bytes aleatorios).
-- Usa HTTPS en el reverse proxy (Nginx, Caddy, Traefik).
-- Si expones la API en una red LAN para nodos secundarios, considera VPN o TLS mutuo.
-- Restringe `CORS_ORIGIN` a tus dominios reales.
-- Configura backups periodicos de PostgreSQL.
-- Aplica actualizaciones de Node.js y dependencias (`npm audit`).
+Inventra corre en la red local del negocio, sin internet.
+
+- El instalador genera solo un `JWT_SECRET` y contraseñas de base de datos aleatorias en
+  `C:\ProgramData\Inventra\secrets`; no los copies ni los compartas.
+- No expongas el puerto del servidor a internet (ni lo redirijas desde el router). Las reglas de firewall de
+  Inventra solo abren los perfiles de red privada y de dominio.
+- El tráfico entre cajas va por HTTP sin cifrar dentro de la red local: usa una red cableada o un WiFi con
+  contraseña, separada del WiFi de clientes.
+- Cada persona debe tener su propio usuario; desactiva las cuentas de quien ya no trabaje en el local.
+- Guarda respaldos fuera de la caja principal (ver README → Respaldos).
+- Mantén Windows actualizado e instala las versiones nuevas de Inventra que recibas.

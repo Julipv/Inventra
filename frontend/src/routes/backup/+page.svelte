@@ -6,7 +6,12 @@
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import { configService } from "$lib/services/config";
 
-	const BACKUP_COMMAND = "pg_dump -U postgres -d inventra -F c -f backup.dump";
+	// PostgreSQL propio de Inventra: su puerto está en master.json y la clave de postgres en secrets\postgres.pw.
+	const BACKUP_COMMAND = [
+		"$port = (Get-Content C:\\ProgramData\\Inventra\\master.json | ConvertFrom-Json).pgPort",
+		"$env:PGPASSWORD = Get-Content C:\\ProgramData\\Inventra\\secrets\\postgres.pw",
+		'& "C:\\ProgramData\\Inventra\\pgsql\\bin\\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d inventra -F c -f respaldo.dump',
+	].join("\n");
 	const serverUrl = configService.load().apiBaseUrl;
 
 	let healthy = $state(false);
@@ -45,9 +50,9 @@
 
 	<Panel title="Respaldo de la base de datos">
 		<div class="grid gap-3">
-			<p>Ejecuta este comando en el computador donde está instalado el servidor:</p>
+			<p>En la caja principal, abre PowerShell como administrador y ejecuta:</p>
 			<pre class="overflow-x-auto rounded-lg border border-border bg-bg px-4 py-3 text-sm"><code>{BACKUP_COMMAND}</code></pre>
-			<p class="text-sm text-fg-muted">Guarda el archivo resultante fuera de ese computador, por ejemplo en una memoria USB.</p>
+			<p class="text-sm text-fg-muted">Guarda el archivo resultante fuera de ese computador, por ejemplo en una memoria USB. Antes de cada actualización se guarda además un respaldo automático en C:\ProgramData\Inventra\backups.</p>
 		</div>
 	</Panel>
 </div>
