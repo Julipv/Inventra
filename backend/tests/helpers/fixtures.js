@@ -56,6 +56,8 @@ const createCompany = async ({ stock = 100, price = 1000, taxRate = 19 } = {}) =
 const cleanupCompanies = async () => {
   const where = { companyId: { in: companyIds } };
   await prisma.syncDiscrepancy.deleteMany({ where });
+  await prisma.emailLog.deleteMany({ where });
+  await prisma.mailSettings.deleteMany({ where });
   await prisma.customerPayment.deleteMany({ where });
   await prisma.saleReturnItem.deleteMany({ where: { saleReturn: where } });
   await prisma.saleReturn.deleteMany({ where });
@@ -93,6 +95,7 @@ const api = (baseUrl, token) => {
     get: (path) => request('GET', path),
     post: (path, payload) => request('POST', path, payload),
     patch: (path, payload) => request('PATCH', path, payload),
+    put: (path, payload) => request('PUT', path, payload),
     del: (path) => request('DELETE', path),
   };
 };

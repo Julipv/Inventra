@@ -23,7 +23,8 @@ pantalla hay un botón **?** que explica para qué sirve. La app abre en pantall
 3. **Cobra.** Pulsa **F4** (o *Cobrar*), elige el medio de pago y, si es efectivo, escribe lo que te dieron
    (vacío = pago exacto). La app muestra el cambio.
 4. **Comprobante.** Aparece en pantalla. Dice "no es factura electrónica". Si el cliente lo pide, pulsa
-   *Imprimir*. Pulsa *Nueva venta* para seguir.
+   *Imprimir*, *Guardar PDF* o, si el negocio activó el correo, *Enviar por correo* (escribe el correo del
+   cliente; si el cliente no tenía uno, puedes guardarlo). Pulsa *Nueva venta* para seguir.
 5. **Cierra tu caja** al terminar el turno: *Cerrar caja*, cuenta el efectivo y escríbelo. Verás lo esperado,
    lo contado y la diferencia. Una caja cerrada no se puede reabrir.
 
@@ -78,6 +79,13 @@ ajusta solo) o lo rechaza con un motivo.
   a quien ya no trabaje. Cada persona debe tener su propia cuenta.
 - **Empresa:** nombre, NIT, dirección y teléfono (salen en el comprobante); *Responsable de IVA* (si lo apagas,
   las ventas no llevan IVA); *Exigir aprobación de movimientos*.
+- **Empresa → Correo (opcional):** para enviar el comprobante en PDF al correo del cliente. Activa *Enviar
+  comprobantes por correo*, pulsa **Gmail** u **Outlook / Hotmail** para llenar servidor y puerto, y escribe el
+  correo de la cuenta y su contraseña. Gmail y Outlook **no aceptan la contraseña normal**: activa la verificación
+  en dos pasos y crea una *contraseña de aplicación* (en Gmail: `myaccount.google.com/apppasswords`); pega esa.
+  Guarda y usa *Enviar correo de prueba*. Con *Enviar automáticamente al cliente si tiene correo*, cada venta a un
+  cliente con correo se envía sola. La caja principal necesita internet; si falla, la venta queda igual y se puede
+  reenviar desde *Ventas*. Los envíos quedan en **Auditoría** (a quién y cuándo, sin el contenido).
 - **Red → Conectar caja:** genera el código de 6 dígitos para una caja nueva (ver [instalacion.md](instalacion.md)).
 - **Respaldo:** comando para sacar una copia de la base de datos. Hazlo seguido y guárdala fuera del equipo
   (ver [soporte.md](soporte.md)).

@@ -47,7 +47,8 @@ const globalErrorHandler = (err, req, res, next) => {
     companyId: req.user?.companyId,
   };
 
-  if (error.isOperational && error.statusCode < 500) {
+  // Un 5xx con código propio es una falla esperada y explicable (p. ej. el servidor de correo no responde).
+  if (error.isOperational && (error.statusCode < 500 || error.code)) {
     logger.warn({ ...context, err: { message: error.message, code: error.code } }, 'Petición fallida');
     return res.status(error.statusCode).json({
       status: error.statusCode >= 500 ? 'error' : 'fail',

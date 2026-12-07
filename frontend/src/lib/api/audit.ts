@@ -2,7 +2,7 @@ import { api, unwrap } from "./client";
 
 export interface AuditEvent {
   id: string;
-  type: "INVENTORY_MOVEMENT" | "SALE";
+  type: "INVENTORY_MOVEMENT" | "SALE" | "EMAIL";
   action: string;
   status: string;
   at: string;

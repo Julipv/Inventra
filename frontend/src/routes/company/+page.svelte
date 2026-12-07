@@ -7,6 +7,7 @@
 	import ListState from "$lib/components/ui/ListState.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
+	import MailSettingsPanel from "$features/mail/MailSettingsPanel.svelte";
 	import { formatDate, errorMessage } from "$lib/format";
 	import { companyStore } from "$lib/stores/company.store";
 
@@ -182,6 +183,7 @@
 			</form>
 		</Panel>
 	</ListState>
+	<MailSettingsPanel />
 </div>
 
 {#if confirmDisable}

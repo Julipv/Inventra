@@ -19,7 +19,9 @@
 	import Catalog from "$features/pos/Catalog.svelte";
 	import Receipt from "$features/pos/Receipt.svelte";
 	import ReceiptDialog from "$features/sales/ReceiptDialog.svelte";
-	import { saveReceiptPdf } from "$features/sales/receiptPdf";
+	import { receiptPdfBase64, saveReceiptPdf } from "$features/sales/receiptPdf";
+	import SendReceiptEmail from "$features/mail/SendReceiptEmail.svelte";
+	import { mailApi } from "$lib/api/mail";
 	import type { Sale } from "$lib/api/sales";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
 	import { addProduct, emptyCart, removeLine, setDiscount, setQty } from "$features/pos/cart";
@@ -43,6 +45,22 @@
 	let letterOpen = $state(false);
 	let savingPdf = $state(false);
 	let pdfNotice = $state<{ tone: "success" | "danger"; text: string } | null>(null);
+	let autoSendMail = $state(false);
+
+	// Envío automático al cliente con correo: en segundo plano, la venta ya quedó registrada.
+	function autoSend(sale: Sale) {
+		const to = sale.customer?.email;
+		if (!autoSendMail || !to) return;
+		mailApi.sendReceipt({ saleId: sale.id, to, pdfBase64: receiptPdfBase64(sale, company) }).then(
+			() => {
+				if (result?.kind === "sold" && result.sale.id === sale.id) pdfNotice = { tone: "success", text: `Comprobante enviado a ${to}` };
+			},
+			(err) => {
+				if (result?.kind === "sold" && result.sale.id === sale.id)
+					pdfNotice = { tone: "danger", text: errorMessage(err, "No se pudo enviar el comprobante por correo") };
+			},
+		);
+	}
 
 	// Tirilla en PDF directo, sin pasar por la ventana de impresión.
 	async function savePdf(sale: Sale | null) {
@@ -116,6 +134,10 @@
 	onMount(async () => {
 		load();
 		loadReceiptHeader();
+		mailApi.status().then(
+			(s) => (autoSendMail = s.autoSend),
+			() => {},
+		);
 		if (requiresCash) await loadSession();
 		focusCatalog();
 	});
@@ -169,6 +191,7 @@
 		cart = emptyCart();
 		selectedId = null;
 		if (outcome.kind === "sold" || outcome.kind === "queued") load();
+		if (outcome.kind === "sold") autoSend(outcome.sale);
 	}
 
 	function closeResult() {
@@ -285,6 +308,7 @@
 					<FileText size={18} aria-hidden="true" />
 					Hoja carta
 				</Button>
+				<SendReceiptEmail sale={result.sale} {company} />
 				<Button variant="ghost" disabled={savingPdf} onclick={() => savePdf(result?.kind === "sold" ? result.sale : null)}>
 					<FileDown size={18} aria-hidden="true" />
 					Guardar PDF

@@ -3,7 +3,7 @@
 const prisma = require('../../core/database/prisma');
 
 const recentActivity = async (companyId, { limit = 100 } = {}) => {
-  const [movements, sales] = await Promise.all([
+  const [movements, sales, emails] = await Promise.all([
     // Las salidas por venta se muestran dentro de su venta, no como filas sueltas.
     prisma.inventoryMovement.findMany({
       where: { companyId, type: { not: 'SALE' } },
@@ -25,6 +25,16 @@ const recentActivity = async (companyId, { limit = 100 } = {}) => {
           where: { type: 'SALE' },
           select: { quantity: true, product: { select: { name: true } } },
         },
+      },
+      orderBy: { createdAt: 'desc' },
+      take: limit,
+    }),
+    // Comprobantes enviados por correo: a quién y cuándo, nunca el contenido.
+    prisma.emailLog.findMany({
+      where: { companyId },
+      include: {
+        sentBy: { select: { id: true, name: true, role: true } },
+        sale: { select: { number: true, numberPrefix: true } },
       },
       orderBy: { createdAt: 'desc' },
       take: limit,
@@ -67,7 +77,22 @@ const recentActivity = async (companyId, { limit = 100 } = {}) => {
     },
   }));
 
-  return [...movementEvents, ...saleEvents]
+  const emailEvents = emails.map((e) => ({
+    id: e.id,
+    type: 'EMAIL',
+    action: 'SEND_RECEIPT',
+    status: e.status,
+    at: e.createdAt,
+    user: e.sentBy,
+    details: {
+      recipient: e.recipient,
+      saleId: e.saleId,
+      saleNumber: e.sale?.number != null ? `${e.sale.numberPrefix ?? 'V'}-${e.sale.number}` : null,
+      error: e.error,
+    },
+  }));
+
+  return [...movementEvents, ...saleEvents, ...emailEvents]
     .sort((a, b) => new Date(b.at).getTime() - new Date(a.at).getTime())
     .slice(0, limit);
 };

@@ -10,6 +10,7 @@
 	import { printElement } from "$lib/print";
 	import Receipt, { type ReceiptLayout } from "$features/pos/Receipt.svelte";
 	import { saveReceiptPdf } from "./receiptPdf";
+	import SendReceiptEmail from "$features/mail/SendReceiptEmail.svelte";
 
 	let { sale, onclose }: { sale: Sale; onclose: () => void } = $props();
 
@@ -92,6 +93,7 @@
 	</div>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>Cerrar</Button>
+		<SendReceiptEmail {sale} {company} />
 		<Button disabled={saving} onclick={savePdf}>
 			<FileDown size={18} aria-hidden="true" />
 			{saving ? "Guardando…" : "Guardar PDF"}

@@ -98,6 +98,7 @@ export const STATUS_BADGE: Record<string, { label: string; tone: Tone }> = {
   ONLINE: { label: "En línea", tone: "success" },
   OFFLINE: { label: "Sin conexión", tone: "danger" },
   PAUSED: { label: "En pausa", tone: "neutral" },
+  SENT: { label: "Enviado", tone: "success" },
 };
 
 export function taxBreakdown(items: Pick<SaleItem, "taxRate" | "baseAmount" | "taxAmount">[]) {

@@ -24,6 +24,7 @@ const customersRoutes = require('./modules/customers/customers.routes');
 const providersRoutes = require('./modules/providers/providers.routes');
 const reportsRoutes = require('./modules/reports/reports.routes');
 const auditRoutes = require('./modules/audit/audit.routes');
+const mailRoutes = require('./modules/mail/mail.routes');
 const globalErrorHandler = require('./core/middlewares/errorHandler');
 
 const app = express();
@@ -75,6 +76,8 @@ app.use(cors({
   credentials: true,
 }));
 
+// El comprobante en PDF viaja en base64: esta ruta admite más que el resto.
+app.use('/mail/receipt', express.json({ limit: '5mb' }));
 app.use(express.json({ limit: '1mb' }));
 app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
@@ -101,6 +104,7 @@ app.use('/customers', customersRoutes);
 app.use('/providers', providersRoutes);
 app.use('/reports', reportsRoutes);
 app.use('/audit', auditRoutes);
+app.use('/mail', mailRoutes);
 
 // Documentación OpenAPI / Swagger UI (solo fuera de producción o con ENABLE_SWAGGER).
 if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {

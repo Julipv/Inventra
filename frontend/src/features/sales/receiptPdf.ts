@@ -244,6 +244,14 @@ export function receiptPdf(sale: Sale, company: ReceiptHeader | null, layout: Pd
   return new Uint8Array(doc.output("arraybuffer"));
 }
 
+/** El PDF en base64, para adjuntarlo en el correo (hoja carta: se lee mejor en pantalla). */
+export function receiptPdfBase64(sale: Sale, company: ReceiptHeader | null): string {
+  const bytes = receiptPdf(sale, company, "letter");
+  let binary = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(binary);
+}
+
 /** Pregunta dónde guardar y guarda el PDF. Devuelve la ruta, o null si se canceló. */
 export async function saveReceiptPdf(sale: Sale, company: ReceiptHeader | null, layout: PdfLayout): Promise<string | null> {
   const bytes = receiptPdf(sale, company, layout);

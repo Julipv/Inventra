@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Sale } from "$lib/api/sales";
-import { receiptFileName, receiptPdf } from "./receiptPdf";
+import { receiptFileName, receiptPdf, receiptPdfBase64 } from "./receiptPdf";
 
 const sale = {
   id: "s1",
@@ -42,6 +42,10 @@ describe("receiptPdf", () => {
     const [, w, h] = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(pdf) ?? [];
     expect(Math.round((Number(w) / 72) * 25.4)).toBe(80);
     expect(Number(h)).toBeLessThan(Number(w));
+  });
+
+  it("encodes the letter PDF as base64 for the email attachment", () => {
+    expect(receiptPdfBase64(sale, company).startsWith(btoa("%PDF-").slice(0, 6))).toBe(true);
   });
 
   it("names the file after the sale number", () => {

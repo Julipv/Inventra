@@ -28,9 +28,10 @@
 
 	onMount(load);
 
-	const label = (e: AuditEvent) => (e.type === "SALE" ? "Venta" : (MOVEMENT_LABEL[e.action as MovementType] ?? e.action));
+	const label = (e: AuditEvent) =>
+		e.type === "SALE" ? "Venta" : e.type === "EMAIL" ? "Comprobante por correo" : (MOVEMENT_LABEL[e.action as MovementType] ?? e.action);
 
-	type Details = { total?: number; itemsCount?: number; quantity?: number; productName?: string; items?: { productName: string; quantity: number }[] };
+	type Details = { recipient?: string; saleNumber?: string | null; total?: number; itemsCount?: number; quantity?: number; productName?: string; items?: { productName: string; quantity: number }[] };
 	const details = (e: AuditEvent) => e.details as Details;
 	const plural = (n: number) => `${n} ${n === 1 ? "producto" : "productos"}`;
 </script>
@@ -69,6 +70,9 @@
 								{/each}
 							</ul>
 						</details>
+					{:else if event.type === "EMAIL"}
+						{@const d = details(event)}
+						{d.saleNumber ? `${d.saleNumber} → ` : ""}{d.recipient ?? "—"}
 					{:else}
 						{details(event).quantity ?? 0} × {details(event).productName ?? "—"}
 					{/if}

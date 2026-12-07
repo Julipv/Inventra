@@ -53,6 +53,7 @@ const verifyAccessToken = (token) => {
 
 module.exports = {
   assertJwtSecret,
+  getJwtSecret,
   signAccessToken,
   verifyAccessToken,
 };

@@ -123,6 +123,8 @@ model Company {
   syncQueueEntries SyncQueueEntry[]
   discrepancies    SyncDiscrepancy[]
   customerPayments CustomerPayment[]
+  mailSettings     MailSettings?
+  emailLogs        EmailLog[]
 }
 
 model Node {
@@ -191,6 +193,7 @@ model User {
   voidedSales            Sale[]              @relation("SaleVoidedBy")
   saleReturns            SaleReturn[]
   customerPayments       CustomerPayment[]   @relation("CustomerPaymentCreatedBy")
+  emailLogs              EmailLog[]          @relation("EmailLogSentBy")
 }
 
 // ==========================================
@@ -372,6 +375,7 @@ model Sale {
   movements     InventoryMovement[]
   returns       SaleReturn[]
   discrepancies SyncDiscrepancy[]
+  emailLogs     EmailLog[]
 
   @@unique([companyId, idempotencyKey])
   @@unique([companyId, number])
@@ -524,4 +528,41 @@ model SyncDiscrepancy {
   resolvedById String?
 
   @@index([companyId, resolvedAt])
+}
+
+// Correo saliente (SMTP) para enviar comprobantes. Opcional: apagado hasta que el administrador lo configure.
+// La contraseña se guarda cifrada (AES-256-GCM) y nunca se devuelve al frontend.
+model MailSettings {
+  companyId         String   @id
+  company           Company  @relation(fields: [companyId], references: [id])
+  enabled           Boolean  @default(false)
+  host              String
+  port              Int
+  // TLS: conexión cifrada desde el inicio (465). STARTTLS: se cifra después de conectar (587).
+  security          String   @default("TLS")
+  username          String
+  passwordEncrypted String?
+  fromAddress       String
+  fromName          String?
+  // Enviar el comprobante solo, al vender, si el cliente tiene correo.
+  autoSend          Boolean  @default(false)
+  updatedAt         DateTime @updatedAt
+}
+
+// Registro de comprobantes enviados por correo (a quién y cuándo, sin el contenido) para la auditoría.
+model EmailLog {
+  id        String   @id @default(uuid())
+  companyId String
+  company   Company  @relation(fields: [companyId], references: [id])
+  saleId    String?
+  sale      Sale?    @relation(fields: [saleId], references: [id])
+  recipient String
+  // SENT o FAILED
+  status    String
+  error     String?
+  sentById  String?
+  sentBy    User?    @relation("EmailLogSentBy", fields: [sentById], references: [id])
+  createdAt DateTime @default(now())
+
+  @@index([companyId, createdAt])
 }

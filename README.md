@@ -12,6 +12,8 @@ actualiza sin perder datos.
 - **Sin conexión**: si la caja principal no responde, las demás siguen vendiendo y sincronizan al volver.
 - **Clientes y fiado**: registro de clientes (también desde el cobro), ventas a crédito, abonos y saldo.
 - **Comprobante** en tirilla o en hoja carta, para imprimir o guardar en PDF, con logo y consecutivo propio.
+- **Comprobante por correo** (opcional): se envía en PDF al cliente desde la cuenta de correo del negocio
+  (Gmail, Outlook u otro SMTP), a mano o automáticamente si el cliente tiene correo.
 - **Descuentos por línea**, costo y stock mínimo por producto, proveedores y exportación a Excel (CSV).
 - **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
 - **Actualizaciones seguras**: el instalador nuevo respalda la base de datos antes de actualizar y vuelve atrás
@@ -162,6 +164,8 @@ JWT + bcrypt · Tailwind 4.
 | `POST` | `/network/pair` · `/network/proof` | Emparejar caja · prueba de identidad de la Master |
 | `POST` | `/network/sync/submit` | Ventas sin conexión de una caja (máx. 200) |
 | `GET` | `/network/discrepancies` | Diferencias por revisar tras sincronizar |
+| `GET` · `PUT` | `/mail/settings` | Correo saliente (SMTP); la contraseña nunca se devuelve (admin) |
+| `POST` | `/mail/test` · `/mail/receipt` | Correo de prueba (admin) · enviar el comprobante en PDF (quien vende) |
 | `GET` | `/reports/*` · `/audit/recent` | Reportes · auditoría (ventas agrupadas con sus productos) |
 | `GET` | `/health` | `{ status, database }` |
 
@@ -177,6 +181,10 @@ JWT + bcrypt · Tailwind 4.
 | `REPORT_TZ` | Zona horaria de reportes | `America/Bogota` |
 | `LOG_LEVEL` · `ENABLE_SWAGGER` · `TRUST_PROXY` | Registro · `/docs` en producción · proxies | `info` · `false` · `1` |
 
+El correo saliente no usa variables de entorno: se configura en la app (**Empresa → Correo**) y la contraseña
+se guarda cifrada (AES-256-GCM) con una llave derivada de `JWT_SECRET`. Si cambias `JWT_SECRET`, hay que volver a
+escribir la contraseña del correo.
+
 En una instalación real el instalador genera este archivo solo (contraseñas aleatorias, puertos libres) en
 `C:\ProgramData\Inventra\secrets\server.env`.
 
@@ -188,7 +196,7 @@ Antes de cada actualización la Master guarda un respaldo automático en `C:\Pro
 ### Qué no incluye
 
 Factura electrónica DIAN (el comprobante dice "no es factura electrónica"), impresión directa ESC/POS
-(se imprime con el driver de Windows), recuperación de contraseña por correo, HTTPS
+(se imprime con el driver de Windows), recuperación de contraseña por correo (el correo solo envía comprobantes), HTTPS
 en la red local, licencias por tienda ni actualizaciones automáticas (las versiones se entregan por canal privado).
 
 ### Estructura
