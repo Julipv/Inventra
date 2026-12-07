@@ -7,6 +7,7 @@
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import PublicNetworkNotice from "$lib/components/PublicNetworkNotice.svelte";
 	import { configService } from "$lib/services/config";
 	import { discoverMasters, pairWithMaster, type FoundMaster } from "$lib/services/discovery";
 	import { setupStore } from "../stores/setup.store";
@@ -100,6 +101,7 @@
 				{/if}
 				<Button variant="ghost" disabled={searching || loading} onclick={search}>Buscar de nuevo</Button>
 			</div>
+			{#if !searching && !selected}<PublicNetworkNotice />{/if}
 			{#if masters.length > 1}
 				<Field label="Hay varias cajas principales: elige la de este local">
 					<select bind:value={selected} class="input">

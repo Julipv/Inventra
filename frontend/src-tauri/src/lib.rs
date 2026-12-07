@@ -56,6 +56,46 @@ async fn discover_masters(timeout_ms: u64) -> Result<Vec<MasterBeacon>, String> 
         .map_err(|e| e.to_string())?
 }
 
+/// Nombres de las redes conectadas que Windows tiene como "Pública": ahí el firewall bloquea a Inventra
+/// entre cajas (sus reglas son solo para redes privadas). None si no se puede saber (otro SO, error).
+#[tauri::command]
+async fn public_networks() -> Option<Vec<String>> {
+    if !cfg!(windows) {
+        return None;
+    }
+    tauri::async_runtime::spawn_blocking(|| {
+        let mut cmd = std::process::Command::new("powershell.exe");
+        cmd.args([
+            "-NoProfile",
+            "-Command",
+            "[Console]::OutputEncoding = [Text.Encoding]::UTF8; \
+             Get-NetConnectionProfile | Where-Object NetworkCategory -eq 'Public' | ForEach-Object Name",
+        ]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let output = cmd.output().ok().filter(|o| o.status.success())?;
+        let names = String::from_utf8_lossy(&output.stdout);
+        Some(names.lines().map(str::trim).filter(|l| !l.is_empty()).map(String::from).collect())
+    })
+    .await
+    .ok()
+    .flatten()
+}
+
+/// Abre Configuración → Red e Internet de Windows. No cambia nada por su cuenta.
+#[tauri::command]
+fn open_network_settings() -> Result<(), String> {
+    // explorer.exe devuelve código 1 aunque abra la ventana: solo importa que arranque.
+    std::process::Command::new("explorer.exe")
+        .arg("ms-settings:network-status")
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MasterState {
@@ -193,7 +233,7 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![discover_masters, provision_master])
+        .invoke_handler(tauri::generate_handler![discover_masters, provision_master, public_networks, open_network_settings])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

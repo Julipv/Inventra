@@ -61,7 +61,8 @@ y se cierran sus sesiones abiertas.
 
 | Problema | Qué hacer |
 |---|---|
-| La caja secundaria no encuentra la Master | Revisa que la Master esté encendida y en la misma red. Si el WiFi tiene "aislamiento de clientes", usa **Opciones avanzadas** (dirección + token desde Red → Registro manual) o conecta por cable |
+| Aviso "Tu red está como Pública" | Windows bloquea la conexión entre cajas en redes públicas. En la Master y en cada caja: Configuración → Red e Internet → Wi-Fi (o Ethernet) → tu red → Tipo de perfil de red → **Privada** |
+| La caja secundaria no encuentra la Master | Primero revisa que la red no esté como "Pública" (fila de arriba). Revisa que la Master esté encendida y en la misma red. Si el WiFi tiene "aislamiento de clientes", usa **Opciones avanzadas** (dirección + token desde Red → Registro manual) o conecta por cable |
 | "Código inválido o vencido" | El código dura 10 minutos y sirve una vez. Genera otro en Red → Conectar caja |
 | "Windows protegió su PC" al instalar | **Más información → Ejecutar de todas formas** (el instalador no tiene firma de código) |
 | "Abre la caja antes de vender" | Abre la caja en Punto de venta |

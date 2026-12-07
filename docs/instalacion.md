@@ -41,6 +41,10 @@ Recomendado: la Master conectada por **cable**, con IP fija en el router y en un
 3. Listo: si la Master cambia de dirección, la caja la vuelve a encontrar sola. Si se cae la red, la caja sigue
    vendiendo y envía las ventas al volver.
 
+La red debe estar como **Privada** en Windows, en la Master y en cada caja: en redes "Públicas" el firewall bloquea
+la conexión entre cajas y la app lo avisa. Cámbiala en Configuración → Red e Internet → Wi-Fi (o Ethernet) → tu red →
+Tipo de perfil de red → Privada.
+
 Si la red bloquea la búsqueda (WiFi con "aislamiento de clientes"), usa **Opciones avanzadas** en el paso 2 para
 conectar con dirección y token (Red → Registro manual).
 

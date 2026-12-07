@@ -9,6 +9,7 @@
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
+	import PublicNetworkNotice from "$lib/components/PublicNetworkNotice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { formatDateTime, PAYMENT_LABEL, STATUS_BADGE, SYNC_ENTITY_LABEL, SYNC_EVENT_LABEL, errorMessage } from "$lib/format";
 	import { configService } from "$lib/services/config";
@@ -205,6 +206,7 @@
 				</Button>
 			</div>
 		</div>
+		{#if !isSecondary}<PublicNetworkNotice />{/if}
 		<Table
 			label="Cajas registradas"
 			rows={$networkStore.nodes.length}

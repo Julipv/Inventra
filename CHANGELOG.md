@@ -2,6 +2,11 @@
 
 Todos los cambios notables se documentan aqui.
 
+## [Sin publicar]
+
+### Agregado
+- Aviso cuando Windows tiene la red como "Pública" (bloquea la conexión entre cajas), en Red y al conectar una caja secundaria, con botón a la configuración de red
+
 ## [1.3.0] - 2026-12-06
 
 ### Agregado

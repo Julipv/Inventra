@@ -23,6 +23,14 @@ export async function discoverMasters(timeoutMs = 4000): Promise<FoundMaster[]> 
   return found.map((m) => ({ url: `http://${m.address}:${m.port}`, address: m.address, masterId: m.masterId }));
 }
 
+// Redes conectadas que Windows tiene como "Pública" (el firewall bloquea ahí a Inventra). null: no se sabe.
+export async function publicNetworks(): Promise<string[] | null> {
+  if (!isTauri()) return null;
+  return invoke<string[] | null>("public_networks").catch(() => null);
+}
+
+export const openNetworkSettings = () => invoke("open_network_settings");
+
 // HMAC-SHA256 con clave sha256(token): lo mismo que firma la Master (ver network.service proveIdentity).
 export async function expectedProof(token: string, nonce: string): Promise<string> {
   const key = hex(await crypto.subtle.digest("SHA-256", enc(token)));
