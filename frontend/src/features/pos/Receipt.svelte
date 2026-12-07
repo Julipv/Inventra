@@ -5,7 +5,7 @@
 <script lang="ts">
 	import type { ReceiptHeader } from "$lib/api";
 	import type { Sale } from "$lib/api/sales";
-	import { formatCOP, formatDateTime, PAYMENT_LABEL, saleNumber, taxBreakdown, TAX_RATE_LABEL } from "$lib/format";
+	import { formatCOP, formatDateTime, PAYMENT_LABEL, saleNumber, taxSummary, TAX_RATE_LABEL } from "$lib/format";
 
 	let {
 		sale,
@@ -19,7 +19,7 @@
 	} = $props();
 
 	const items = $derived(sale.items ?? []);
-	const taxes = $derived(taxBreakdown(items));
+	const taxes = $derived(taxSummary(items));
 	const number = $derived(saleNumber(sale));
 	const customer = $derived(sale.customer ?? null);
 	const showTax = $derived(company?.ivaResponsible !== false);
@@ -28,25 +28,25 @@
 </script>
 
 {#if layout === "ticket"}
-	<article class="print-receipt grid gap-4 text-sm tabular-nums">
+	<!-- Se ve como papel (blanco y negro) también en tema oscuro: igual a lo impreso. -->
+	<article class="print-receipt grid gap-4 rounded-md bg-white p-3 text-sm text-black tabular-nums">
 		{#if company}
 			<header class="grid justify-items-center gap-0.5 text-center">
 				{#if company.logo}<img src={company.logo} alt="" class="mb-1 max-h-16 max-w-40 object-contain" />{/if}
 				<h3 class="text-base font-semibold">{company.name}</h3>
-				{#if company.nit}<p class="text-fg-muted">NIT {company.nit}</p>{/if}
-				{#if company.address}<p class="text-fg-muted">{company.address}</p>{/if}
-				{#if company.phone}<p class="text-fg-muted">Tel. {company.phone}</p>{/if}
+				{#if company.nit}<p class="text-neutral-600">NIT {company.nit}</p>{/if}
+				{#if company.address}<p class="text-neutral-600">{company.address}</p>{/if}
+				{#if company.phone}<p class="text-neutral-600">Tel. {company.phone}</p>{/if}
 			</header>
 		{/if}
 
 		<div class="grid gap-0.5">
-			<p class="flex justify-between gap-4 text-fg-muted">
-				<span>Venta {number}</span>
-				<span>{formatDateTime(sale.createdAt)}</span>
-			</p>
+			<p class="font-semibold whitespace-nowrap">Venta {number}</p>
+			<p class="whitespace-nowrap text-neutral-600">{formatDateTime(sale.createdAt)}</p>
+			<p class="text-neutral-600">Pago: {PAYMENT_LABEL[sale.paymentMethod]}</p>
 			{#if customer}
 				<p>
-					Cliente: {customer.name}{#if customer.idNumber}<span class="text-fg-muted"> · {customer.idNumber}</span>{/if}
+					Cliente: {customer.name}{#if customer.idNumber}<span class="text-neutral-600">{` · CC/NIT ${customer.idNumber}`}</span>{/if}
 				</p>
 			{/if}
 			{#if sale.status === "VOIDED"}
@@ -54,57 +54,55 @@
 			{/if}
 		</div>
 
-		<ul class="grid gap-1.5 border-y border-border py-3">
+		<ul class="grid gap-1.5 border-y border-neutral-300 py-3">
 			{#each items as item (item.id)}
 				<li class="flex justify-between gap-4">
 					<span class="min-w-0">
 						{item.product?.name ?? "Producto"}
-						<span class="text-fg-muted">× {Number(item.quantity)}</span>
+						<span class="text-neutral-600">× {Number(item.quantity)}</span>
 						{#if Number(item.discount ?? 0) > 0}
-							<span class="block text-xs text-fg-muted">Descuento −{formatCOP(item.discount ?? 0)}</span>
+							<span class="block text-xs text-neutral-600">Descuento −{formatCOP(item.discount ?? 0)}</span>
 						{/if}
 					</span>
-					<span>{formatCOP(item.lineTotal)}</span>
+					<span class="whitespace-nowrap">{formatCOP(item.lineTotal)}</span>
 				</li>
 			{/each}
 		</ul>
 
 		<dl class="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1">
 			{#if !showTax}
-				<dt class="col-span-2 text-fg-muted">No responsable de IVA</dt>
+				<dt class="col-span-2 text-neutral-600">No responsable de IVA</dt>
 			{:else}
-				<dt class="text-fg-muted">Base</dt>
-				<dd class="text-right">{formatCOP(sale.subtotal)}</dd>
-				{#each taxes as { rate, tax } (rate)}
-					<dt class="text-fg-muted">{rate === 0 ? "" : "IVA "}{TAX_RATE_LABEL[rate]}</dt>
-					<dd class="text-right">{formatCOP(tax)}</dd>
+				{#each taxes as { label, amount } (label)}
+					<dt class="text-neutral-600">{label}</dt>
+					<dd class="text-right whitespace-nowrap">{formatCOP(amount)}</dd>
 				{/each}
 			{/if}
 			{#if discountTotal > 0}
-				<dt class="text-fg-muted">Descuentos</dt>
-				<dd class="text-right">−{formatCOP(discountTotal)}</dd>
+				<dt class="text-neutral-600">Descuentos</dt>
+				<dd class="text-right whitespace-nowrap">−{formatCOP(discountTotal)}</dd>
 			{/if}
 			<dt class="pt-1 text-base font-semibold">Total</dt>
-			<dd class="pt-1 text-right text-2xl font-semibold tracking-tight">{formatCOP(sale.total)}</dd>
+			<dd class="pt-1 text-right text-2xl font-semibold tracking-tight whitespace-nowrap">{formatCOP(sale.total)}</dd>
 			{#if isCredit}
 				<dt class="col-span-2 font-semibold">Venta a crédito: saldo pendiente {formatCOP(sale.total)}</dt>
 			{/if}
 			{#if sale.paidAmount != null && !isCredit}
-				<dt class="text-fg-muted">Recibido</dt>
-				<dd class="text-right">{formatCOP(sale.paidAmount)}</dd>
+				<dt class="text-neutral-600">Recibido</dt>
+				<dd class="text-right whitespace-nowrap">{formatCOP(sale.paidAmount)}</dd>
 			{/if}
 			{#if sale.changeAmount != null && !isCredit}
-				<dt class="text-fg-muted">Cambio</dt>
-				<dd class="text-right text-lg font-semibold">{formatCOP(sale.changeAmount)}</dd>
+				<dt class="text-neutral-600">Cambio</dt>
+				<dd class="text-right text-lg font-semibold whitespace-nowrap">{formatCOP(sale.changeAmount)}</dd>
 			{/if}
 		</dl>
 
 		<footer class="grid gap-1 text-center">
-			<p class="text-xs text-fg-muted">Comprobante de venta — no es factura electrónica</p>
+			<p class="text-xs text-neutral-600">Comprobante de venta — no es factura electrónica</p>
 		</footer>
 	</article>
 {:else}
-	<article class="print-receipt print-letter grid gap-6 rounded-lg border border-border bg-white p-8 text-sm text-black tabular-nums">
+	<article class="print-receipt print-letter grid gap-6 rounded-lg border border-neutral-300 bg-white p-8 text-sm text-black tabular-nums">
 		<header class="flex flex-wrap items-start justify-between gap-6">
 			<div class="grid gap-0.5">
 				{#if company?.logo}<img src={company.logo} alt="" class="mb-2 max-h-20 max-w-48 object-contain" />{/if}
@@ -152,7 +150,7 @@
 						<td class="py-1.5 text-right">{Number(item.quantity)}</td>
 						<td class="py-1.5 text-right">{formatCOP(item.unitPrice)}</td>
 						{#if discountTotal > 0}<td class="py-1.5 text-right">{Number(item.discount ?? 0) > 0 ? `−${formatCOP(item.discount ?? 0)}` : "—"}</td>{/if}
-						{#if showTax}<td class="py-1.5 text-right">{TAX_RATE_LABEL[item.taxRate]}</td>{/if}
+						{#if showTax}<td class="py-1.5 text-right whitespace-nowrap">{item.taxRate === 0 ? "Excluido" : TAX_RATE_LABEL[item.taxRate]}</td>{/if}
 						<td class="py-1.5 text-right">{formatCOP(item.lineTotal)}</td>
 					</tr>
 				{/each}
@@ -161,11 +159,9 @@
 
 		<dl class="ml-auto grid w-full max-w-xs grid-cols-[1fr_auto] gap-x-6 gap-y-1">
 			{#if showTax}
-				<dt>Base</dt>
-				<dd class="text-right">{formatCOP(sale.subtotal)}</dd>
-				{#each taxes as { rate, tax } (rate)}
-					<dt>{rate === 0 ? "" : "IVA "}{TAX_RATE_LABEL[rate]}</dt>
-					<dd class="text-right">{formatCOP(tax)}</dd>
+				{#each taxes as { label, amount } (label)}
+					<dt>{label}</dt>
+					<dd class="text-right whitespace-nowrap">{formatCOP(amount)}</dd>
 				{/each}
 			{/if}
 			{#if discountTotal > 0}

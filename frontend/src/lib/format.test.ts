@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { taxBreakdown } from "./format";
+import { taxBreakdown, taxSummary } from "./format";
 
 describe("taxBreakdown", () => {
   it("groups lines by rate in ascending order and only lists rates present", () => {
@@ -16,5 +16,20 @@ describe("taxBreakdown", () => {
 
   it("returns nothing for a sale without lines", () => {
     expect(taxBreakdown([])).toEqual([]);
+  });
+});
+
+describe("taxSummary", () => {
+  it("shows excluded sales as a base, without a $0 tax line", () => {
+    expect(
+      taxSummary([
+        { taxRate: 0, baseAmount: 140000, taxAmount: 0 },
+        { taxRate: 19, baseAmount: 1000, taxAmount: 190 },
+      ]),
+    ).toEqual([
+      { label: "Excluido de IVA", amount: 140000 },
+      { label: "Base gravada 19 %", amount: 1000 },
+      { label: "IVA 19 %", amount: 190 },
+    ]);
   });
 });

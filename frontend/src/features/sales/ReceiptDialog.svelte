@@ -70,7 +70,7 @@
 		{/if}
 
 		<div bind:this={preview} class="flex justify-center rounded-lg bg-surface-2 p-4">
-			<div class={layout === "ticket" ? "w-[72mm] rounded-md bg-surface p-4" : "w-full"}>
+			<div class={layout === "ticket" ? "w-[72mm]" : "w-full"}>
 				<Receipt {sale} {company} {layout} />
 			</div>
 		</div>

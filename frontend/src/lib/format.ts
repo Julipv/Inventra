@@ -111,5 +111,16 @@ export function taxBreakdown(items: Pick<SaleItem, "taxRate" | "baseAmount" | "t
   return [...byRate.values()].sort((a, b) => a.rate - b.rate);
 }
 
+// Renglones del desglose de IVA del comprobante: lo excluido va como base sin un IVA en $0.
+export const taxSummary = (items: Parameters<typeof taxBreakdown>[0]) =>
+  taxBreakdown(items).flatMap(({ rate, base, tax }) =>
+    rate === 0
+      ? [{ label: "Excluido de IVA", amount: base }]
+      : [
+          { label: `Base gravada ${rate} %`, amount: base },
+          { label: `IVA ${rate} %`, amount: tax },
+        ],
+  );
+
 // Mensaje legible de un error capturado, con texto de respaldo.
 export const errorMessage = (err: unknown, fallback: string) => (err instanceof Error ? err.message : fallback);
