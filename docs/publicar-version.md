@@ -5,13 +5,13 @@ los clientes por un canal privado (enlace privado de Drive, WhatsApp, USB).
 
 ## Cada versión
 
-1. Sube el número de versión en `frontend/src-tauri/tauri.conf.json` (`"version"`), por ejemplo `1.2.0`.
+1. Sube el número de versión en `frontend/src-tauri/tauri.conf.json` (`"version"`), por ejemplo `1.0.1`.
    Tiene que ser mayor que la anterior: el servidor de la caja principal se guarda por versión.
 2. Construye el instalador (PowerShell, en la raíz del proyecto):
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
    ```
-   Resultado: `frontend\src-tauri\target\release\bundle\nsis\Inventra_1.2.0_x64-setup.exe`.
+   Resultado: `frontend\src-tauri\target\release\bundle\nsis\Inventra_1.0.1_x64-setup.exe`.
 3. Pruébalo en un PC o máquina virtual de prueba antes de entregarlo.
 4. Envíalo a cada cliente por un canal privado.
 

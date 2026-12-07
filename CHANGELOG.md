@@ -2,14 +2,38 @@
 
 Todos los cambios notables se documentan aqui.
 
-## [Sin publicar]
+## [1.0.0] - 2026-12-06
 
-### Agregado
-- Aviso cuando Windows tiene la red como "Pública" (bloquea la conexión entre cajas), en Red y al conectar una caja secundaria, con botón a la configuración de red
+Primera versión pública. Reúne todo lo construido en las versiones internas (ver *Historial interno* abajo).
 
-## [1.3.0] - 2026-12-06
+### Qué incluye
+- Punto de venta con lector de códigos, carrito, descuentos por producto (en pesos o 5/10/15 %) y cambio
+- Medios de pago: efectivo, tarjeta, transferencia, mixto y crédito (fiado) con estado de cuenta y abonos
+- Comprobante en tirilla de 80 mm u hoja carta, con logo, numeración consecutiva con prefijo, imprimir y
+  guardar como PDF directo (diálogo Guardar de Windows)
+- IVA incluido en el precio (0/5/19 %), desglose "Excluido de IVA" / "Base gravada" / "IVA" en el comprobante,
+  reporte de IVA por tarifa y opción "No responsable de IVA"
+- Cajas: apertura con monto inicial, cierre con efectivo contado, esperado y diferencia
+- Anulaciones y devoluciones parciales o totales con regreso del stock
+- Productos con costo, margen, stock mínimo y proveedor; inventario con entradas, salidas, correcciones y
+  conteos físicos con aprobación
+- Clientes, proveedores, usuarios por rol (administrador, supervisor, cajero, operario…) y auditoría
+- Reportes de ventas, productos, ganancia e IVA, exportables a Excel (CSV)
+- Varias cajas en la red local: la caja principal se encuentra sola y se empareja con un código de 6 dígitos;
+  las cajas secundarias siguen vendiendo sin conexión y sincronizan al volver
+- Aviso cuando Windows tiene la red como "Pública" (bloquea la conexión entre cajas), con botón a la
+  configuración de red
+- Instalador todo en uno para Windows: base de datos y servidor propios como servicios, WebView2 sin conexión,
+  respaldo antes de actualizar y vuelta atrás automática; al desinstalar, opción para borrar los datos
+- Textos legales (términos, licencia, privacidad) con aceptación en la instalación
 
-### Agregado
+## Historial interno
+
+Versiones anteriores a la publicación, usadas solo en pruebas. Se conservan como referencia.
+
+### Interna 1.3 - 2026-12-06
+
+#### Agregado
 - Pantalla Clientes: agregar, editar, buscar y ver compras; alta de cliente desde el cobro
 - Ventas a crédito (fiado): medio de pago "Crédito", estado de cuenta y abonos; los abonos en efectivo
   entran al cierre de caja
@@ -21,13 +45,13 @@ Todos los cambios notables se documentan aqui.
 - Costo y stock mínimo por producto; margen en Productos y ganancia en Reportes (los cajeros no ven costos)
 - Exportar reportes a Excel (CSV)
 
-### Cambiado
+#### Cambiado
 - Menú agrupado (Vender, Inventario, Análisis, Admin plegado) y encabezado más bajo
 - Sin desenfoques ni animación de fondo; la aurora queda solo en Inicio y quieta
 
-## [1.2.0] - 2026-11-24
+### Interna 1.2 - 2026-11-24
 
-### Agregado
+#### Agregado
 - IVA incluido en el precio (tarifas 0/5/19 %), desglose en el comprobante y reporte de IVA por tarifa;
   opción "No responsable de IVA" en Empresa
 - Cajas: apertura con monto inicial, cierre con efectivo contado, esperado y diferencia; vender en la Master
@@ -47,20 +71,20 @@ Todos los cambios notables se documentan aqui.
 - Botón *Imprimir* en el comprobante (ancho de 72 mm, para papel térmico de 80 mm)
 - `reset-admin.ps1`: recupera un administrador desde la caja principal (requiere ser administrador de Windows)
 
-### Cambiado
+#### Cambiado
 - Las actualizaciones se entregan por canal privado; no hay actualizador automático público
 - El instalador incluye WebView2 sin conexión: instala en Windows 10 viejos sin internet (~210 MB)
 
-## [1.1.0] - 2026-11-14
+### Interna 1.1 - 2026-11-14
 
-### Agregado
+#### Agregado
 - `PATCH /auth/me/password`; logout y cambios de admin (reset, desactivacion, rol) revocan sesiones
 - `GET /sales` con paginacion por cursor y filtro `from`/`to`
 - `POST /network/sync/queue/process[/:nodeId]`
 - Variables `TRUST_PROXY`, `REPORT_TZ`, `ENABLE_SWAGGER`; `/health` devuelve `{ status, database }`
 - Scripts `test:unit`, `test:integration` y `seed:reset`
 
-### Cambiado
+#### Cambiado
 - El servidor calcula precios y totales desde `Product.price`; `paid_amount` en efectivo es opcional (`PAID_INSUFFICIENT` si es menor)
 - Movimientos: tipos `PURCHASE`, `RETURN`, `LOSS`, `DAMAGE`, `ADJUSTMENT_IN/OUT`; `SALE` manual rechazado (`SALE_VIA_POS`); permisos por rol para WORKER
 - Red: nodo `PAUSED` -> `NODE_PAUSED`, tokens MASTER rechazados, heartbeat solo del propio nodo, maximo 200 operaciones por envio, `Sale.nodeId` registra el origen
@@ -69,9 +93,9 @@ Todos los cambios notables se documentan aqui.
 - Produccion exige `JWT_SECRET` de al menos 32 caracteres sin placeholders
 - El seed no modifica una BD con datos; `--reset` reinicia y esta prohibido en produccion
 
-## [1.0.0] - 2026-09-11
+### Interna 1.0 - 2026-09-11
 
-### Agregado
+#### Agregado
 - Backend completo (Express + Prisma + PostgreSQL):
   - Auth JWT con issuer/audience + bcrypt + rate-limit dedicado en /auth
   - CRUD completo de productos (incluido soft delete y reactivacion)
@@ -101,11 +125,11 @@ Todos los cambios notables se documentan aqui.
 - CI: GitHub Actions (backend tests + frontend build)
 - Documentacion: README, LICENSE, .env.example para backend/frontend/root
 
-### Seguridad
+#### Seguridad
 - Helmet + headers custom (X-Frame-Options, X-Content-Type-Options, Referrer-Policy)
 - Validacion de payload en servicios
 - Stock nunca negativo (chequeos en repositorio, transacciones Serializable)
 - Tokens de nodo hasheados (SHA-256) — texto plano solo en respuesta inicial
 
-### Notas
+#### Notas
 - Ver `backend/docs/SYNC_PROTOCOL.md` para detalle del protocolo de sincronizacion.
