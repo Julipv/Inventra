@@ -1,222 +1,221 @@
-# Inventra
+<p align="center">
+  <img src="frontend/src/lib/assets/logo/logo.png" alt="Inventra" width="96" />
+</p>
 
-**Inventario y punto de venta para tiendas**, pensado para que cualquier persona lo use sin capacitación.
-Funciona en una o varias cajas dentro del mismo local, **sigue vendiendo aunque se caiga la red** y se
-actualiza sin perder datos.
+<h1 align="center">Inventra</h1>
 
-- **Punto de venta** rápido con lector de código de barras, efectivo/tarjeta y comprobante.
-- **Inventario claro**: cantidad grande por producto y botones **＋ Entrada**, **− Salida** y **✎ Corregir**,
-  con vista previa *"Hay 12 → −3 → Quedarían 9"* antes de guardar.
-- **Aprobaciones opcionales**: el negocio decide si ajustes y pérdidas los revisa un supervisor.
-- **Varias cajas**: las cajas secundarias encuentran solas a la caja principal en la red local.
-- **Sin conexión**: si la caja principal no responde, las demás siguen vendiendo y sincronizan al volver.
-- **Clientes y fiado**: registro de clientes (también desde el cobro), ventas a crédito, abonos y saldo.
-- **Comprobante** en tirilla o en hoja carta, para imprimir o guardar en PDF, con logo y consecutivo propio.
-- **Comprobante por correo** (opcional): se envía en PDF al cliente desde la cuenta de correo del negocio
-  (Gmail, Outlook, Yahoo u otro SMTP); se marca al cobrar o se envía después desde el comprobante.
-- **Descuentos por línea**, costo y stock mínimo por producto, proveedores y exportación a Excel (CSV).
-- **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
-- **Actualizaciones seguras**: el instalador nuevo respalda la base de datos antes de actualizar y vuelve atrás
-  si algo falla.
+<p align="center">
+  Inventario y punto de venta para tiendas de barrio, minimercados y locales pequeños.<br />
+  Funciona en una o varias cajas del mismo local, sin internet, y sigue vendiendo aunque se caiga la red.
+</p>
 
-| Para… | Lee |
-|---|---|
-| Usar la app (por rol) | [docs/manual.md](docs/manual.md) |
-| Instalar en una tienda (con requisitos) | [docs/instalacion.md](docs/instalacion.md) |
-| Respaldos, problemas frecuentes | [docs/soporte.md](docs/soporte.md) |
-| Presentar Inventra a un cliente | [docs/ficha-comercial.md](docs/ficha-comercial.md) |
-| Generar y entregar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
-| Protocolo de sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
-| Qué se puede hacer con el código (licencia) | [LICENCIAS.md](LICENCIAS.md) |
-| Uso del nombre y el logo | [MARCA.md](MARCA.md) |
-| Contribuir | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| Reportar una vulnerabilidad | [SECURITY.md](SECURITY.md) |
+<p align="center">
+  <a href="https://github.com/Julipv/Inventra/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Julipv/Inventra/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="LICENSE"><img alt="Licencia: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licencia-PolyForm%20Noncommercial%201.0.0-blue" /></a>
+  <img alt="Plataforma: Windows" src="https://img.shields.io/badge/plataforma-Windows%2010%2F11-informational" />
+</p>
 
-> **Código disponible, uso comercial con licencia.** El código es público para estudiarlo, aprenderlo y usarlo sin
-> fines comerciales. Para usar Inventra en un negocio se necesita una licencia comercial. Detalle en
-> [LICENCIAS.md](LICENCIAS.md).
+> **Código disponible, uso comercial con licencia.** Puedes estudiar, modificar y usar el código sin fines
+> comerciales. Para operar un negocio con Inventra se necesita una licencia comercial: ver [LICENCIAS.md](LICENCIAS.md).
 
 ---
+
+## Contenido
+
+- [Capturas](#capturas)
+- [Funcionalidades](#funcionalidades)
+- [Cómo funciona](#cómo-funciona)
+- [Tecnologías](#tecnologías)
+- [Desarrollo](#desarrollo)
+- [Pruebas](#pruebas)
+- [Estructura del proyecto](#estructura-del-proyecto)
+- [Construir el instalador](#construir-el-instalador)
+- [Documentación](#documentación)
+- [Licencia](#licencia)
+- [Contribuir y seguridad](#contribuir-y-seguridad)
+
+## Capturas
+
+<!-- Pendiente: agregar las imágenes de docs/img (ver docs/img/README.md) y quitar este comentario.
+| Punto de venta | Inventario | Comprobante |
+|---|---|---|
+| ![Punto de venta](docs/img/punto-de-venta.png) | ![Inventario](docs/img/inventario.png) | ![Comprobante](docs/img/comprobante.png) |
+-->
+
+Las capturas se agregarán pronto.
+
+## Funcionalidades
+
+- **Punto de venta** rápido con lector de código de barras, efectivo, tarjeta, transferencia, mixto o fiado,
+  descuentos por línea y cálculo del cambio. Avisa si se pide más de lo que hay en inventario.
+- **Comprobante** en tirilla de 80 mm o en hoja carta: imprimir, guardar en PDF o enviarlo por correo
+  (opcional, desde la cuenta del negocio). Lleva logo, consecutivo con prefijo y desglose de IVA.
+- **Inventario** con entradas, salidas y correcciones, vista previa de cómo queda el stock y aprobación
+  opcional por un supervisor para pérdidas y ajustes.
+- **Cajas** con apertura, cierre, efectivo contado, esperado y diferencia.
+- **Clientes y fiado**: ventas a crédito, abonos y saldo por cliente.
+- **Anulaciones y devoluciones** parciales o totales, con regreso del stock.
+- **Reportes** de ventas, IVA por tarifa y productos, con exportación a Excel (CSV).
+- **Auditoría**: quién hizo qué, cuánto y cuándo. Nada se borra.
+- **Varias cajas**: las secundarias encuentran solas a la principal en la red local y se conectan con un
+  código de 6 dígitos.
+- **Sin conexión**: si la caja principal no responde, las secundarias siguen vendiendo y sincronizan al volver.
+- **Actualizaciones seguras**: el instalador respalda la base de datos antes de actualizar y vuelve atrás si
+  algo falla.
+
+Roles: **Administrador**, **Supervisor**, **Cajero**, **Billetera** (vender y recibir mercancía) y
+**Trabajador** (conteos y movimientos). El detalle por rol está en el [manual](docs/manual.md).
 
 ## Cómo funciona
 
 ```
               Red local del negocio (no necesita internet)
- ┌──────────────────────────────┐        ┌───────────────────────────┐
- │ Caja principal (Master)       │◄──────►│ Caja secundaria           │
- │ • App Inventra                │  HTTP  │ • App Inventra            │
- │ • Servidor (servicio Windows) │        │ • Copia local del catálogo│
- │ • PostgreSQL propio           │◄─UDP───│ • Cola de ventas sin envío│
- │ • Se anuncia en la red        │ 41234  └───────────────────────────┘
- └──────────────────────────────┘
+ ┌───────────────────────────────┐        ┌────────────────────────────┐
+ │ Caja principal (Master)       │◄──────►│ Caja secundaria            │
+ │ • App Inventra                │  HTTP  │ • App Inventra             │
+ │ • API (servicio de Windows)   │        │ • Copia local del catálogo │
+ │ • PostgreSQL propio           │◄─UDP───│ • Cola de ventas sin enviar│
+ │ • Se anuncia en la red        │ 41234  └────────────────────────────┘
+ └───────────────────────────────┘
 ```
 
-- **Caja principal (Master):** guarda todo. El instalador le pone su propio servidor y su propia base de
-  datos como servicios de Windows; arrancan solos al prender el PC.
-- **Cajas secundarias:** solo la app. Se conectan una vez con un **código de 6 dígitos** que muestra la
-  Master (Red → Conectar caja) y desde ahí se reconectan solas aunque la Master cambie de IP.
-- **Si se cae la red:** la secundaria vende con su última copia del catálogo y guarda las ventas en una cola.
-  Al volver, la Master las acepta todas (ya se cobraron), nunca duplica una venta y deja en
-  **Red → Diferencias por revisar** lo inusual: stock que quedó negativo, precio anterior o producto
-  desactivado.
+- **Caja principal (Master):** guarda todos los datos. El instalador le deja su propia API y su propio
+  PostgreSQL como servicios de Windows, que arrancan solos al prender el PC.
+- **Cajas secundarias:** solo la app. Se emparejan una vez con el código de 6 dígitos que muestra la Master
+  (Red → Conectar caja) y luego la encuentran sola por UDP aunque cambie de IP.
+- **Sin red:** la secundaria vende con su última copia del catálogo y guarda las ventas en una cola. Al
+  volver, la Master las acepta (ya se cobraron), nunca duplica una venta (cada una lleva una llave de
+  idempotencia) y deja en **Red → Diferencias por revisar** lo inusual: stock negativo, precio distinto o
+  producto desactivado. Protocolo completo en [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md).
 
-### Reglas de inventario
+## Tecnologías
 
-| Movimiento | Efecto | ¿Necesita aprobación? |
-|---|---|---|
-| Llegó mercancía (`PURCHASE`) | Suma | No |
-| Devolución de cliente (`RETURN`) | Suma | No |
-| Ajuste a favor (`ADJUSTMENT_IN`) | Suma | Sí* |
-| Vencido o perdido (`LOSS`) | Resta | Sí* |
-| Dañado (`DAMAGE`) | Resta | Sí* |
-| Ajuste en contra (`ADJUSTMENT_OUT`) | Resta | Sí* |
-
-\* Se aplica de inmediato si lo hace un **administrador**, si es la **primera carga** del producto (stock 0 y
-sin movimientos previos) o si la empresa **desactivó las aprobaciones** (Empresa → Exigir aprobación de
-movimientos). Todo movimiento queda registrado en Auditoría. El stock nunca queda negativo, salvo ventas
-sin conexión ya cobradas, que quedan señaladas para revisión. Las ventas se registran desde el punto de venta.
-
-### Roles
-
-| Rol | Puede |
+| Parte | Tecnología |
 |---|---|
-| **Administrador** | Todo, incluidos usuarios, empresa y aprobaciones |
-| **Supervisor** | Productos, inventario, reportes, aprobar movimientos, red |
-| **Cajero** | Vender, ver productos, conteos y todos los movimientos de inventario |
-| **Billetera** | Vender y registrar llegada de mercancía |
-| **Trabajador** | Conteos y movimientos (sin devoluciones de cliente) |
-
-Cada usuario entra con su **usuario** (por ejemplo `caja1`) y contraseña; el correo se guarda para
-recuperar la cuenta.
-
----
+| API | Node.js 22, Express 5, Prisma 6, PostgreSQL 16, zod, JWT + bcrypt, pino |
+| App | SvelteKit (SPA) con Svelte 5, Tailwind CSS 4, jsPDF |
+| Escritorio | Tauri 2 (Rust), instalador NSIS, servicios con WinSW |
+| Pruebas | `node --test` (API), Vitest y svelte-check (app), GitHub Actions |
 
 ## Desarrollo
 
-**Requisitos:** Node.js 22+, npm 10+, PostgreSQL 16 (o `docker compose up -d postgres`) y, para la app de
-escritorio, Rust estable.
+**Requisitos:** Node.js 22+, npm 10+, Docker (o un PostgreSQL 16 propio) y, para la app de escritorio,
+[Rust estable](https://www.rust-lang.org/tools/install) con los
+[requisitos de Tauri](https://v2.tauri.app/start/prerequisites/).
 
 ```bash
-# 1. Servidor
+# 1. Base de datos
+docker compose up -d postgres
+
+# 2. API  →  http://localhost:3000  (documentación interactiva en /docs)
 cd backend
-cp .env.example .env        # ajusta DATABASE_URL
+cp .env.example .env
 npm install
 npx prisma migrate dev
-npm run seed                # empresa demo (npm run seed:reset la reinicia; bloqueado en producción)
-npm run dev                 # http://localhost:3000  ·  documentación: /docs
+npm run seed          # empresa de ejemplo con datos ficticios
+npm run dev
 
-# 2. App (otra terminal)
+# 3. App, en otra terminal
 cd frontend
-cp .env.example .env        # VITE_API_BASE_URL=http://localhost:3000
+cp .env.example .env  # VITE_API_BASE_URL=http://localhost:3000
 npm install
-npm run tauri dev           # app de escritorio (o `npm run dev` para el navegador en :1420)
+npm run tauri dev     # app de escritorio  (o `npm run dev` para verla en el navegador)
 ```
 
-Usuarios demo tras `npm run seed`:
+Usuarios de ejemplo después de `npm run seed`:
 
 | Usuario | Contraseña | Rol |
 |---|---|---|
 | `admin` | `admin12345` | Administrador |
 | `ana.lopez` | `supervisor123` | Supervisor |
 | `pedro.ramirez` | `cajero12345` | Cajero |
-| `lucia.gomez` | `cajero12345` | Cajero |
 
-### Pruebas
+### Scripts útiles
+
+| Dónde | Comando | Para qué |
+|---|---|---|
+| `backend` | `npm run dev` | API con recarga automática |
+| `backend` | `npm run seed` · `npm run seed:reset` | Datos de ejemplo · reiniciarlos (bloqueado en producción) |
+| `backend` | `npx prisma migrate dev` | Crear o aplicar migraciones |
+| `frontend` | `npm run dev` · `npm run tauri dev` | App en el navegador · app de escritorio |
+| `frontend` | `npm run lint` · `npm run check` | ESLint · tipos con svelte-check |
+
+### Variables de entorno
+
+La API se configura con `backend/.env` (ver [backend/.env.example](backend/.env.example)): `DATABASE_URL`,
+`JWT_SECRET` (obligatorio en producción, 32 caracteres o más), `PORT`, `HOST`, `CORS_ORIGIN`, `REPORT_TZ`,
+`LOG_LEVEL`, `ENABLE_SWAGGER` y `TRUST_PROXY`. En una tienda, el instalador genera este archivo con
+contraseñas aleatorias en `C:\ProgramData\Inventra\secrets\server.env`.
+
+El correo saliente no usa variables de entorno: se configura en la app (Empresa → Correo) y la contraseña se
+guarda cifrada (AES-256-GCM) con una llave derivada de `JWT_SECRET`.
+
+## Pruebas
 
 ```bash
-cd backend && npm test        # unitarias + integración (backend/.env.test apunta a la BD inventra_test)
-cd frontend && npx vitest run && npm run check
+# API: unitarias + integración (necesita la base inventra_test; ver backend/.env.test.example)
+cd backend && npm test
+
+# App: pruebas, tipos y lint
+cd frontend && npm test && npm run check && npm run lint
 ```
 
-### Construir el instalador
+GitHub Actions corre todo esto en cada push y pull request ([.github/workflows/ci.yml](.github/workflows/ci.yml)).
+
+## Estructura del proyecto
+
+```
+Inventra/
+├── backend/                API REST
+│   ├── src/core/           configuración, errores, seguridad, validación, base de datos
+│   ├── src/modules/        un módulo por dominio: auth, products, inventory, sales, cash, customers,
+│   │                       providers, counts, reports, audit, mail, network (emparejar y sincronizar)
+│   ├── prisma/             esquema, migraciones y datos de ejemplo
+│   └── tests/              unit/ e integration/
+├── frontend/               App de escritorio
+│   ├── src/routes/         pantallas
+│   ├── src/features/       lógica por área: pos, sales, inventory, offline, setup, mail, legal…
+│   ├── src/lib/            cliente de la API, componentes de interfaz, stores
+│   └── src-tauri/          Rust (descubrir y preparar la Master, guardar PDF), instalador NSIS
+├── scripts/windows/        construir el instalador, preparar la Master, restablecer el administrador
+└── docs/                   manual, instalación, soporte, publicación de versiones y textos legales
+```
+
+Cada módulo de la API sigue la misma forma: `*.routes.js` (rutas y permisos) → `*.controller.js` →
+`*.service.js` (reglas de negocio) → `*.repository.js` (Prisma), con la validación en `*.validators.js`.
+
+## Construir el instalador
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
 ```
 
-Descarga (con caché y verificación de hash) Node, PostgreSQL y WinSW, arma el servidor y genera
-`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe`. El instalador es
-privado (Inventra se vende): se entrega a cada cliente por un canal privado. Detalle en
-[docs/publicar-version.md](docs/publicar-version.md).
+Descarga Node, PostgreSQL y WinSW (con caché y verificación de hash, ver
+`scripts/windows/runtime.lock.json`), arma la API y genera
+`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe`.
 
----
+El instalador oficial **no se distribuye en este repositorio ni en Releases**: se entrega a cada tienda con
+licencia. Ver [docs/publicar-version.md](docs/publicar-version.md).
 
-## Referencia técnica
+## Documentación
 
-**Pila:** Node.js + Express 5 + Prisma 6 + PostgreSQL 16 · SvelteKit + Svelte 5 (SPA) · Tauri 2 (Rust) ·
-JWT + bcrypt · Tailwind 4.
+| Para… | Lee |
+|---|---|
+| Usar la app, por rol | [docs/manual.md](docs/manual.md) |
+| Instalar en una tienda | [docs/instalacion.md](docs/instalacion.md) |
+| Respaldos y problemas frecuentes | [docs/soporte.md](docs/soporte.md) |
+| Publicar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
+| Sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
+| Cambios por versión | [CHANGELOG.md](CHANGELOG.md) |
 
-### Endpoints principales
+Con la API en marcha, la referencia de endpoints está en `http://localhost:3000/docs` (Swagger).
 
-| Método | Ruta | Descripción |
-|---|---|---|
-| `POST` | `/auth/setup` | Crea empresa + primer administrador (una sola vez) |
-| `POST` | `/auth/login` | Inicia sesión con `username` y `password` |
-| `GET` | `/auth/me` · `PATCH /auth/me/password` | Usuario actual · cambiar contraseña |
-| `GET`/`POST`/`PATCH`/`DELETE` | `/products` | Productos |
-| `GET` | `/inventory/stock` | Existencias |
-| `POST` | `/inventory/movement` | Movimiento de inventario (aplica las reglas de aprobación) |
-| `GET` | `/inventory/movements/pending` | Movimientos por aprobar |
-| `POST` | `/counts` | Conteo físico |
-| `POST` | `/sales` · `GET /sales` | Venta (idempotente) · historial paginado |
-| `GET` | `/companies/me/policy` | ¿La empresa exige aprobación de movimientos? |
-| `POST` | `/network/pairing-codes` | Código de 6 dígitos para conectar una caja (admin) |
-| `POST` | `/network/pair` · `/network/proof` | Emparejar caja · prueba de identidad de la Master |
-| `POST` | `/network/sync/submit` | Ventas sin conexión de una caja (máx. 200) |
-| `GET` | `/network/discrepancies` | Diferencias por revisar tras sincronizar |
-| `GET` · `PUT` | `/mail/settings` | Correo saliente (SMTP); la contraseña nunca se devuelve (admin) |
-| `POST` | `/mail/test` · `/mail/receipt` | Correo de prueba (admin) · enviar el comprobante en PDF (quien vende) |
-| `GET` | `/reports/*` · `/audit/recent` | Reportes · auditoría (ventas agrupadas con sus productos) |
-| `GET` | `/health` | `{ status, database }` |
-
-### Variables de entorno (`backend/.env`)
-
-| Variable | Descripción | Ejemplo |
-|---|---|---|
-| `DATABASE_URL` | Conexión a PostgreSQL | `postgresql://user:pass@127.0.0.1:5432/inventra?schema=public` |
-| `JWT_SECRET` | Obligatorio en producción, ≥ 32 caracteres | salida de `crypto.randomBytes(64)` |
-| `PORT` · `HOST` | Puerto y dirección de escucha | `3000` · `0.0.0.0` |
-| `JWT_EXPIRES_IN` | Duración de la sesión | `12h` |
-| `CORS_ORIGIN` | Orígenes permitidos, separados por comas | `http://localhost:1420,tauri://localhost,http://tauri.localhost` |
-| `REPORT_TZ` | Zona horaria de reportes | `America/Bogota` |
-| `LOG_LEVEL` · `ENABLE_SWAGGER` · `TRUST_PROXY` | Registro · `/docs` en producción · proxies | `info` · `false` · `1` |
-
-El correo saliente no usa variables de entorno: se configura en la app (**Empresa → Correo**) y la contraseña
-se guarda cifrada (AES-256-GCM) con una llave derivada de `JWT_SECRET`. Si cambias `JWT_SECRET`, hay que volver a
-escribir la contraseña del correo.
-
-En una instalación real el instalador genera este archivo solo (contraseñas aleatorias, puertos libres) en
-`C:\ProgramData\Inventra\secrets\server.env`.
-
-### Respaldos
-
-Antes de cada actualización la Master guarda un respaldo automático en `C:\ProgramData\Inventra\backups`
-(los 5 últimos). Respaldo manual y restauración: [docs/soporte.md](docs/soporte.md).
-
-### Qué no incluye
-
-Factura electrónica DIAN (el comprobante dice "no es factura electrónica"), impresión directa ESC/POS
-(se imprime con el driver de Windows), recuperación de contraseña por correo (el correo solo envía comprobantes), HTTPS
-en la red local, licencias por tienda ni actualizaciones automáticas (las versiones se entregan por canal privado).
-
-### Estructura
-
-```
-Inventra/
-├── backend/              API (Express + Prisma): modules/ auth, products, inventory, sales, counts,
-│                         network (emparejamiento, sincronización, anuncio), audit, reports
-├── frontend/             App (SvelteKit + Tauri)
-│   ├── src/              routes/ pantallas · features/ pos, inventory, offline, setup… · lib/ ui y API
-│   └── src-tauri/        Rust (descubrimiento, preparar Master), instalador NSIS e imágenes
-├── scripts/windows/      build-installer, provision-master (instalar/actualizar), imágenes del instalador
-└── docs/                 Manual, instalación, soporte, ficha comercial, publicación y textos legales
-```
-
----
+**No incluye:** factura electrónica DIAN (el comprobante dice "no es factura electrónica"), impresión directa
+ESC/POS (se imprime con el driver de Windows), HTTPS en la red local ni actualizaciones automáticas.
 
 ## Licencia
 
-Inventra se publica bajo la [PolyForm Noncommercial License 1.0.0](LICENSE). En resumen:
+[PolyForm Noncommercial License 1.0.0](LICENSE). En resumen:
 
 - **Puedes** leer, estudiar, modificar y compartir el código para uso personal, educativo, de investigación o de
   organizaciones sin ánimo de lucro.
@@ -224,8 +223,12 @@ Inventra se publica bajo la [PolyForm Noncommercial License 1.0.0](LICENSE). En 
   sin una licencia comercial.
 - El nombre **Inventra** y su logo no están incluidos en la licencia: ver [MARCA.md](MARCA.md).
 
-Explicación completa y cómo pedir una licencia comercial: [LICENCIAS.md](LICENCIAS.md). Los términos que acepta
-cada tienda al instalar están en [docs/legal](docs/legal).
+Explicación completa y cómo pedir una licencia comercial: [LICENCIAS.md](LICENCIAS.md). Los términos que
+acepta cada tienda al instalar están en [docs/legal](docs/legal).
 
-El instalador **no** se publica en este repositorio ni en Releases: se entrega a cada tienda licenciada por canal
-privado.
+## Contribuir y seguridad
+
+- Cómo proponer cambios: [CONTRIBUTING.md](CONTRIBUTING.md).
+- Fallas de seguridad: repórtalas en privado como indica [SECURITY.md](SECURITY.md), nunca en un issue público.
+
+Hecho por [Julipv](https://github.com/Julipv).

@@ -13,9 +13,11 @@ const networkService = require('../network/network.service');
 const isDuplicateKey = (error) =>
   error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2002';
 
+// Las ventas que llegan de una caja secundaria se cobraron allá: no pasan por una caja abierta en la Master.
 const resolveCashSessionId = async (tx, sale) =>
   sale.nodeId ? null : (await cashService.requireOpenSession(tx, sale)).id;
 
+// Misma idempotency_key = misma venta: si ya existe (reintento o sincronización), se devuelve la guardada.
 const persistSale = async (sale) => {
   try {
     return await runSerializable((tx) => salesRepository.createSale(tx, sale, resolveCashSessionId));
