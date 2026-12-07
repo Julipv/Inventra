@@ -18,4 +18,4 @@ No puedes, sin permiso escrito:
 Si haces un fork, cámbiale el nombre y reemplaza el logo (`frontend/src/lib/assets/logo/`,
 `frontend/src-tauri/icons/` y las imágenes del instalador en `frontend/src-tauri/windows/`).
 
-Permisos: abre un [issue](https://github.com/Julipv/Inventra/issues) con la etiqueta "licencia comercial".
+Permisos: contacta a [Julipv](https://github.com/Julipv).

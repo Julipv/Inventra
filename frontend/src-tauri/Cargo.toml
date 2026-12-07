@@ -1,8 +1,9 @@
 [package]
 name = "inventra_app"
 version = "1.0.0"
-description = "A Tauri App"
-authors = ["you"]
+description = "Inventra: inventario y punto de venta"
+authors = ["Julipv"]
+license = "AGPL-3.0-only"
 edition = "2021"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html

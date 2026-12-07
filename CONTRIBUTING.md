@@ -1,7 +1,7 @@
 # Cómo contribuir
 
 ¡Gracias por querer mejorar Inventra! Antes de empezar, lee [LICENCIAS.md](LICENCIAS.md): el código es
-de uso no comercial y la autora ofrece licencias comerciales.
+software libre bajo la AGPL-3.0.
 
 ## Reportar un error o pedir una mejora
 
@@ -36,8 +36,8 @@ app de escritorio. Los pasos están en el [README](README.md#desarrollo).
 Al enviar un pull request confirmas que:
 
 - El código es tuyo o tienes derecho a aportarlo.
-- Lo aportas bajo los términos de [LICENSE](LICENSE) **y** autorizas a la autora del proyecto ([Julipv](https://github.com/Julipv)) a usarlo,
-  modificarlo y distribuirlo también bajo licencias comerciales, sin pago ni obligación adicional.
+- Lo aportas bajo la [AGPL-3.0](LICENSE) **y** autorizas a la autora del proyecto ([Julipv](https://github.com/Julipv))
+  a usarlo también en versiones a la medida bajo otras licencias, sin pago ni obligación adicional.
 
-Esto permite seguir ofreciendo licencias comerciales de todo el proyecto. Si no estás de acuerdo, no envíes
-el cambio y abre un issue para conversarlo.
+Así la autora puede seguir ofreciendo versiones a la medida a empresas sin pedirle permiso a cada
+colaborador. Si no estás de acuerdo, no envíes el cambio y abre un issue para conversarlo.

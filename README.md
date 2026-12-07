@@ -11,18 +11,17 @@
 
 <p align="center">
   <a href="https://github.com/Julipv/Inventra/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Julipv/Inventra/actions/workflows/ci.yml/badge.svg" /></a>
-  <a href="LICENSE"><img alt="Licencia: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/licencia-PolyForm%20Noncommercial%201.0.0-blue" /></a>
+  <a href="LICENSE"><img alt="Licencia: AGPL-3.0" src="https://img.shields.io/badge/licencia-AGPL--3.0-blue" /></a>
   <img alt="Plataforma: Windows" src="https://img.shields.io/badge/plataforma-Windows%2010%2F11-informational" />
 </p>
 
-> **Código disponible, uso comercial con licencia.** Puedes estudiar, modificar y usar el código sin fines
-> comerciales. Para operar un negocio con Inventra se necesita una licencia comercial: ver [LICENCIAS.md](LICENCIAS.md).
+> **Gratis y de código abierto.** Cualquier persona o negocio puede usarlo sin pagar. ¿Necesitas soporte o un
+> Inventra a la medida de tu negocio? Ver [Servicios y versiones a la medida](#servicios-y-versiones-a-la-medida).
 
 ---
 
 ## Contenido
 
-- [Capturas](#capturas)
 - [Funcionalidades](#funcionalidades)
 - [Cómo funciona](#cómo-funciona)
 - [Tecnologías](#tecnologías)
@@ -32,17 +31,8 @@
 - [Construir el instalador](#construir-el-instalador)
 - [Documentación](#documentación)
 - [Licencia](#licencia)
+- [Servicios y versiones a la medida](#servicios-y-versiones-a-la-medida)
 - [Contribuir y seguridad](#contribuir-y-seguridad)
-
-## Capturas
-
-<!-- Pendiente: agregar las imágenes de docs/img (ver docs/img/README.md) y quitar este comentario.
-| Punto de venta | Inventario | Comprobante |
-|---|---|---|
-| ![Punto de venta](docs/img/punto-de-venta.png) | ![Inventario](docs/img/inventario.png) | ![Comprobante](docs/img/comprobante.png) |
--->
-
-Las capturas se agregarán pronto.
 
 ## Funcionalidades
 
@@ -194,8 +184,8 @@ Descarga Node, PostgreSQL y WinSW (con caché y verificación de hash, ver
 `scripts/windows/runtime.lock.json`), arma la API y genera
 `frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe`.
 
-El instalador oficial **no se distribuye en este repositorio ni en Releases**: se entrega a cada tienda con
-licencia. Ver [docs/publicar-version.md](docs/publicar-version.md).
+Cualquiera puede compilarlo desde el código. Por ahora no se publica un instalador listo en Releases. Cómo
+se preparan y entregan las versiones: [docs/publicar-version.md](docs/publicar-version.md).
 
 ## Documentación
 
@@ -215,16 +205,22 @@ ESC/POS (se imprime con el driver de Windows), HTTPS en la red local ni actualiz
 
 ## Licencia
 
-[PolyForm Noncommercial License 1.0.0](LICENSE). En resumen:
+Copyright (C) 2026 [Julipv](https://github.com/Julipv). Publicado bajo la
+[GNU Affero General Public License v3.0](LICENSE). En resumen:
 
-- **Puedes** leer, estudiar, modificar y compartir el código para uso personal, educativo, de investigación o de
-  organizaciones sin ánimo de lucro.
-- **No puedes** usarlo para operar un negocio, venderlo, ofrecerlo como servicio ni distribuirlo con otro nombre
-  sin una licencia comercial.
+- **Puedes** usarlo gratis (también en tu negocio), estudiarlo, modificarlo y compartirlo.
+- **Si lo distribuyes** o ofreces una versión modificada como servicio por red, debes publicar su código bajo
+  la misma licencia y conservar los avisos de autoría.
 - El nombre **Inventra** y su logo no están incluidos en la licencia: ver [MARCA.md](MARCA.md).
+- Sin garantía de ningún tipo.
 
-Explicación completa y cómo pedir una licencia comercial: [LICENCIAS.md](LICENCIAS.md). Los términos que
-acepta cada tienda al instalar están en [docs/legal](docs/legal).
+Explicación en palabras sencillas: [LICENCIAS.md](LICENCIAS.md). Los textos que acepta cada tienda al
+instalar están en [docs/legal](docs/legal).
+
+## Servicios y versiones a la medida
+
+Inventra es gratis. Si tu empresa quiere instalación, soporte, funciones propias o un Inventra dedicado a su
+negocio, contacta a la autora en **[github.com/Julipv](https://github.com/Julipv)**.
 
 ## Contribuir y seguridad
 

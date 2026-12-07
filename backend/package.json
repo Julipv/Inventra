@@ -18,7 +18,7 @@
   },
   "keywords": [],
   "author": "Julipv (https://github.com/Julipv)",
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "type": "commonjs",
   "dependencies": {

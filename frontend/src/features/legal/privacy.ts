@@ -79,7 +79,7 @@ export const privacy: LegalDocument = {
 		{
 			heading: "11. Contacto",
 			paragraphs: [
-				`Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: un issue en ${PROVIDER.contact}. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.`,
+				`Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: ${PROVIDER.contact}. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.`,
 			],
 		},
 		{

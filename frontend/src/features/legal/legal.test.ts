@@ -7,10 +7,10 @@ describe("textos legales", () => {
 		expect(CREDIT).toBe("Desarrollado por Julipv");
 	});
 
-	it("la licencia prohíbe comercializar el software", () => {
+	it("la licencia es la AGPL-3.0 y gratuita", () => {
 		const license = LEGAL_DOCUMENTS.find((d) => d.id === "licencia");
 		expect(license?.sections.flatMap((s) => s.paragraphs).join(" ")).toContain(
-			"Queda prohibida su comercialización, reventa, redistribución o sublicenciamiento por parte del licenciatario",
+			"GNU AGPL-3.0",
 		);
 	});
 });

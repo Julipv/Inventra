@@ -14,7 +14,7 @@
     "lint": "eslint .",
     "format": "prettier --write ."
   },
-  "license": "PolyForm-Noncommercial-1.0.0",
+  "license": "AGPL-3.0-only",
   "private": true,
   "dependencies": {
     "@fontsource/ibm-plex-sans": "^5.3.0",

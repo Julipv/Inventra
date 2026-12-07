@@ -1,14 +1,14 @@
 # Política de privacidad y tratamiento de datos personales
 
-> Borrador — revisar con un abogado antes de su uso comercial
+> undefined
 
-Versión 2026-11-15
+Versión 2026-12-07
 
 ## Identificación de la proveedora
 
 Inventra es un software creado por Julipv (https://github.com/Julipv), persona natural residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
 
-Contacto: issues del repositorio https://github.com/Julipv/Inventra/issues (etiqueta «licencia comercial»).
+Contacto: https://github.com/Julipv.
 
 ## 1. Marco legal
 
@@ -72,8 +72,8 @@ Inventra no transfiere ni transmite los datos personales a la Proveedora ni a te
 
 ## 11. Contacto
 
-Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: un issue en https://github.com/Julipv/Inventra/issues. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.
+Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: https://github.com/Julipv. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.
 
 ## 12. Vigencia
 
-Esta política rige a partir del 2026-11-15, fecha de su versión vigente. Los datos se conservan mientras sean necesarios para las finalidades descritas y para el cumplimiento de las obligaciones legales del establecimiento.
+Esta política rige a partir del 2026-12-07, fecha de su versión vigente. Los datos se conservan mientras sean necesarios para las finalidades descritas y para el cumplimiento de las obligaciones legales del establecimiento.

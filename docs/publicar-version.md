@@ -1,7 +1,7 @@
 # Publicar una versión de Inventra
 
-Inventra se vende: el instalador **nunca se publica en un sitio público**. Cada versión nueva se entrega a
-los clientes por un canal privado (enlace privado de Drive, WhatsApp, USB).
+Cómo preparar y entregar una versión nueva. Por ahora el instalador no se publica en Releases: se entrega
+directamente a cada tienda (enlace de descarga, USB). Cualquiera puede compilarlo desde el código.
 
 ## Cada versión
 
@@ -13,7 +13,7 @@ los clientes por un canal privado (enlace privado de Drive, WhatsApp, USB).
    ```
    Resultado: `frontend\src-tauri\target\release\bundle\nsis\Inventra_1.0.1_x64-setup.exe`.
 3. Pruébalo en un PC o máquina virtual de prueba antes de entregarlo.
-4. Envíalo a cada cliente por un canal privado.
+4. Entrégalo a cada tienda.
 
 ## Cómo actualiza el cliente
 

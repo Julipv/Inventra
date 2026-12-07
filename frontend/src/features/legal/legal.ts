@@ -1,10 +1,10 @@
-export const LEGAL_VERSION = "2026-11-15";
+export const LEGAL_VERSION = "2026-12-07";
 
 export const PROVIDER = {
 	name: "Julipv",
 	profile: "https://github.com/Julipv",
 	country: "Colombia",
-	contact: "https://github.com/Julipv/Inventra/issues",
+	contact: "https://github.com/Julipv",
 } as const;
 
 export const CREDIT = `Desarrollado por ${PROVIDER.name}`;
@@ -27,6 +27,6 @@ export const PROVIDER_SECTION: LegalSection = {
 	heading: "Identificación de la proveedora",
 	paragraphs: [
 		`Inventra es un software creado por ${PROVIDER.name} (${PROVIDER.profile}), persona natural residente en ${PROVIDER.country} (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.`,
-		`Contacto: issues del repositorio ${PROVIDER.contact} (etiqueta «licencia comercial»).`,
+		`Contacto: ${PROVIDER.contact}.`,
 	],
 };

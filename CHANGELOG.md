@@ -6,6 +6,8 @@ Todos los cambios notables se documentan aqui.
 
 Primera versión pública. Reúne todo lo construido en las versiones internas (ver *Historial interno* abajo).
 
+Inventra es software libre y gratuito bajo la GNU AGPL-3.0 (antes PolyForm Noncommercial).
+
 ### Qué incluye
 - Punto de venta con lector de códigos, carrito, descuentos por producto (en pesos o 5/10/15 %) y cambio
 - Medios de pago: efectivo, tarjeta, transferencia, mixto y crédito (fiado) con estado de cuenta y abonos

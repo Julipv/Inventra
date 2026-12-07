@@ -1,8 +1,8 @@
 blank_issues_enabled: false
 contact_links:
-  - name: Licencia comercial o soporte para una tienda
-    url: https://github.com/Julipv/Inventra/issues/new?labels=licencia%20comercial&title=Licencia%20comercial
-    about: Para usar Inventra en un negocio o pedir instalación y soporte (no pongas datos privados en el issue).
+  - name: Soporte o un Inventra a la medida
+    url: https://github.com/Julipv
+    about: Para instalación, soporte o una versión dedicada a tu negocio, contacta a la autora.
   - name: Vulnerabilidad de seguridad
     url: https://github.com/Julipv/Inventra/security/advisories/new
     about: No la publiques en un issue; repórtala en privado con "Report a vulnerability" (ver SECURITY.md).

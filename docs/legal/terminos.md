@@ -1,14 +1,14 @@
 # Términos y condiciones de uso
 
-> Borrador — revisar con un abogado antes de su uso comercial
+> undefined
 
-Versión 2026-11-15
+Versión 2026-12-07
 
 ## Identificación de la proveedora
 
 Inventra es un software creado por Julipv (https://github.com/Julipv), persona natural residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
 
-Contacto: issues del repositorio https://github.com/Julipv/Inventra/issues (etiqueta «licencia comercial»).
+Contacto: https://github.com/Julipv.
 
 ## 1. Aceptación
 
@@ -40,7 +40,7 @@ e) Mantener seguros los equipos y la red en que funciona el software: sistema op
 
 ## 5. Uso permitido
 
-El software solo puede usarse para la operación lícita del Establecimiento y dentro de los límites de la Licencia de uso del software, que forma parte integral de estos términos.
+El software solo puede usarse para la operación lícita del Establecimiento y conforme a la Licencia del software (GNU AGPL-3.0), que forma parte integral de estos términos.
 
 ## 6. Disponibilidad
 
@@ -52,6 +52,6 @@ La Proveedora podrá actualizar estos términos. Cada versión se identifica con
 
 ## 8. Ley aplicable y contacto
 
-A estos términos se aplican las mismas reglas de ley aplicable y solución de controversias previstas en la Licencia de uso del software.
+Estos términos se rigen por las leyes de la República de Colombia.
 
-Las consultas sobre estos términos se dirigen a un issue en https://github.com/Julipv/Inventra/issues.
+Las consultas sobre estos términos se dirigen a https://github.com/Julipv.

@@ -39,7 +39,7 @@ export const terms: LegalDocument = {
 		{
 			heading: "5. Uso permitido",
 			paragraphs: [
-				"El software solo puede usarse para la operación lícita del Establecimiento y dentro de los límites de la Licencia de uso del software, que forma parte integral de estos términos.",
+				"El software solo puede usarse para la operación lícita del Establecimiento y conforme a la Licencia del software (GNU AGPL-3.0), que forma parte integral de estos términos.",
 			],
 		},
 		{
@@ -57,8 +57,8 @@ export const terms: LegalDocument = {
 		{
 			heading: "8. Ley aplicable y contacto",
 			paragraphs: [
-				"A estos términos se aplican las mismas reglas de ley aplicable y solución de controversias previstas en la Licencia de uso del software.",
-				`Las consultas sobre estos términos se dirigen a un issue en ${PROVIDER.contact}.`,
+				"Estos términos se rigen por las leyes de la República de Colombia.",
+				`Las consultas sobre estos términos se dirigen a ${PROVIDER.contact}.`,
 			],
 		},
 	],
