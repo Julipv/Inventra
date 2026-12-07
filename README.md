@@ -13,7 +13,7 @@ actualiza sin perder datos.
 - **Clientes y fiado**: registro de clientes (también desde el cobro), ventas a crédito, abonos y saldo.
 - **Comprobante** en tirilla o en hoja carta, para imprimir o guardar en PDF, con logo y consecutivo propio.
 - **Comprobante por correo** (opcional): se envía en PDF al cliente desde la cuenta de correo del negocio
-  (Gmail, Outlook u otro SMTP), a mano o automáticamente si el cliente tiene correo.
+  (Gmail, Outlook, Yahoo u otro SMTP); se marca al cobrar o se envía después desde el comprobante.
 - **Descuentos por línea**, costo y stock mínimo por producto, proveedores y exportación a Excel (CSV).
 - **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
 - **Actualizaciones seguras**: el instalador nuevo respalda la base de datos antes de actualizar y vuelve atrás

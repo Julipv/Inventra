@@ -12,12 +12,13 @@ const settingsSchema = z.object({
   username: z.string().trim().min(1).max(200),
   // Vacía o ausente: se conserva la contraseña guardada.
   password: z.string().max(200).optional(),
-  fromAddress: emailField,
+  // Remitente: por defecto el mismo correo de la cuenta, con el nombre de la empresa.
+  fromAddress: blankToNull(emailField.nullish()),
   fromName: blankToNull(z.string().trim().max(120).nullish()),
-  autoSend: z.boolean().default(false),
 });
 
-const testSchema = z.object({ to: emailField });
+// Sin destinatario, la prueba va al mismo correo del negocio.
+const testSchema = z.object({ to: blankToNull(emailField.nullish()) });
 
 const receiptSchema = z.object({
   saleId: z.string().trim().min(1).max(64),

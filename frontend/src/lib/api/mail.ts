@@ -10,22 +10,23 @@ export interface MailSettings {
   username: string;
   fromAddress: string;
   fromName: string | null;
-  autoSend: boolean;
   /** La contraseña nunca llega al navegador: solo si hay una guardada. */
   hasPassword: boolean;
 }
 
 /** Vacía: se conserva la contraseña guardada. */
-export type MailSettingsInput = Omit<MailSettings, "hasPassword"> & { password?: string };
+export type MailSettingsInput = Omit<MailSettings, "hasPassword" | "fromAddress" | "fromName"> & { password?: string };
 
 // Enviar por SMTP puede tardar más que una petición normal.
 const SEND_TIMEOUT = 60000;
 
 export const mailApi = {
-  status: async (): Promise<{ enabled: boolean; autoSend: boolean }> => unwrap(await api.get("/mail/status")),
+  status: async (): Promise<{ enabled: boolean }> => unwrap(await api.get("/mail/status")),
   settings: async (): Promise<MailSettings | null> => unwrap(await api.get("/mail/settings")),
   save: async (input: MailSettingsInput): Promise<MailSettings> => unwrap(await api.put("/mail/settings", input)),
-  test: async (to: string): Promise<{ to: string }> => unwrap(await api.post("/mail/test", { to }, { timeout: SEND_TIMEOUT })),
+  /** Sin destinatario, la prueba va al mismo correo del negocio. */
+  test: async (to?: string): Promise<{ to: string }> =>
+    unwrap(await api.post("/mail/test", { to: to || undefined }, { timeout: SEND_TIMEOUT })),
   sendReceipt: async (input: {
     saleId: string;
     to: string;

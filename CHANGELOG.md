@@ -14,7 +14,7 @@ Primera versión pública. Reúne todo lo construido en las versiones internas (
 - IVA incluido en el precio (0/5/19 %), desglose "Excluido de IVA" / "Base gravada" / "IVA" en el comprobante,
   reporte de IVA por tarifa y opción "No responsable de IVA"
 - Envío del comprobante en PDF por correo (opcional): cuenta SMTP del negocio (Gmail, Outlook u otro) con la
-  contraseña cifrada, correo de prueba, envío automático si el cliente tiene correo y registro en Auditoría
+  contraseña cifrada, servidor detectado por el dominio, correo de prueba, casilla en el cobro y registro en Auditoría
 - Cajas: apertura con monto inicial, cierre con efectivo contado, esperado y diferencia
 - Anulaciones y devoluciones parciales o totales con regreso del stock
 - Productos con costo, margen, stock mínimo y proveedor; inventario con entradas, salidas, correcciones y

@@ -19,19 +19,20 @@ const toPublic = (s) =>
     username: s.username,
     fromAddress: s.fromAddress,
     fromName: s.fromName,
-    autoSend: s.autoSend,
     hasPassword: Boolean(s.passwordEncrypted),
   };
 
 const getStatus = async (companyId) => {
   const s = await repository.findSettings(companyId);
-  return { enabled: Boolean(s?.enabled), autoSend: Boolean(s?.enabled && s.autoSend) };
+  return { enabled: Boolean(s?.enabled) };
 };
 
 const getSettings = async (companyId) => toPublic(await repository.findSettings(companyId));
 
 const saveSettings = async (companyId, body) => {
-  const { password, ...data } = validate(settingsSchema, body);
+  const { password, ...input } = validate(settingsSchema, body);
+  // El usuario de Gmail/Outlook es el correo: si no se indica otro remitente, se usa ese.
+  const data = { ...input, fromAddress: input.fromAddress ?? input.username };
   const current = await repository.findSettings(companyId);
   const passwordEncrypted = password ? secretBox.encrypt(password) : (current?.passwordEncrypted ?? null);
   if (data.enabled && !passwordEncrypted) {
@@ -41,10 +42,19 @@ const saveSettings = async (companyId, body) => {
 };
 
 // Mensaje claro según la falla, sin repetir la respuesta cruda del servidor.
-const friendlyError = (error) => {
+const PROVIDERS = [
+  [/gmail|google/i, 'Gmail'],
+  [/outlook|hotmail|live|office365/i, 'Outlook'],
+  [/yahoo/i, 'Yahoo'],
+];
+
+const friendlyError = (error, settings) => {
   if (error.code === 'EAUTH' || error.responseCode === 535) {
+    const provider = PROVIDERS.find(([pattern]) => pattern.test(settings.host))?.[1];
     return new AppError(
-      'El servidor de correo rechazó el usuario o la contraseña. En Gmail usa una contraseña de aplicación.',
+      provider
+        ? `${provider} rechazó la contraseña. Necesita una contraseña de aplicación, no la contraseña normal del correo.`
+        : 'El servidor de correo rechazó el correo o la contraseña. Revisa que estén bien escritos.',
       502,
       'MAIL_AUTH_FAILED',
     );
@@ -52,24 +62,28 @@ const friendlyError = (error) => {
   if (NETWORK_ERRORS.includes(error.code)) {
     return new AppError('No hay conexión con el servidor de correo. Revisa internet, el servidor y el puerto.', 502, 'MAIL_UNREACHABLE');
   }
+  if (error.responseCode >= 500 && error.responseCode < 600) {
+    return new AppError('El servidor de correo no aceptó el mensaje. Revisa que el correo del destinatario exista.', 502, 'MAIL_REJECTED');
+  }
   return new AppError('No se pudo enviar el correo. Revisa la configuración en Empresa → Correo.', 502, 'MAIL_SEND_FAILED');
 };
 
 const deliver = async (companyId, message) => {
   const s = await repository.findSettings(companyId);
   if (!s?.enabled) throw new AppError('El envío de correos no está activado', 409, 'MAIL_DISABLED');
+  const company = await repository.findCompany(companyId);
   const password = s.passwordEncrypted ? secretBox.decrypt(s.passwordEncrypted) : null;
   if (!password) {
     throw new AppError('Vuelve a escribir la contraseña del correo en Empresa → Correo', 409, 'MAIL_PASSWORD_UNREADABLE');
   }
   try {
     await transport.create(s, password).sendMail({
-      from: s.fromName ? { name: s.fromName, address: s.fromAddress } : s.fromAddress,
+      from: { name: s.fromName || company?.name || 'Inventra', address: s.fromAddress },
       ...message,
     });
   } catch (error) {
     logger.warn({ code: error.code, responseCode: error.responseCode }, 'No se pudo enviar un correo');
-    throw friendlyError(error);
+    throw friendlyError(error, s);
   }
 };
 
@@ -77,7 +91,9 @@ const escapeHtml = (text) =>
   String(text).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 
 const sendTest = async (companyId, body) => {
-  const { to } = validate(testSchema, body);
+  const settings = await repository.findSettings(companyId);
+  const to = validate(testSchema, body ?? {}).to ?? settings?.fromAddress;
+  if (!to) throw new AppError('Escribe a qué correo enviar la prueba', 400, 'VALIDATION_ERROR');
   const company = await repository.findCompany(companyId);
   await deliver(companyId, {
     to,

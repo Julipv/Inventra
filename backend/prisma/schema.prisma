@@ -544,7 +544,7 @@ model MailSettings {
   passwordEncrypted String?
   fromAddress       String
   fromName          String?
-  // Enviar el comprobante solo, al vender, si el cliente tiene correo.
+  // Sin uso desde que el envío se elige en el cobro; se conserva para no tocar bases ya migradas.
   autoSend          Boolean  @default(false)
   updatedAt         DateTime @updatedAt
 }

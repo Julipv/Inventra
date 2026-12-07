@@ -21,10 +21,12 @@ pantalla hay un botón **?** que explica para qué sirve. La app abre en pantall
 2. **Agrega productos.** Escanea el código de barras o pulsa **F2**, escribe el nombre o el código y pulsa
    **Enter**. Con un producto seleccionado, **+** y **−** cambian la cantidad.
 3. **Cobra.** Pulsa **F4** (o *Cobrar*), elige el medio de pago y, si es efectivo, escribe lo que te dieron
-   (vacío = pago exacto). La app muestra el cambio.
+   (vacío = pago exacto). La app muestra el cambio. Si el negocio activó el correo, marca *Enviar comprobante
+   por correo* y escribe el correo del cliente (si el cliente ya tiene uno, aparece solo; si no, se le guarda).
+   Si pides más cantidad de la que hay en inventario, la línea lo avisa y no deja pasar del stock.
 4. **Comprobante.** Aparece en pantalla. Dice "no es factura electrónica". Si el cliente lo pide, pulsa
-   *Imprimir*, *Guardar PDF* o, si el negocio activó el correo, *Enviar por correo* (escribe el correo del
-   cliente; si el cliente no tenía uno, puedes guardarlo). Pulsa *Nueva venta* para seguir.
+   *Imprimir*, *PDF*, *Carta* (hoja carta) o *Correo* (enviarlo ahora a otro correo). Si marcaste el correo al
+   cobrar, verás si se envió; si falló, pulsa *Reintentar*. Pulsa *Nueva venta* para seguir.
 5. **Cierra tu caja** al terminar el turno: *Cerrar caja*, cuenta el efectivo y escríbelo. Verás lo esperado,
    lo contado y la diferencia. Una caja cerrada no se puede reabrir.
 
@@ -80,11 +82,11 @@ ajusta solo) o lo rechaza con un motivo.
 - **Empresa:** nombre, NIT, dirección y teléfono (salen en el comprobante); *Responsable de IVA* (si lo apagas,
   las ventas no llevan IVA); *Exigir aprobación de movimientos*.
 - **Empresa → Correo (opcional):** para enviar el comprobante en PDF al correo del cliente. Activa *Enviar
-  comprobantes por correo*, pulsa **Gmail** u **Outlook / Hotmail** para llenar servidor y puerto, y escribe el
-  correo de la cuenta y su contraseña. Gmail y Outlook **no aceptan la contraseña normal**: activa la verificación
-  en dos pasos y crea una *contraseña de aplicación* (en Gmail: `myaccount.google.com/apppasswords`); pega esa.
-  Guarda y usa *Enviar correo de prueba*. Con *Enviar automáticamente al cliente si tiene correo*, cada venta a un
-  cliente con correo se envía sola. La caja principal necesita internet; si falla, la venta queda igual y se puede
+  comprobantes por correo* y escribe solo el *Correo del negocio* y su *Contraseña de aplicación* (no la
+  contraseña normal: en Gmail se crea en `myaccount.google.com/apppasswords` con la verificación en dos pasos
+  activa). El servidor de Gmail, Outlook/Hotmail y Yahoo se detecta solo; con otro dominio aparecen las
+  *Opciones avanzadas* (servidor, puerto, seguridad). Guarda y pulsa *Enviar correo de prueba* (llega al mismo
+  correo del negocio). Los comprobantes salen de ese correo con el nombre de la empresa. La caja principal necesita internet; si falla, la venta queda igual y se puede
   reenviar desde *Ventas*. Los envíos quedan en **Auditoría** (a quién y cuándo, sin el contenido).
 - **Red → Conectar caja:** genera el código de 6 dígitos para una caja nueva (ver [instalacion.md](instalacion.md)).
 - **Respaldo:** comando para sacar una copia de la base de datos. Hazlo seguido y guárdala fuera del equipo

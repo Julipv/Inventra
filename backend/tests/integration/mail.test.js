@@ -41,9 +41,6 @@ const SETTINGS = {
   security: 'TLS',
   username: 'tienda@gmail.com',
   password: 'abcd efgh ijkl mnop',
-  fromAddress: 'tienda@gmail.com',
-  fromName: 'Tienda',
-  autoSend: true,
 };
 const PDF = Buffer.from('%PDF-1.3\n%prueba\n').toString('base64');
 
@@ -84,7 +81,7 @@ test('only the admin configures mail, and the password never comes back', async 
   await admin$.put('/mail/settings', { ...withoutPassword, port: 587, security: 'STARTTLS' });
   assert.equal((await prisma.mailSettings.findUnique({ where: { companyId: company.id } })).passwordEncrypted, row.passwordEncrypted);
 
-  assert.deepEqual((await cashier$.get('/mail/status')).body.data, { enabled: true, autoSend: true });
+  assert.deepEqual((await cashier$.get('/mail/status')).body.data, { enabled: true });
 });
 
 test('enabling mail without a password is rejected', async () => {
@@ -129,7 +126,7 @@ test('SMTP failures give a clear error, are logged and leave the sale intact', a
   const auth = await cashier$.post('/mail/receipt', { saleId: sale.id, to: 'a@b.co', pdfBase64: PDF });
   assert.equal(auth.status, 502);
   assert.equal(auth.body.code, 'MAIL_AUTH_FAILED');
-  assert.match(auth.body.message, /contraseña de aplicación/);
+  assert.match(auth.body.message, /Gmail rechazó la contraseña.*contraseña de aplicación/);
 
   failWith = Object.assign(new Error('getaddrinfo ENOTFOUND'), { code: 'EDNS' });
   const offline = await cashier$.post('/mail/receipt', { saleId: sale.id, to: 'a@b.co', pdfBase64: PDF });
@@ -163,4 +160,15 @@ test('the admin sends a test email', async () => {
   const res = await admin$.post('/mail/test', { to: 'a@b.co' });
   assert.equal(res.status, 200);
   assert.equal(sent[0].message.to, 'a@b.co');
+});
+
+test('the sender is the business email with the company name, and the test goes there by default', async () => {
+  const { admin$, company } = await setup();
+  const saved = await admin$.put('/mail/settings', SETTINGS);
+  assert.equal(saved.body.data.fromAddress, SETTINGS.username);
+
+  const res = await admin$.post('/mail/test', {});
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.data, { to: SETTINGS.username });
+  assert.deepEqual(sent[0].message.from, { name: company.name, address: SETTINGS.username });
 });
