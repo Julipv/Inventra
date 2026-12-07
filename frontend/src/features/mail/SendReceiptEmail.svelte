@@ -12,7 +12,12 @@
 	import { receiptPdfBase64 } from "$features/sales/receiptPdf";
 
 	// El botón solo aparece si el administrador activó el correo.
-	let { sale, company }: { sale: Sale; company: ReceiptHeader | null } = $props();
+	let {
+		sale,
+		company,
+		class: className = "",
+		label = "Enviar por correo",
+	}: { sale: Sale; company: ReceiptHeader | null; class?: string; label?: string } = $props();
 
 	let enabled = $state(false);
 	let open = $state(false);
@@ -63,9 +68,9 @@
 </script>
 
 {#if enabled}
-	<Button variant="ghost" onclick={start}>
-		<Mail size={18} aria-hidden="true" />
-		Enviar por correo
+	<Button variant="ghost" iconOnly={Boolean(className)} class={className} onclick={start}>
+		<Mail size={className ? 20 : 18} aria-hidden="true" />
+		{label}
 	</Button>
 
 	<Modal bind:open title="Enviar comprobante por correo" size="sm">

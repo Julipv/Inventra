@@ -1,7 +1,10 @@
 <script lang="ts" module>
 	import type { Sale } from "$lib/api/sales";
 
-	export type CheckoutResult = { kind: "sold"; sale: Sale } | { kind: "queued" };
+	// emailTo: correo pedido en el cobro (se envía después, en segundo plano). saveEmail: guardarlo en el cliente.
+	export type CheckoutResult =
+		| { kind: "sold"; sale: Sale; emailTo?: string; saveEmail?: boolean }
+		| { kind: "queued"; emailSkipped?: boolean };
 </script>
 
 <script lang="ts">
@@ -27,12 +30,15 @@
 		customers = $bindable(),
 		ondone,
 		oncashrequired,
+		mailEnabled = false,
 	}: {
 		open: boolean;
 		cart: Cart;
 		customers: Customer[];
 		ondone: (result: CheckoutResult) => void;
 		oncashrequired: () => void;
+		/** El negocio configuró el correo: se ofrece enviar el comprobante. */
+		mailEnabled?: boolean;
 	} = $props();
 
 	const METHODS = Object.entries(PAYMENT_LABEL) as Array<[PaymentMethod, string]>;
@@ -46,6 +52,17 @@
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
 	let paidInput = $state<HTMLInputElement>();
+	let sendEmail = $state(false);
+	let emailTo = $state("");
+
+	// Al elegir cliente: si tiene correo, se propone enviarle el comprobante.
+	$effect(() => {
+		const email = customers.find((c) => c.id === customerId)?.email;
+		if (email) {
+			emailTo = email;
+			sendEmail = true;
+		}
+	});
 
 	const total = $derived(totals(cart).subtotal);
 	const selectedCustomer = $derived(customers.find((c) => c.id === customerId) ?? null);
@@ -96,7 +113,8 @@
 				paid_amount: paidAmount,
 				items,
 			});
-			finish({ kind: "sold", sale });
+			const to = sendEmail ? emailTo.trim() : "";
+			finish(to ? { kind: "sold", sale, emailTo: to, saveEmail: Boolean(selectedCustomer && !selectedCustomer.email) } : { kind: "sold", sale });
 		} catch (err) {
 			if (err instanceof ApiError && err.status === 0 && configService.load().nodeRole === "SECONDARY") {
 				queueOffline(key, items, paidAmount);
@@ -131,7 +149,7 @@
 				key,
 			);
 			discountLocalStock(items);
-			finish({ kind: "queued" });
+			finish({ kind: "queued", emailSkipped: sendEmail && Boolean(emailTo.trim()) });
 		} catch (err) {
 			error = errorMessage(err, "No se pudo guardar la venta sin conexión");
 		}
@@ -142,6 +160,8 @@
 		paid = null;
 		customerId = "";
 		customerQuery = "";
+		sendEmail = false;
+		emailTo = "";
 		open = false;
 		ondone(result);
 	}
@@ -260,6 +280,29 @@
 				{/if}
 			{/if}
 		</div>
+
+		{#if mailEnabled}
+			<div class="grid gap-2">
+				<label class="flex items-center gap-3">
+					<input bind:checked={sendEmail} type="checkbox" class="size-4" />
+					<span class="font-medium">Enviar comprobante por correo</span>
+				</label>
+				{#if sendEmail}
+					<input
+						bind:value={emailTo}
+						type="email"
+						required
+						placeholder="correo@ejemplo.com"
+						aria-label="Correo para el comprobante"
+						autocomplete="email"
+						class="min-h-11 rounded-lg border border-border bg-bg px-3 text-base text-fg"
+					/>
+					{#if selectedCustomer && !selectedCustomer.email && emailTo.trim()}
+						<p class="text-xs text-fg-muted">Se guardará en el cliente {selectedCustomer.name}.</p>
+					{/if}
+				{/if}
+			</div>
+		{/if}
 
 		{#if error}
 			<Notice>{error}</Notice>

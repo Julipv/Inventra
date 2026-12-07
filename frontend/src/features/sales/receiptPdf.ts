@@ -252,6 +252,9 @@ export function receiptPdfBase64(sale: Sale, company: ReceiptHeader | null): str
   return btoa(binary);
 }
 
+/** Muestra el archivo guardado en el Explorador de Windows. */
+export const revealFile = (path: string) => invoke("reveal_file", { path });
+
 /** Pregunta dónde guardar y guarda el PDF. Devuelve la ruta, o null si se canceló. */
 export async function saveReceiptPdf(sale: Sale, company: ReceiptHeader | null, layout: PdfLayout): Promise<string | null> {
   const bytes = receiptPdf(sale, company, layout);

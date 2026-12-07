@@ -20,6 +20,7 @@
 	import Receipt from "$features/pos/Receipt.svelte";
 	import ReceiptDialog from "$features/sales/ReceiptDialog.svelte";
 	import { receiptPdfBase64, saveReceiptPdf } from "$features/sales/receiptPdf";
+	import SavedPdfNotice from "$features/sales/SavedPdfNotice.svelte";
 	import SendReceiptEmail from "$features/mail/SendReceiptEmail.svelte";
 	import { mailApi } from "$lib/api/mail";
 	import type { Sale } from "$lib/api/sales";
@@ -43,35 +44,35 @@
 	// Producto sin stock según la copia local: se pregunta si está físicamente en la caja.
 	let confirmNoStock = $state<Product | null>(null);
 	let letterOpen = $state(false);
+	const TILE = "w-full flex-col gap-1 rounded-2xl! px-1 py-2 text-sm!";
 	let savingPdf = $state(false);
-	let pdfNotice = $state<{ tone: "success" | "danger"; text: string } | null>(null);
-	let autoSendMail = $state(false);
+	let pdfPath = $state<string | null>(null);
+	let pdfError = $state<string | null>(null);
+	// Correo pedido en el cobro: se envía en segundo plano; la venta ya quedó registrada.
+	let mailEnabled = $state(false);
+	let mail = $state<{ status: "sending" | "sent" | "failed"; to: string; error?: string } | null>(null);
 
-	// Envío automático al cliente con correo: en segundo plano, la venta ya quedó registrada.
-	function autoSend(sale: Sale) {
-		const to = sale.customer?.email;
-		if (!autoSendMail || !to) return;
-		mailApi.sendReceipt({ saleId: sale.id, to, pdfBase64: receiptPdfBase64(sale, company) }).then(
-			() => {
-				if (result?.kind === "sold" && result.sale.id === sale.id) pdfNotice = { tone: "success", text: `Comprobante enviado a ${to}` };
-			},
-			(err) => {
-				if (result?.kind === "sold" && result.sale.id === sale.id)
-					pdfNotice = { tone: "danger", text: errorMessage(err, "No se pudo enviar el comprobante por correo") };
-			},
-		);
+	async function sendMail(sale: Sale, to: string, saveToCustomer = false) {
+		mail = { status: "sending", to };
+		try {
+			const sent = await mailApi.sendReceipt({ saleId: sale.id, to, saveToCustomer, pdfBase64: receiptPdfBase64(sale, company) });
+			// El correo quedó guardado en el cliente: la próxima venta ya lo propone.
+			if (sent.savedToCustomer) customers = customers.map((c) => (c.id === sale.customer?.id ? { ...c, email: sent.to } : c));
+			if (result?.kind === "sold" && result.sale.id === sale.id) mail = { status: "sent", to };
+		} catch (err) {
+			if (result?.kind === "sold" && result.sale.id === sale.id)
+				mail = { status: "failed", to, error: errorMessage(err, "No se pudo enviar el correo") };
+		}
 	}
 
 	// Tirilla en PDF directo, sin pasar por la ventana de impresión.
-	async function savePdf(sale: Sale | null) {
-		if (!sale) return;
+	async function savePdf(sale: Sale) {
 		savingPdf = true;
-		pdfNotice = null;
+		pdfError = null;
 		try {
-			const path = await saveReceiptPdf(sale, company, "ticket");
-			if (path) pdfNotice = { tone: "success", text: `PDF guardado: ${path}` };
+			pdfPath = (await saveReceiptPdf(sale, company, "ticket")) ?? pdfPath;
 		} catch (err) {
-			pdfNotice = { tone: "danger", text: errorMessage(err, "No se pudo guardar el PDF") };
+			pdfError = errorMessage(err, "No se pudo guardar el PDF");
 		} finally {
 			savingPdf = false;
 		}
@@ -136,7 +137,7 @@
 		load();
 		loadReceiptHeader();
 		mailApi.status().then(
-			(s) => (autoSendMail = s.autoSend),
+			(s) => (mailEnabled = s.enabled),
 			() => {},
 		);
 		if (requiresCash) await loadSession();
@@ -208,12 +209,13 @@
 		overStock = {};
 		selectedId = null;
 		if (outcome.kind === "sold" || outcome.kind === "queued") load();
-		if (outcome.kind === "sold") autoSend(outcome.sale);
+		if (outcome.kind === "sold" && outcome.emailTo) sendMail(outcome.sale, outcome.emailTo, outcome.saveEmail);
 	}
 
 	function closeResult() {
 		result = null;
-		pdfNotice = null;
+		pdfPath = pdfError = null;
+		mail = null;
 		catalog?.focus();
 	}
 
@@ -285,6 +287,7 @@
 				bind:customers
 				ondone={done}
 				oncashrequired={() => (session = null)}
+				{mailEnabled}
 			/>
 		{/if}
 	</ListState>
@@ -312,30 +315,59 @@
 	>
 		{#if result.kind === "sold"}
 			{@const sale = result.sale}
-			<Receipt {sale} {company} />
-			{#if pdfNotice}<div class="mt-3"><Notice tone={pdfNotice.tone}>{pdfNotice.text}</Notice></div>{/if}
+			<div class="grid gap-3">
+				<Receipt {sale} {company} />
+				<!-- Acciones del comprobante: mismo tamaño, siempre caben en el ancho del diálogo. -->
+				<div class="grid auto-cols-fr grid-flow-col gap-2">
+					<Button variant="ghost" iconOnly class={TILE} onclick={() => window.print()}>
+						<Printer size={20} aria-hidden="true" />
+						Imprimir
+					</Button>
+					<Button variant="ghost" iconOnly class={TILE} disabled={savingPdf} onclick={() => savePdf(sale)}>
+						<FileDown size={20} aria-hidden="true" />
+						{savingPdf ? "Guardando…" : "PDF"}
+					</Button>
+					<Button variant="ghost" iconOnly class={TILE} onclick={() => (letterOpen = true)}>
+						<FileText size={20} aria-hidden="true" />
+						Carta
+					</Button>
+					<SendReceiptEmail {sale} {company} class={TILE} label="Correo" />
+				</div>
+				{#if pdfPath}<SavedPdfNotice path={pdfPath} />{/if}
+				{#if pdfError}<Notice>{pdfError}</Notice>{/if}
+				{#if mail}
+					<div
+						role="status"
+						class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border bg-surface-2 px-4 py-3 text-sm {mail.status === 'failed'
+							? 'border-danger'
+							: 'border-border'}"
+					>
+						<p class="min-w-0 [overflow-wrap:anywhere]">
+							{#if mail.status === "sending"}
+								Enviando el comprobante a <b>{mail.to}</b>…
+							{:else if mail.status === "sent"}
+								<span class="text-success">Comprobante enviado a <b>{mail.to}</b></span>
+							{:else}
+								<span class="text-danger">No se envió a <b>{mail.to}</b>: {mail.error}</span>
+							{/if}
+						</p>
+						{#if mail.status === "failed"}
+							{@const to = mail.to}
+							<Button variant="ghost" onclick={() => sendMail(sale, to)}>Reintentar</Button>
+						{/if}
+					</div>
+				{/if}
+			</div>
 		{:else}
 			<p class="flex items-start gap-3 text-warning">
 				<CloudOff size={22} class="mt-0.5 shrink-0" aria-hidden="true" />
 				Venta guardada sin conexión — se enviará automáticamente
 			</p>
+			{#if result.emailSkipped}
+				<p class="mt-3 text-sm text-fg-muted">El comprobante no se envió por correo porque no hay conexión con la caja principal.</p>
+			{/if}
 		{/if}
 		{#snippet footer()}
-			{#if result?.kind === "sold"}
-				<Button variant="ghost" onclick={() => (letterOpen = true)}>
-					<FileText size={18} aria-hidden="true" />
-					Hoja carta
-				</Button>
-				<SendReceiptEmail sale={result.sale} {company} />
-				<Button variant="ghost" disabled={savingPdf} onclick={() => savePdf(result?.kind === "sold" ? result.sale : null)}>
-					<FileDown size={18} aria-hidden="true" />
-					Guardar PDF
-				</Button>
-				<Button variant="ghost" onclick={() => window.print()}>
-					<Printer size={18} aria-hidden="true" />
-					Imprimir
-				</Button>
-			{/if}
 			<Button variant="primary" autofocus onclick={closeResult}>Nueva venta</Button>
 		{/snippet}
 	</Modal>

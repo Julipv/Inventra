@@ -114,6 +114,20 @@ async fn save_pdf(app: tauri::AppHandle, file_name: String, bytes: Vec<u8>) -> R
     Ok(Some(path.display().to_string()))
 }
 
+/// Abre el Explorador con el archivo seleccionado (p. ej. el PDF recién guardado).
+#[tauri::command]
+fn reveal_file(path: String) -> Result<(), String> {
+    if !std::path::Path::new(&path).is_file() {
+        return Err("El archivo ya no existe".into());
+    }
+    // explorer.exe devuelve código 1 aunque abra la ventana: solo importa que arranque.
+    std::process::Command::new("explorer.exe")
+        .arg(format!("/select,{path}"))
+        .spawn()
+        .map(drop)
+        .map_err(|e| e.to_string())
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MasterState {
@@ -257,7 +271,8 @@ pub fn run() {
             provision_master,
             public_networks,
             open_network_settings,
-            save_pdf
+            save_pdf,
+            reveal_file
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");

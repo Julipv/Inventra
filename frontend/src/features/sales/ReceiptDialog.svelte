@@ -11,6 +11,7 @@
 	import Receipt, { type ReceiptLayout } from "$features/pos/Receipt.svelte";
 	import { saveReceiptPdf } from "./receiptPdf";
 	import SendReceiptEmail from "$features/mail/SendReceiptEmail.svelte";
+	import SavedPdfNotice from "./SavedPdfNotice.svelte";
 
 	let { sale, onclose }: { sale: Sale; onclose: () => void } = $props();
 
@@ -50,7 +51,7 @@
 		error = saved = null;
 		saving = true;
 		try {
-			saved = await saveReceiptPdf(sale, company, layout);
+			saved = (await saveReceiptPdf(sale, company, layout)) ?? saved;
 		} catch (err) {
 			error = errorMessage(err, "No se pudo guardar el PDF");
 		} finally {
@@ -82,7 +83,7 @@
 		{#if error}
 			<Notice>{error}</Notice>
 		{:else if saved}
-			<Notice tone="success">PDF guardado: {saved}</Notice>
+			<SavedPdfNotice path={saved} />
 		{/if}
 
 		<div bind:this={preview} class="flex justify-center rounded-lg bg-surface-2 p-4">
