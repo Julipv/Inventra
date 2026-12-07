@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Licencia comercial o soporte para una tienda
+    url: mailto:github.com/Julipv
+    about: Para usar Inventra en un negocio o pedir instalación y soporte.
+  - name: Vulnerabilidad de seguridad
+    url: mailto:github.com/Julipv
+    about: No la publiques en un issue; escribe al correo (ver SECURITY.md).

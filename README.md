@@ -10,6 +10,9 @@ actualiza sin perder datos.
 - **Aprobaciones opcionales**: el negocio decide si ajustes y pérdidas los revisa un supervisor.
 - **Varias cajas**: las cajas secundarias encuentran solas a la caja principal en la red local.
 - **Sin conexión**: si la caja principal no responde, las demás siguen vendiendo y sincronizan al volver.
+- **Clientes y fiado**: registro de clientes (también desde el cobro), ventas a crédito, abonos y saldo.
+- **Comprobante** en tirilla o en hoja carta, para imprimir o guardar en PDF, con logo y consecutivo propio.
+- **Descuentos por línea**, costo y stock mínimo por producto, proveedores y exportación a Excel (CSV).
 - **Auditoría**: quién hizo qué, cuánto y cuándo; nada se borra.
 - **Actualizaciones seguras**: el instalador nuevo respalda la base de datos antes de actualizar y vuelve atrás
   si algo falla.
@@ -22,6 +25,14 @@ actualiza sin perder datos.
 | Presentar Inventra a un cliente | [docs/ficha-comercial.md](docs/ficha-comercial.md) |
 | Generar y entregar una versión nueva | [docs/publicar-version.md](docs/publicar-version.md) |
 | Protocolo de sincronización entre cajas | [backend/docs/SYNC_PROTOCOL.md](backend/docs/SYNC_PROTOCOL.md) |
+| Qué se puede hacer con el código (licencia) | [LICENCIAS.md](LICENCIAS.md) |
+| Uso del nombre y el logo | [MARCA.md](MARCA.md) |
+| Contribuir | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| Reportar una vulnerabilidad | [SECURITY.md](SECURITY.md) |
+
+> **Código disponible, uso comercial con licencia.** El código es público para estudiarlo, aprenderlo y usarlo sin
+> fines comerciales. Para usar Inventra en un negocio se necesita una licencia comercial. Detalle en
+> [LICENCIAS.md](LICENCIAS.md).
 
 ---
 
@@ -176,7 +187,7 @@ Antes de cada actualización la Master guarda un respaldo automático en `C:\Pro
 
 ### Qué no incluye
 
-Factura electrónica DIAN (el comprobante dice "no es factura electrónica"), descuentos, impresión directa ESC/POS
+Factura electrónica DIAN (el comprobante dice "no es factura electrónica"), impresión directa ESC/POS
 (se imprime con el driver de Windows), recuperación de contraseña por correo, HTTPS
 en la red local, licencias por tienda ni actualizaciones automáticas (las versiones se entregan por canal privado).
 
@@ -197,6 +208,16 @@ Inventra/
 
 ## Licencia
 
-Software propietario. Todos los derechos reservados. Queda prohibido copiarlo, modificarlo, distribuirlo,
-venderlo o sublicenciarlo sin permiso escrito; cada tienda recibe un derecho de uso no exclusivo e
-intransferible. Ver [LICENSE](LICENSE) y [docs/legal](docs/legal).
+Inventra se publica bajo la [PolyForm Noncommercial License 1.0.0](LICENSE). En resumen:
+
+- **Puedes** leer, estudiar, modificar y compartir el código para uso personal, educativo, de investigación o de
+  organizaciones sin ánimo de lucro.
+- **No puedes** usarlo para operar un negocio, venderlo, ofrecerlo como servicio ni distribuirlo con otro nombre
+  sin una licencia comercial.
+- El nombre **Inventra** y su logo no están incluidos en la licencia: ver [MARCA.md](MARCA.md).
+
+Explicación completa y cómo pedir una licencia comercial: [LICENCIAS.md](LICENCIAS.md). Los términos que acepta
+cada tienda al instalar están en [docs/legal](docs/legal).
+
+El instalador **no** se publica en este repositorio ni en Releases: se entrega a cada tienda licenciada por canal
+privado.

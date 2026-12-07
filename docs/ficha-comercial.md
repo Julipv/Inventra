@@ -16,6 +16,9 @@ se aprende sin capacitación.
 - **Sigue vendiendo si se cae la red** y todo cuadra al volver.
 - **Sin internet y sin mensualidades de nube:** tus datos se quedan en tu local.
 - **Actualizaciones seguras** con respaldo automático y vuelta atrás si algo falla.
+- **Clientes y fiado:** ventas a crédito, abonos y saldo por cliente.
+- **Comprobante** en tirilla o en hoja carta, con tu logo y consecutivo; se imprime o se guarda en PDF.
+- **Descuentos**, costo y ganancia por producto, stock mínimo, proveedores y exportación a Excel.
 - Reportes de ventas por día, productos más vendidos y stock bajo. Tema claro y oscuro.
 
 ## Qué necesitas
@@ -25,7 +28,7 @@ misma red. Detalle en [instalacion.md](instalacion.md).
 
 ## Qué no incluye
 
-Factura electrónica DIAN (el comprobante no es factura electrónica), descuentos, tienda en
+Factura electrónica DIAN (el comprobante no es factura electrónica), tienda en
 línea ni varias sucursales conectadas por internet.
 
 ## Licencia

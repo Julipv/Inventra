@@ -49,3 +49,16 @@ backend/src/generated/
 # Runtime del instalador (se descarga y arma en el build)
 .cache/
 frontend/src-tauri/resources/server/
+
+# Nunca subir: instaladores, certificados, llaves, bases de datos y respaldos
+*.exe
+*.msi
+*.pfx
+*.p12
+*.pem
+*.key
+*.sql.gz
+*.dump
+*.backup
+*.sqlite
+*.db
