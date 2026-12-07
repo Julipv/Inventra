@@ -70,7 +70,7 @@ export const license: LegalDocument = {
 		{
 			heading: "10. Contacto",
 			paragraphs: [
-				`Las solicitudes de autorización y las comunicaciones relacionadas con esta licencia se dirigen a ${PROVIDER.email}.`,
+				`Las solicitudes de autorización y las comunicaciones relacionadas con esta licencia se dirigen a un issue en ${PROVIDER.contact}.`,
 			],
 		},
 	],

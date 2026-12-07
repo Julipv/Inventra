@@ -6,9 +6,9 @@ Versión 2026-11-15
 
 ## Identificación de la proveedora
 
-Inventra es un software creado por Julipv, persona natural identificada con cédula de ciudadanía ***REMOVED***, residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
+Inventra es un software creado por Julipv (https://github.com/Julipv), persona natural residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
 
-Correo electrónico de contacto: github.com/Julipv.
+Contacto: issues del repositorio https://github.com/Julipv/Inventra/issues (etiqueta «licencia comercial»).
 
 ## 1. Marco legal
 
@@ -72,7 +72,7 @@ Inventra no transfiere ni transmite los datos personales a la Proveedora ni a te
 
 ## 11. Contacto
 
-Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: github.com/Julipv. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.
+Para asuntos relacionados con el software o con el papel de la Proveedora como Encargada del Tratamiento: un issue en https://github.com/Julipv/Inventra/issues. Para ejercer derechos sobre los datos que un establecimiento tiene registrados, el titular debe dirigirse a ese establecimiento.
 
 ## 12. Vigencia
 

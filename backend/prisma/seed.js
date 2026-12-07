@@ -97,27 +97,27 @@ async function main() {
       data: {
         companyId: company.id,
         name: 'Distribuidora El Carmen',
-        nit: '900123456-1',
-        phone: '+57 1 234 5678',
-        email: 'pedidos@elcarmen.com',
+        nit: '900000001-0',
+        phone: '+57 601 000 0001',
+        email: 'pedidos@elcarmen.example',
       },
     }),
     prisma.provider.create({
       data: {
         companyId: company.id,
-        name: 'Bavaria S.A.',
-        nit: '890800021-7',
-        phone: '+57 1 428 8800',
-        email: 'ventas@bavaria.com',
+        name: 'Cervecería del Valle (ficticia)',
+        nit: '900000002-0',
+        phone: '+57 601 000 0002',
+        email: 'ventas@cerveceria.example',
       },
     }),
     prisma.provider.create({
       data: {
         companyId: company.id,
-        name: 'Postobon S.A.',
-        nit: '890900118-1',
-        phone: '+57 4 365 9900',
-        email: 'contacto@postobon.com',
+        name: 'Gaseosas La Montaña (ficticia)',
+        nit: '900000003-0',
+        phone: '+57 604 000 0003',
+        email: 'contacto@gaseosas.example',
       },
     }),
   ]);
@@ -133,8 +133,8 @@ async function main() {
       data: {
         companyId: company.id,
         name: 'Maria Fernanda Restrepo',
-        idNumber: '52.456.789',
-        phone: '+57 312 456 7890',
+        idNumber: '1.000.000.001',
+        phone: '+57 300 000 0001',
         email: 'mafe.restrepo@example.com',
       },
     }),
@@ -142,8 +142,8 @@ async function main() {
       data: {
         companyId: company.id,
         name: 'Jose Eduardo Vargas',
-        idNumber: '79.123.456',
-        phone: '+57 315 789 1234',
+        idNumber: '1.000.000.002',
+        phone: '+57 300 000 0002',
       },
     }),
   ]);
@@ -151,7 +151,7 @@ async function main() {
   const productos = [
     { code: '7702001001234', name: 'Coca-Cola 1.5L', category: 'Bebidas', unit: 'UNIT', price: 6500, taxRate: 19, quantity: 48, provider: proveedores[2] },
     { code: '7702001004567', name: 'Agua Cristal 600ml', category: 'Bebidas', unit: 'UNIT', price: 2200, taxRate: 19, quantity: 120, provider: proveedores[2] },
-    { code: '7702001007890', name: 'Postobon Manzana 1.5L', category: 'Bebidas', unit: 'UNIT', price: 5800, taxRate: 19, quantity: 36, provider: proveedores[2] },
+    { code: '7702001007890', name: 'Gaseosa Manzana 1.5L', category: 'Bebidas', unit: 'UNIT', price: 5800, taxRate: 19, quantity: 36, provider: proveedores[2] },
     { code: '7702001010011', name: 'Poker Cerveza 330ml', category: 'Bebidas alcoholicas', unit: 'UNIT', price: 3500, taxRate: 19, quantity: 72, provider: proveedores[1] },
     { code: '7702001010028', name: 'Aguila Light 330ml', category: 'Bebidas alcoholicas', unit: 'UNIT', price: 3200, taxRate: 19, quantity: 60, provider: proveedores[1] },
 

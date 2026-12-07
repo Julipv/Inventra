@@ -36,7 +36,7 @@ app de escritorio. Los pasos están en el [README](README.md#desarrollo).
 Al enviar un pull request confirmas que:
 
 - El código es tuyo o tienes derecho a aportarlo.
-- Lo aportas bajo los términos de [LICENSE](LICENSE) **y** autorizas a Julipv a usarlo,
+- Lo aportas bajo los términos de [LICENSE](LICENSE) **y** autorizas a la autora del proyecto ([Julipv](https://github.com/Julipv)) a usarlo,
   modificarlo y distribuirlo también bajo licencias comerciales, sin pago ni obligación adicional.
 
 Esto permite seguir ofreciendo licencias comerciales de todo el proyecto. Si no estás de acuerdo, no envíes

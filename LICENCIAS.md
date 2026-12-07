@@ -41,7 +41,8 @@ tienda necesita su licencia de uso.
 
 ## Cómo obtener una licencia comercial
 
-Escribe a **github.com/Julipv** con el nombre del negocio, la ciudad y cuántas cajas va a usar.
+Abre un [issue con la etiqueta "licencia comercial"](https://github.com/Julipv/Inventra/issues/new?labels=licencia%20comercial&title=Licencia%20comercial)
+con el nombre del negocio, la ciudad y cuántas cajas va a usar. Los datos privados se piden después por un canal privado.
 La licencia comercial incluye:
 
 - Derecho de uso por establecimiento, según la [Licencia de uso](docs/legal/licencia.md).

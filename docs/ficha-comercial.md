@@ -33,4 +33,4 @@ línea ni varias sucursales conectadas por internet.
 
 ## Licencia
 
-Licencia de uso por establecimiento, no exclusiva e intransferible. Contacto: github.com/Julipv
+Licencia de uso por establecimiento, no exclusiva e intransferible. Contacto: un issue con la etiqueta "licencia comercial" en https://github.com/Julipv/Inventra/issues

@@ -58,7 +58,7 @@ export const terms: LegalDocument = {
 			heading: "8. Ley aplicable y contacto",
 			paragraphs: [
 				"A estos términos se aplican las mismas reglas de ley aplicable y solución de controversias previstas en la Licencia de uso del software.",
-				`Las consultas sobre estos términos se dirigen a ${PROVIDER.email}.`,
+				`Las consultas sobre estos términos se dirigen a un issue en ${PROVIDER.contact}.`,
 			],
 		},
 	],

@@ -8,7 +8,8 @@
 
 ## Reportar una vulnerabilidad
 
-No la publiques. Escribe a **github.com/Julipv** con:
+No la publiques en un issue. Repórtala en privado en la pestaña **Security → Report a vulnerability**
+(https://github.com/Julipv/Inventra/security/advisories/new) con:
 
 - Descripción del problema
 - Pasos para reproducirlo

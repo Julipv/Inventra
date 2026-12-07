@@ -17,7 +17,7 @@
     "test:unit": "node --test tests/unit/**/*.test.js"
   },
   "keywords": [],
-  "author": "",
+  "author": "Julipv (https://github.com/Julipv)",
   "license": "PolyForm-Noncommercial-1.0.0",
   "private": true,
   "type": "commonjs",
