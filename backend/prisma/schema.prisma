@@ -66,6 +66,7 @@ enum PaymentMethod {
   TRANSFER
   MIXED
   OTHER
+  CREDIT // Fiado: queda como deuda del cliente hasta que abone
 }
 
 enum NodeRole {
@@ -101,6 +102,11 @@ model Company {
   termsVersion            String?
   termsAcceptedAt         DateTime?
   termsAcceptedById       String?
+  // Numeración de los comprobantes: prefijo y siguiente consecutivo (V-1, V-2, ...).
+  salePrefix              String    @default("V")
+  // Logo para el comprobante, como data URL (PNG/JPG pequeño).
+  logo                    String?
+  nextSaleNumber          Int       @default(1)
   createdAt               DateTime  @default(now())
 
   users            User[]
@@ -116,6 +122,7 @@ model Company {
   nodes            Node[]
   syncQueueEntries SyncQueueEntry[]
   discrepancies    SyncDiscrepancy[]
+  customerPayments CustomerPayment[]
 }
 
 model Node {
@@ -183,6 +190,7 @@ model User {
   closedCashSessions     CashSession[]       @relation("CashSessionClosedBy")
   voidedSales            Sale[]              @relation("SaleVoidedBy")
   saleReturns            SaleReturn[]
+  customerPayments       CustomerPayment[]   @relation("CustomerPaymentCreatedBy")
 }
 
 // ==========================================
@@ -214,6 +222,31 @@ model Customer {
 
   movements InventoryMovement[] // Relación inversa: Compras / Salidas asociadas a este cliente
   sales     Sale[]
+  payments  CustomerPayment[]
+}
+
+// Abono de un cliente a lo que debe por ventas a crédito.
+model CustomerPayment {
+  id        String  @id @default(uuid())
+  companyId String
+  company   Company @relation(fields: [companyId], references: [id])
+
+  customerId String
+  customer   Customer @relation(fields: [customerId], references: [id], onDelete: NoAction)
+
+  createdById String
+  createdBy   User   @relation("CustomerPaymentCreatedBy", fields: [createdById], references: [id])
+
+  cashSessionId String?
+  cashSession   CashSession? @relation(fields: [cashSessionId], references: [id])
+
+  amount    Decimal       @db.Decimal(12, 2)
+  method    PaymentMethod
+  notes     String?
+  createdAt DateTime      @default(now())
+
+  @@index([companyId, customerId])
+  @@index([cashSessionId])
 }
 
 // ==========================================
@@ -234,6 +267,10 @@ model Product {
   category  String?
   unit      ProductUnit
   price     Decimal     @db.Decimal(12, 2)
+  // Costo de compra por unidad, para calcular la ganancia. Opcional.
+  cost      Decimal?    @db.Decimal(12, 2)
+  // Existencia mínima: por debajo se avisa en Inicio y Reportes. Sin valor se usa el general.
+  minStock  Decimal?    @db.Decimal(12, 2)
   taxRate   Int         @default(19)
   isActive  Boolean     @default(true)
   createdAt DateTime    @default(now())
@@ -310,10 +347,14 @@ model Sale {
   cashSession   CashSession? @relation(fields: [cashSessionId], references: [id])
 
   idempotencyKey String
+  // Consecutivo del comprobante dentro de la empresa; el prefijo se guarda tal como estaba al vender.
+  number         Int?
+  numberPrefix   String?
   status         SaleStatus    @default(COMPLETED)
   paymentMethod  PaymentMethod @default(CASH)
   subtotal       Decimal       @db.Decimal(12, 2)
   taxTotal       Decimal       @default(0) @db.Decimal(12, 2)
+  discountTotal  Decimal       @default(0) @db.Decimal(12, 2)
   total          Decimal       @db.Decimal(12, 2)
   paidAmount     Decimal?      @db.Decimal(12, 2)
   changeAmount   Decimal?      @db.Decimal(12, 2)
@@ -333,6 +374,7 @@ model Sale {
   discrepancies SyncDiscrepancy[]
 
   @@unique([companyId, idempotencyKey])
+  @@unique([companyId, number])
   @@index([companyId, createdAt])
 }
 
@@ -356,8 +398,9 @@ model CashSession {
   difference   Decimal?  @db.Decimal(12, 2)
   notes        String?
 
-  sales   Sale[]
-  returns SaleReturn[]
+  sales            Sale[]
+  returns          SaleReturn[]
+  customerPayments CustomerPayment[]
 
   @@index([companyId, userId, status])
   @@index([companyId, openedAt])
@@ -372,6 +415,8 @@ model SaleItem {
 
   quantity   Decimal @db.Decimal(12, 2)
   unitPrice  Decimal @db.Decimal(12, 2)
+  // Descuento de la línea en pesos; lineTotal ya lo tiene restado.
+  discount   Decimal @default(0) @db.Decimal(12, 2)
   lineTotal  Decimal @db.Decimal(12, 2)
   taxRate    Int     @default(0)
   baseAmount Decimal @default(0) @db.Decimal(12, 2)

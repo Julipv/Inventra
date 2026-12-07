@@ -56,7 +56,7 @@ test('cashier reads only the receipt header, not the company admin endpoint', as
   const http = api(server.baseUrl, tokens.cashier);
   const res = await http.get('/companies/me/receipt');
   assert.equal(res.status, 200);
-  assert.deepEqual(res.body.data, { name: company.name, nit: '900123456-7', address: null, phone: null, ivaResponsible: true });
+  assert.deepEqual(res.body.data, { name: company.name, nit: '900123456-7', address: null, phone: null, ivaResponsible: true, logo: null });
   assert.equal((await http.get('/companies/me')).status, 403);
 });
 

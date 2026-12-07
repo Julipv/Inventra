@@ -10,4 +10,10 @@ const customerCreateSchema = z.object({
 
 const customerUpdateSchema = customerCreateSchema.partial();
 
-module.exports = { customerCreateSchema, customerUpdateSchema };
+const paymentSchema = z.object({
+  amount: z.number().positive().max(1e9).transform((value) => Math.round(value * 100) / 100),
+  method: z.enum(['CASH', 'CARD', 'TRANSFER', 'OTHER']).default('CASH'),
+  notes: z.string().trim().max(300).optional(),
+});
+
+module.exports = { customerCreateSchema, customerUpdateSchema, paymentSchema };

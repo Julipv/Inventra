@@ -9,6 +9,8 @@ router.use(requireAuth);
 router.get('/', controller.list);
 router.post('/', requireRoles(...SALE_ROLES), controller.create);
 router.patch('/:id', requireRoles(...SALE_ROLES), controller.update);
+router.get('/:id/account', controller.account);
+router.post('/:id/payments', requireRoles(...SALE_ROLES), controller.addPayment);
 router.delete('/:id', requireRoles(...MANAGER_ROLES), controller.remove);
 
 module.exports = router;

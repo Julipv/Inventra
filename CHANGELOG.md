@@ -2,6 +2,24 @@
 
 Todos los cambios notables se documentan aqui.
 
+## [1.3.0] - 2026-12-06
+
+### Agregado
+- Pantalla Clientes: agregar, editar, buscar y ver compras; alta de cliente desde el cobro
+- Ventas a crédito (fiado): medio de pago "Crédito", estado de cuenta y abonos; los abonos en efectivo
+  entran al cierre de caja
+- Numeración consecutiva de comprobantes con prefijo configurable en Empresa (V-1, V-2…)
+- Comprobante en hoja carta o tirilla, con imprimir y guardar PDF desde el historial de ventas
+- Logo de la empresa en el comprobante
+- Descuentos por producto al vender (en pesos o 5/10/15 %)
+- Pantalla Proveedores y proveedor por producto
+- Costo y stock mínimo por producto; margen en Productos y ganancia en Reportes (los cajeros no ven costos)
+- Exportar reportes a Excel (CSV)
+
+### Cambiado
+- Menú agrupado (Vender, Inventario, Análisis, Admin plegado) y encabezado más bajo
+- Sin desenfoques ni animación de fondo; la aurora queda solo en Inicio y quieta
+
 ## [1.2.0] - 2026-11-24
 
 ### Agregado

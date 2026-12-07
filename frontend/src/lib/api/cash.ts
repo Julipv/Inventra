@@ -23,6 +23,9 @@ export interface CashSummary {
   taxTotal: number;
   refundsCash: number;
   refundsOther: number;
+  /** Abonos de clientes a su deuda recibidos en esta caja. */
+  creditPaymentsCash?: number;
+  creditPaymentsOther?: number;
   expectedCash: number;
 }
 

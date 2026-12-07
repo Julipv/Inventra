@@ -4,7 +4,7 @@
 	import { ApiError } from "$lib/api/client";
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
 	import { onMount, tick } from "svelte";
-	import { CloudOff, Printer } from "@lucide/svelte";
+	import { CloudOff, FileText, Printer } from "@lucide/svelte";
 	import { cashApi, type CashSession } from "$lib/api/cash";
 	import { companiesApi, customersApi, type Customer, type ReceiptHeader } from "$lib/api";
 	import { productsApi, type Product } from "$lib/api/products";
@@ -18,8 +18,9 @@
 	import Cart from "$features/pos/Cart.svelte";
 	import Catalog from "$features/pos/Catalog.svelte";
 	import Receipt from "$features/pos/Receipt.svelte";
+	import ReceiptDialog from "$features/sales/ReceiptDialog.svelte";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
-	import { addProduct, emptyCart, removeLine, setQty } from "$features/pos/cart";
+	import { addProduct, emptyCart, removeLine, setDiscount, setQty } from "$features/pos/cart";
 	import { differenceLabel, differenceTone, type ClosedNotice } from "$features/cash/cash";
 	import CloseCash from "$features/cash/CloseCash.svelte";
 	import OpenCash from "$features/cash/OpenCash.svelte";
@@ -37,6 +38,7 @@
 	let offlineSince = $state<string | null>(null);
 	// Producto sin stock según la copia local: se pregunta si está físicamente en la caja.
 	let confirmNoStock = $state<Product | null>(null);
+	let letterOpen = $state(false);
 
 	// Solo la Master exige caja: las ventas de una secundaria llegan por sincronización (D9).
 	const requiresCash = configService.load().nodeRole === "MASTER";
@@ -208,6 +210,7 @@
 						{cart}
 						bind:selectedId
 						onqty={(id, qty) => (cart = setQty(cart, id, qty))}
+						ondiscount={(id, amount) => (cart = setDiscount(cart, id, amount))}
 						onremove={remove}
 						onclear={clear}
 						oncheckout={() => (checkoutOpen = true)}
@@ -218,7 +221,7 @@
 			<Checkout
 				bind:open={checkoutOpen}
 				bind:cart
-				{customers}
+				bind:customers
 				ondone={done}
 				oncashrequired={() => (session = null)}
 			/>
@@ -257,6 +260,10 @@
 		{/if}
 		{#snippet footer()}
 			{#if result?.kind === "sold"}
+				<Button variant="ghost" onclick={() => (letterOpen = true)}>
+					<FileText size={18} aria-hidden="true" />
+					Carta / PDF
+				</Button>
 				<Button variant="ghost" onclick={() => window.print()}>
 					<Printer size={18} aria-hidden="true" />
 					Imprimir
@@ -265,4 +272,8 @@
 			<Button variant="primary" autofocus onclick={closeResult}>Nueva venta</Button>
 		{/snippet}
 	</Modal>
+{/if}
+
+{#if letterOpen && result?.kind === "sold"}
+	<ReceiptDialog sale={result.sale} onclose={() => (letterOpen = false)} />
 {/if}

@@ -1,13 +1,14 @@
 <script lang="ts">
-	import { Minus, Plus, ScanBarcode, X } from "@lucide/svelte";
+	import { Minus, Percent, Plus, ScanBarcode, X } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import { formatCOP, UNIT_LABEL } from "$lib/format";
-	import { totals, type Cart } from "./cart";
+	import { lineGross, lineTotal, totals, type Cart } from "./cart";
 
 	let {
 		cart,
 		selectedId = $bindable(),
 		onqty,
+		ondiscount,
 		onremove,
 		onclear,
 		oncheckout,
@@ -15,12 +16,16 @@
 		cart: Cart;
 		selectedId: string | null;
 		onqty: (productId: string, qty: number) => void;
+		ondiscount: (productId: string, amount: number) => void;
 		onremove: (productId: string) => void;
 		onclear: () => void;
 		oncheckout: () => void;
 	} = $props();
 
 	const summary = $derived(totals(cart));
+	// Línea con el editor de descuento abierto.
+	let discountId = $state<string | null>(null);
+	const PERCENTS = [5, 10, 15];
 
 	function commitQty(input: HTMLInputElement, productId: string) {
 		onqty(productId, input.valueAsNumber);
@@ -99,15 +104,55 @@
 							<Plus size={18} aria-hidden="true" />
 						</Button>
 					</div>
-					<p class="self-center text-right text-lg font-semibold tabular-nums">
-						{formatCOP(line.unitPrice * line.quantity)}
-					</p>
+					<div class="grid justify-items-end self-center">
+						{#if line.discount}
+							<span class="text-sm text-fg-muted line-through tabular-nums">{formatCOP(lineGross(line))}</span>
+						{/if}
+						<p class="text-lg font-semibold tabular-nums">{formatCOP(lineTotal(line))}</p>
+					</div>
+
+					{#if discountId === line.productId}
+						<div class="col-span-2 flex flex-wrap items-center gap-2">
+							<label class="flex items-center gap-2 text-sm text-fg-muted">
+								Descuento $
+								<input
+									type="number"
+									min="0"
+									step="any"
+									inputmode="numeric"
+									value={line.discount ?? 0}
+									onchange={(e) => ondiscount(line.productId, e.currentTarget.valueAsNumber || 0)}
+									aria-label="Descuento en pesos para {line.name}"
+									class="min-h-10 w-28 rounded-lg border border-border bg-bg px-2 text-right text-base text-fg tabular-nums"
+								/>
+							</label>
+							{#each PERCENTS as percent (percent)}
+								<Button onclick={() => ondiscount(line.productId, (lineGross(line) * percent) / 100)}>{percent} %</Button>
+							{/each}
+							<Button variant="ghost" onclick={() => (ondiscount(line.productId, 0), (discountId = null))}>Quitar</Button>
+						</div>
+					{:else if selected}
+						<button
+							type="button"
+							class="col-span-2 flex min-h-9 w-fit items-center gap-1.5 rounded-md px-2 text-sm text-fg-muted hover:bg-surface hover:text-fg"
+							onclick={() => (discountId = line.productId)}
+						>
+							<Percent size={14} aria-hidden="true" />
+							{line.discount ? `Descuento ${formatCOP(line.discount)}` : "Agregar descuento"}
+						</button>
+					{/if}
 				</li>
 			{/each}
 		</ul>
 	{/if}
 
 	<footer class="grid gap-4 border-t border-border p-5">
+		{#if summary.discount > 0}
+			<p class="flex justify-between gap-4 text-sm text-fg-muted tabular-nums">
+				<span>Descuentos</span>
+				<span>−{formatCOP(summary.discount)}</span>
+			</p>
+		{/if}
 		<div class="flex items-baseline justify-between gap-4">
 			<span class="text-fg-muted">Total</span>
 			<output class="figure text-3xl font-semibold tracking-tight tabular-nums" aria-live="polite">

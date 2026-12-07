@@ -5,7 +5,7 @@ const { applyStockChange } = require('../inventory/inventory.repository');
 
 const SALE_INCLUDE = {
   items: { include: { product: { select: { name: true, code: true } } } },
-  customer: { select: { id: true, name: true } },
+  customer: { select: { id: true, name: true, idNumber: true, phone: true, email: true } },
   createdBy: { select: { id: true, name: true, role: true } },
   _count: { select: { returns: true } },
 };
@@ -48,13 +48,24 @@ const createSale = async (tx, input, resolveCashSessionId) => {
   const cashSessionId = await resolveCashSessionId(tx, input);
   await assertCustomer(tx, companyId, customer_id);
 
+  if (payment_method === 'CREDIT' && !customer_id) {
+    throw new AppError('Para vender a crédito elige el cliente que queda debiendo', 400, 'CREDIT_REQUIRES_CUSTOMER');
+  }
+
   const { ivaResponsible } = await tx.company.findUniqueOrThrow({ where: { id: companyId }, select: { ivaResponsible: true } });
   const lines = [];
   for (const item of items) {
     const line = await loadLine(tx, companyId, item, offline);
-    lines.push(ivaResponsible ? line : { ...line, taxRate: 0 });
+    lines.push({ ...line, discount: item.discount ?? 0, ...(ivaResponsible ? {} : { taxRate: 0 }) });
   }
   const { lines: priced, ...totals } = computeTotals(lines, payment_method, paid_amount);
+
+  // Consecutivo: el incremento queda dentro de la transacción serializable, así dos cajas no repiten número.
+  const { nextSaleNumber, salePrefix } = await tx.company.update({
+    where: { id: companyId },
+    data: { nextSaleNumber: { increment: 1 } },
+    select: { nextSaleNumber: true, salePrefix: true },
+  });
 
   const sale = await tx.sale.create({
     data: {
@@ -64,6 +75,8 @@ const createSale = async (tx, input, resolveCashSessionId) => {
       nodeId,
       cashSessionId,
       idempotencyKey: idempotency_key,
+      number: nextSaleNumber - 1,
+      numberPrefix: salePrefix,
       status: 'COMPLETED',
       paymentMethod: payment_method,
       ...totals,
@@ -78,9 +91,9 @@ const createSale = async (tx, input, resolveCashSessionId) => {
   }
 
   for (const [index, { productId, quantity, unitPrice, taxRate }] of lines.entries()) {
-    const { lineTotal, base, tax } = priced[index];
+    const { lineTotal, base, tax, discount } = priced[index];
     await tx.saleItem.create({
-      data: { saleId: sale.id, productId, quantity, unitPrice, lineTotal, taxRate, baseAmount: base, taxAmount: tax },
+      data: { saleId: sale.id, productId, quantity, unitPrice, discount, lineTotal, taxRate, baseAmount: base, taxAmount: tax },
     });
     await tx.inventoryMovement.create({
       data: {

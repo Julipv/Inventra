@@ -26,11 +26,11 @@
 	});
 </script>
 
-<header class="flex h-24 shrink-0 items-center justify-between gap-6 pr-8 pl-8">
+<header class="flex h-16 shrink-0 items-center justify-between gap-6 pr-8 pl-8">
 	<div class="flex min-w-0 items-center gap-3">
-		<img src={logo} alt="Inventra" class="size-9 shrink-0 object-contain" draggable="false" />
-		<span class="h-8 w-px shrink-0 bg-border" aria-hidden="true"></span>
-		<h1 class="truncate text-3xl font-semibold">{current?.label ?? "Inventra"}</h1>
+		<img src={logo} alt="Inventra" class="size-8 shrink-0 object-contain" draggable="false" />
+		<span class="h-6 w-px shrink-0 bg-border" aria-hidden="true"></span>
+		<h1 class="truncate text-2xl font-semibold">{current?.label ?? "Inventra"}</h1>
 		{#if current}
 			<Help title={current.label}>{current.help}</Help>
 		{/if}

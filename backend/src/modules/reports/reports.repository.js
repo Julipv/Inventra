@@ -49,7 +49,7 @@ const topProducts = (companyId, { from, to, limit = 10 }) =>
         createdAt: { gte: from, lte: to },
       },
     },
-    _sum: { quantity: true, lineTotal: true },
+    _sum: { quantity: true, lineTotal: true, baseAmount: true },
     orderBy: { _sum: { lineTotal: 'desc' } },
     take: limit,
   });
@@ -71,13 +71,14 @@ const lowStock = (companyId, threshold = 5) =>
            p."name",
            p."code",
            p."unit",
-           COALESCE(s."quantity", 0)::float AS "quantity"
+           COALESCE(s."quantity", 0)::float AS "quantity",
+           COALESCE(p."minStock", ${threshold})::float AS "minStock"
     FROM "Product" p
     LEFT JOIN "InventoryStock" s
       ON s."productId" = p."id" AND s."companyId" = p."companyId"
     WHERE p."companyId" = ${companyId}
       AND p."isActive" = true
-      AND COALESCE(s."quantity", 0) <= ${threshold}
+      AND COALESCE(s."quantity", 0) <= COALESCE(p."minStock", ${threshold})
     ORDER BY "quantity" ASC
     LIMIT 50
   `;

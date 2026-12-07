@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import { page } from "$app/stores";
 	import Header from "./Header.svelte";
 	import Sidebar from "./Sidebar.svelte";
 
@@ -7,7 +8,9 @@
 </script>
 
 <div class="backdrop relative isolate flex h-dvh overflow-hidden text-fg">
-	<div class="aurora" aria-hidden="true"></div>
+	{#if $page.url.pathname === "/dashboard"}
+		<div class="aurora" aria-hidden="true"></div>
+	{/if}
 	<Sidebar />
 	<div class="flex min-w-0 flex-1 flex-col">
 		<Header />

@@ -33,7 +33,7 @@
 	<div
 		id="user-menu"
 		popover
-		class="menu glass fixed top-20 right-6 left-auto m-0 w-60 rounded-xl border border-border p-2 text-fg shadow-float"
+		class="menu glass fixed top-14 right-6 left-auto m-0 w-60 rounded-xl border border-border p-2 text-fg shadow-float"
 	>
 		<p class="grid px-3 pt-2 pb-3 text-sm"><span class="font-medium">@{user.username}</span><span class="truncate text-fg-muted">{user.email}</span></p>
 		<button

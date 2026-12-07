@@ -10,6 +10,9 @@ const productFields = z.object({
   price: z.number().min(0).max(1e9),
   taxRate: z.number().refine((rate) => TAX_RATES.includes(rate), 'La tarifa de IVA debe ser 0, 5 o 19'),
   category: blankToNull(z.string().trim().max(80).nullish()),
+  // Costo de compra por unidad y existencia mínima: opcionales, null los borra.
+  cost: z.number().min(0).max(1e9).nullish(),
+  minStock: z.number().min(0).max(1e9).nullish(),
 });
 
 const providerIdField = blankToNull(z.string().nullish());

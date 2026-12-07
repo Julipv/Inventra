@@ -110,7 +110,7 @@
 				</ol>
 			</Panel>
 
-			<Panel title="Pocas existencias" description="{LOW_STOCK_THRESHOLD} unidades o menos">
+			<Panel title="Pocas existencias" description="En o por debajo del mínimo de cada producto (o {LOW_STOCK_THRESHOLD} si no tiene)">
 				{#snippet actions()}
 					<a href={resolve("/inventory")} class="flex min-h-11 items-center rounded-lg px-3 text-sm font-medium text-accent hover:bg-surface-2">
 						Ver inventario

@@ -8,6 +8,7 @@ import {
   quickCashAmounts,
   rejectSubmit,
   removeLine,
+  setDiscount,
   setQty,
   totals,
 } from "./cart";
@@ -98,7 +99,7 @@ describe("cart", () => {
   it("totals sums line prices and counts lines", () => {
     let cart = addProduct(emptyCart(), product());
     cart = setQty(addProduct(cart, product({ id: "p2", price: 1200 })), "p1", 3);
-    expect(totals(cart)).toEqual({ subtotal: 8700, items: 2 });
+    expect(totals(cart)).toEqual({ subtotal: 8700, discount: 0, items: 2 });
   });
 
   it("findByCode matches the exact code, case-insensitive", () => {
@@ -111,5 +112,25 @@ describe("cart", () => {
   it("quickCashAmounts offers exact plus deduped round-ups", () => {
     expect(quickCashAmounts(8700)).toEqual([8700, 9000, 10000, 20000, 50000]);
     expect(quickCashAmounts(20000)).toEqual([20000, 50000]);
+  });
+});
+
+describe("setDiscount", () => {
+  const coffee = product({ price: 1000, stocks: [{ quantity: 10, updatedAt: "" }] });
+
+  it("subtracts the discount from the total and caps it at the line value", () => {
+    let cart = addProduct(emptyCart(), coffee);
+    cart = setQty(cart, "p1", 2);
+    cart = setDiscount(cart, "p1", 300);
+    expect(totals(cart)).toEqual({ subtotal: 1700, discount: 300, items: 1 });
+    cart = setDiscount(cart, "p1", 5000);
+    expect(cart.lines[0].discount).toBe(2000);
+  });
+
+  it("lowers the discount when the quantity goes down", () => {
+    let cart = setQty(addProduct(emptyCart(), coffee), "p1", 3);
+    cart = setDiscount(cart, "p1", 2500);
+    cart = setQty(cart, "p1", 2);
+    expect(cart.lines[0].discount).toBe(2000);
   });
 });

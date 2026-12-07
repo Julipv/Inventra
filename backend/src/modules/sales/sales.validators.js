@@ -2,14 +2,20 @@ const { z } = require('zod');
 const AppError = require('../../core/errors/AppError');
 
 const TAX_RATES = [0, 5, 19];
-const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'MIXED', 'OTHER'];
+const PAYMENT_METHODS = ['CASH', 'CARD', 'TRANSFER', 'MIXED', 'OTHER', 'CREDIT'];
 
 const round2 = (value) => Math.round((value + Number.EPSILON) * 100) / 100;
 
 const quantitySchema = z.number().positive().max(100000).multipleOf(0.01, 'La cantidad admite máximo 2 decimales');
 
 const saleSchema = z.object({
-  items: z.array(z.object({ productId: z.uuid(), quantity: quantitySchema, unitPrice: z.number().min(0).optional() }))
+  items: z.array(z.object({
+    productId: z.uuid(),
+    quantity: quantitySchema,
+    unitPrice: z.number().min(0).optional(),
+    // Descuento de la línea en pesos (no porcentaje).
+    discount: z.number().min(0).max(1e9).optional().transform((value) => value === undefined ? value : round2(value)),
+  }))
     .min(1, 'La venta debe incluir al menos un producto').max(100, 'La venta no puede incluir más de 100 productos'),
   payment_method: z.enum(PAYMENT_METHODS).default('CASH'),
   customer_id: z.string().nullish(),
@@ -39,9 +45,10 @@ const listQuerySchema = z.object({
 // Une líneas del mismo producto; conserva el precio cobrado (solo lo usan las ventas sin conexión).
 const mergeItems = (items) => {
   const merged = new Map();
-  for (const { productId, quantity, unitPrice } of items) {
-    const line = merged.get(productId) ?? { productId, quantity: 0, ...(unitPrice !== undefined && { unitPrice }) };
+  for (const { productId, quantity, unitPrice, discount } of items) {
+    const line = merged.get(productId) ?? { productId, quantity: 0, discount: 0, ...(unitPrice !== undefined && { unitPrice }) };
     line.quantity += quantity;
+    line.discount = round2(line.discount + (discount ?? 0));
     merged.set(productId, line);
   }
   return [...merged.values()];
@@ -53,13 +60,20 @@ const splitTax = (lineTotal, rate) => {
 };
 
 const computeTotals = (lines, paymentMethod, paidAmount) => {
-  const priced = lines.map(({ quantity, unitPrice, taxRate }) => {
-    const lineTotal = round2(quantity * unitPrice);
-    return { lineTotal, ...splitTax(lineTotal, taxRate) };
+  const priced = lines.map(({ quantity, unitPrice, taxRate, discount = 0 }) => {
+    const gross = round2(quantity * unitPrice);
+    if (discount > gross) {
+      throw new AppError('El descuento no puede ser mayor que el valor del producto', 400, 'DISCOUNT_EXCEEDS_LINE');
+    }
+    const lineTotal = round2(gross - discount);
+    return { lineTotal, discount, ...splitTax(lineTotal, taxRate) };
   });
   const sum = (key) => round2(priced.reduce((acc, line) => acc + line[key], 0));
   const total = sum('lineTotal');
-  const amounts = { subtotal: sum('base'), taxTotal: sum('tax'), total, lines: priced };
+  const amounts = { subtotal: sum('base'), taxTotal: sum('tax'), discountTotal: sum('discount'), total, lines: priced };
+  if (paymentMethod === 'CREDIT') {
+    return { ...amounts, paidAmount: 0, changeAmount: 0 };
+  }
   if (paymentMethod !== 'CASH') {
     return { ...amounts, paidAmount: total, changeAmount: 0 };
   }

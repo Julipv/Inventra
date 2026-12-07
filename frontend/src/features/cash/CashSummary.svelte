@@ -37,6 +37,10 @@
 			<dd class="text-right">{formatCOP(summary.taxTotal)}</dd>
 			<dt class="text-fg-muted">Devoluciones por otros medios</dt>
 			<dd class="text-right">{formatCOP(summary.refundsOther)}</dd>
+			{#if summary.creditPaymentsOther}
+				<dt class="text-fg-muted">Abonos de clientes por otros medios</dt>
+				<dd class="text-right">{formatCOP(summary.creditPaymentsOther)}</dd>
+			{/if}
 		</dl>
 	</section>
 
@@ -46,6 +50,10 @@
 			<dd class="text-right">{formatCOP(session.openingAmount)}</dd>
 			<dt class="text-fg-muted">Ventas en efectivo</dt>
 			<dd class="text-right">{formatCOP(summary.byMethod.CASH.total)}</dd>
+			{#if summary.creditPaymentsCash}
+				<dt class="text-fg-muted">Abonos de clientes en efectivo</dt>
+				<dd class="text-right">{formatCOP(summary.creditPaymentsCash)}</dd>
+			{/if}
 			<dt class="text-fg-muted">Devoluciones en efectivo</dt>
 			<dd class="text-right">{formatCOP(summary.refundsCash)}</dd>
 			<dt class="pt-2 text-base font-semibold">Efectivo esperado</dt>

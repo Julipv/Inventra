@@ -1,3 +1,4 @@
+const prisma = require('../../core/database/prisma');
 const repository = require('./providers.repository');
 const validate = require('../../core/validation/validate');
 const AppError = require('../../core/errors/AppError');
@@ -17,6 +18,9 @@ const updateProvider = async (companyId, id, body) => {
 };
 
 const deleteProvider = async (companyId, id) => {
+  if (await prisma.product.count({ where: { companyId, providerId: id } }) > 0) {
+    throw new AppError('Este proveedor tiene productos asignados. Quítaselos antes de eliminarlo.', 409, 'IN_USE');
+  }
   const { count } = await repository.deleteProvider(companyId, id);
   if (count === 0) throw notFound();
 };

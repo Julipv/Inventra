@@ -4,7 +4,11 @@ const createProvider = (companyId, { name, nit, phone, email }) =>
   prisma.provider.create({ data: { companyId, name, nit, phone, email } });
 
 const listProviders = (companyId) =>
-  prisma.provider.findMany({ where: { companyId }, orderBy: { name: 'asc' } });
+  prisma.provider.findMany({
+    where: { companyId },
+    orderBy: { name: 'asc' },
+    include: { _count: { select: { products: true } } },
+  });
 
 const findProviderById = (companyId, id) =>
   prisma.provider.findFirst({ where: { id, companyId } });

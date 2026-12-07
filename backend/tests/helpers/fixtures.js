@@ -56,6 +56,7 @@ const createCompany = async ({ stock = 100, price = 1000, taxRate = 19 } = {}) =
 const cleanupCompanies = async () => {
   const where = { companyId: { in: companyIds } };
   await prisma.syncDiscrepancy.deleteMany({ where });
+  await prisma.customerPayment.deleteMany({ where });
   await prisma.saleReturnItem.deleteMany({ where: { saleReturn: where } });
   await prisma.saleReturn.deleteMany({ where });
   await prisma.saleItem.deleteMany({ where: { sale: where } });

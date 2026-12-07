@@ -63,7 +63,6 @@
 <style>
 	.modal::backdrop {
 		background: rgb(5 8 12 / 0.55);
-		backdrop-filter: blur(4px);
 	}
 
 	.modal[open] {

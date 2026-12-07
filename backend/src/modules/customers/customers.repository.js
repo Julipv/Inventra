@@ -4,7 +4,14 @@ const createCustomer = (companyId, { name, idNumber, phone, email }) =>
   prisma.customer.create({ data: { companyId, name, idNumber, phone, email } });
 
 const listCustomers = (companyId) =>
-  prisma.customer.findMany({ where: { companyId }, orderBy: { name: 'asc' } });
+  prisma.customer.findMany({
+    where: { companyId },
+    orderBy: { name: 'asc' },
+    include: { _count: { select: { sales: true } } },
+  });
+
+const countCustomerSales = (companyId, id) =>
+  prisma.sale.count({ where: { companyId, customerId: id } });
 
 const findCustomerById = (companyId, id) =>
   prisma.customer.findFirst({ where: { id, companyId } });
@@ -19,6 +26,7 @@ module.exports = {
   createCustomer,
   listCustomers,
   findCustomerById,
+  countCustomerSales,
   updateCustomer,
   deleteCustomer,
 };

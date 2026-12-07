@@ -25,4 +25,16 @@ const remove = async (req, res, next) => {
   } catch (e) { next(e); }
 };
 
-module.exports = { list, create, update, remove };
+const account = async (req, res, next) => {
+  try {
+    res.json({ status: 'success', data: await customersService.getAccount(req.user.companyId, req.params.id) });
+  } catch (e) { next(e); }
+};
+
+const addPayment = async (req, res, next) => {
+  try {
+    res.status(201).json({ status: 'success', data: await customersService.addPayment(req.user, req.params.id, req.body) });
+  } catch (e) { next(e); }
+};
+
+module.exports = { list, create, update, remove, account, addPayment };

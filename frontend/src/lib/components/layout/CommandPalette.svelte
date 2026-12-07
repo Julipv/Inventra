@@ -109,6 +109,5 @@
 <style>
 	.palette::backdrop {
 		background: rgb(5 8 12 / 0.5);
-		backdrop-filter: blur(4px);
 	}
 </style>

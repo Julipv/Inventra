@@ -8,8 +8,10 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
 	import { hasRole, MANAGER_ROLES } from "$lib/components/layout/nav";
-	import { formatCOP, formatDateTime, PAYMENT_LABEL, STATUS_BADGE, TAX_RATE_LABEL, errorMessage } from "$lib/format";
+	import { formatCOP, formatDateTime, PAYMENT_LABEL, saleNumber, STATUS_BADGE, TAX_RATE_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
+	import { FileText } from "@lucide/svelte";
+	import ReceiptDialog from "./ReceiptDialog.svelte";
 	import ReturnForm from "./ReturnForm.svelte";
 	import { actionError, remaining, saleStatus } from "./sales";
 
@@ -21,6 +23,7 @@
 	let notice = $state<string | null>(null);
 	let voiding = $state(false);
 	let returning = $state(false);
+	let printing = $state(false);
 
 	const canManage = $derived(hasRole(MANAGER_ROLES, $authStore.user?.role));
 	const completed = $derived(sale?.status === "COMPLETED");
@@ -61,7 +64,7 @@
 	const nameOf = (saleItemId: string) => sale?.items.find((item) => item.id === saleItemId)?.product?.name ?? "Producto";
 </script>
 
-<Modal bind:open title={sale ? `Venta #${sale.id.slice(0, 8)}` : "Venta"} size="lg" {onclose}>
+<Modal bind:open title={sale ? `Venta ${saleNumber(sale)}` : "Venta"} size="lg" {onclose}>
 	{#if sale}
 		{@const status = STATUS_BADGE[saleStatus(sale)]}
 		<div class="grid gap-6">
@@ -76,7 +79,10 @@
 				</div>
 				<div>
 					<dt class="text-sm text-fg-muted">Cliente</dt>
-					<dd>{sale.customer?.name ?? "Mostrador"}</dd>
+					<dd>
+						{sale.customer?.name ?? "Mostrador"}
+						{#if sale.customer?.idNumber}<span class="text-sm text-fg-muted"> · {sale.customer.idNumber}</span>{/if}
+					</dd>
 				</div>
 				<div>
 					<dt class="text-sm text-fg-muted">Pago</dt>
@@ -171,6 +177,12 @@
 		<p role="status" class="py-8 text-center text-fg-muted">Cargando…</p>
 	{/if}
 	{#snippet footer()}
+		{#if sale}
+			<Button class={canVoid ? "" : "mr-auto"} onclick={() => (printing = true)}>
+				<FileText size={18} aria-hidden="true" />
+				Imprimir / PDF
+			</Button>
+		{/if}
 		{#if canVoid || canReturn}
 			{#if canVoid}
 				<Button variant="danger" class="mr-auto" onclick={() => (voiding = true)}>Anular venta</Button>
@@ -198,4 +210,8 @@
 
 {#if returning && sale}
 	<ReturnForm {sale} onreturned={returned} onfailed={load} onclose={() => (returning = false)} />
+{/if}
+
+{#if printing && sale}
+	<ReceiptDialog {sale} onclose={() => (printing = false)} />
 {/if}

@@ -2,7 +2,7 @@
 	import SearchInput from "$lib/components/ui/SearchInput.svelte";
 	import { onMount } from "svelte";
 	import { Plus } from "@lucide/svelte";
-	import { companiesApi } from "$lib/api";
+	import { companiesApi, providersApi, type Provider } from "$lib/api";
 	import { productsApi, type Product, type ProductUnit, type TaxRate } from "$lib/api/products";
 	import Badge from "$lib/components/ui/Badge.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
@@ -15,11 +15,40 @@
 	import { formatCOP, TAX_RATE_LABEL, UNIT_LABEL, errorMessage } from "$lib/format";
 	import { authStore } from "$lib/stores/auth.store";
 
-	type Form = { name: string; code: string; unit: ProductUnit; price: number | null; taxRate: TaxRate; category: string };
+	type Form = {
+		name: string;
+		code: string;
+		unit: ProductUnit;
+		price: number | null;
+		taxRate: TaxRate;
+		category: string;
+		cost: number | null;
+		minStock: number | null;
+		providerId: string;
+	};
 
 	const UNITS = Object.keys(UNIT_LABEL) as ProductUnit[];
 	const TAX_RATES = Object.keys(TAX_RATE_LABEL).map(Number) as TaxRate[];
-	const emptyForm = (): Form => ({ name: "", code: "", unit: "UNIT", price: null, taxRate: 19, category: "" });
+	const emptyForm = (): Form => ({
+		name: "",
+		code: "",
+		unit: "UNIT",
+		price: null,
+		taxRate: 19,
+		category: "",
+		cost: null,
+		minStock: null,
+		providerId: "",
+	});
+	const num = (value: string | number | null | undefined) => (value == null || value === "" ? null : Number(value));
+	// Margen sobre el precio sin IVA, que es lo que de verdad queda.
+	const margin = (product: Product) => {
+		const cost = num(product.cost);
+		const price = Number(product.price);
+		if (cost == null || price <= 0) return null;
+		const base = ivaResponsible ? price / (1 + product.taxRate / 100) : price;
+		return Math.round(((base - cost) / base) * 100);
+	};
 	const formId = $props.id();
 
 	let products = $state<Product[]>([]);
@@ -28,6 +57,7 @@
 	let actionError = $state<string | null>(null);
 	let search = $state("");
 	let ivaResponsible = $state(true);
+	let providers = $state<Provider[]>([]);
 
 	let formOpen = $state(false);
 	let editing = $state<Product | null>(null);
@@ -60,12 +90,26 @@
 	onMount(() => {
 		load();
 		companiesApi.ivaResponsible().then((value) => (ivaResponsible = value));
+		providersApi.list().then(
+			(list) => (providers = list),
+			() => {},
+		);
 	});
 
 	function openForm(product: Product | null) {
 		editing = product;
 		form = product
-			? { name: product.name, code: product.code, unit: product.unit, price: Number(product.price), taxRate: product.taxRate, category: product.category ?? "" }
+			? {
+					name: product.name,
+					code: product.code,
+					unit: product.unit,
+					price: Number(product.price),
+					taxRate: product.taxRate,
+					category: product.category ?? "",
+					cost: num(product.cost),
+					minStock: num(product.minStock),
+					providerId: product.providerId ?? "",
+				}
 			: emptyForm();
 		formError = null;
 		formOpen = true;
@@ -82,7 +126,16 @@
 		}
 		saving = true;
 		formError = null;
-		const fields = { name: form.name.trim(), unit: form.unit, price: form.price, taxRate: form.taxRate, category: form.category.trim() };
+		const fields = {
+			name: form.name.trim(),
+			unit: form.unit,
+			price: form.price,
+			taxRate: form.taxRate,
+			category: form.category.trim(),
+			cost: form.cost ?? null,
+			minStock: form.minStock ?? null,
+			providerId: form.providerId || null,
+		};
 		try {
 			if (editing) {
 				replace(await productsApi.update(editing.id, fields), editing);
@@ -145,6 +198,7 @@
 			<th>Nombre</th>
 			<th>Categoría</th>
 			<th class="text-right">Precio</th>
+			{#if canManage}<th class="text-right">Margen</th>{/if}
 			<th class="text-right">Existencias</th>
 			{#if ivaResponsible}<th class="text-right">IVA</th>{/if}
 			<th>Estado</th>
@@ -156,6 +210,12 @@
 				<td class="font-medium">{product.name}</td>
 				<td>{product.category || "—"}</td>
 				<td class="text-right">{formatCOP(product.price)}</td>
+				{#if canManage}
+					{@const m = margin(product)}
+					<td class="text-right whitespace-nowrap {m != null && m < 0 ? 'text-danger' : ''}" title="Ganancia sobre el precio sin IVA">
+						{m == null ? "—" : `${m} %`}
+					</td>
+				{/if}
 				<td class="text-right whitespace-nowrap">{product.stocks?.[0]?.quantity ?? 0} {UNIT_LABEL[product.unit]}</td>
 				{#if ivaResponsible}<td class="text-right whitespace-nowrap">{TAX_RATE_LABEL[product.taxRate]}</td>{/if}
 				<td>
@@ -196,6 +256,20 @@
 		</Field>
 		<Field label="Precio de venta">
 			<input bind:value={form.price} type="number" min="0" step="any" inputmode="numeric" required class="input tabular-nums" />
+		</Field>
+		<Field label="Costo de compra (opcional)" hint="Por unidad, sin IVA. Sirve para ver la ganancia.">
+			<input bind:value={form.cost} type="number" min="0" step="any" inputmode="numeric" class="input tabular-nums" />
+		</Field>
+		<Field label="Stock mínimo (opcional)" hint="Avisa en Inicio cuando quede esto o menos">
+			<input bind:value={form.minStock} type="number" min="0" step="any" inputmode="numeric" class="input tabular-nums" />
+		</Field>
+		<Field label="Proveedor (opcional)">
+			<select bind:value={form.providerId} class="input">
+				<option value="">Sin proveedor</option>
+				{#each providers as provider (provider.id)}
+					<option value={provider.id}>{provider.name}</option>
+				{/each}
+			</select>
 		</Field>
 		{#if ivaResponsible}
 			<Field label="IVA">

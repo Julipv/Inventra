@@ -33,4 +33,7 @@ const list = async (companyId, { status, limit, cursor }) => {
   return { items, nextCursor: rows.length > limit ? items[limit - 1].id : null };
 };
 
-module.exports = { findOpen, findById, create, close, salesByMethod, refundsByMethod, list };
+const paymentsByMethod = (tx, cashSessionId) =>
+  tx.customerPayment.groupBy({ by: ['method'], where: { cashSessionId }, _sum: { amount: true } });
+
+module.exports = { findOpen, findById, create, close, salesByMethod, refundsByMethod, paymentsByMethod, list };

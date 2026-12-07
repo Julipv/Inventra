@@ -10,6 +10,8 @@
 	import { ApiError } from "$lib/api/client";
 	import type { Customer } from "$lib/api";
 	import { salesApi, type PaymentMethod } from "$lib/api/sales";
+	import { UserPlus, X } from "@lucide/svelte";
+	import CustomerForm from "$features/customers/CustomerForm.svelte";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
@@ -22,7 +24,7 @@
 	let {
 		open = $bindable(false),
 		cart = $bindable(),
-		customers,
+		customers = $bindable(),
 		ondone,
 		oncashrequired,
 	}: {
@@ -39,13 +41,34 @@
 	let method = $state<PaymentMethod>("CASH");
 	let paid = $state<number | null>(null);
 	let customerId = $state("");
+	let customerQuery = $state("");
+	let customerFormOpen = $state(false);
 	let submitting = $state(false);
 	let error = $state<string | null>(null);
 	let paidInput = $state<HTMLInputElement>();
 
 	const total = $derived(totals(cart).subtotal);
+	const selectedCustomer = $derived(customers.find((c) => c.id === customerId) ?? null);
+	const customerMatches = $derived.by(() => {
+		const term = customerQuery.trim().toLowerCase();
+		if (!term) return [];
+		return customers
+			.filter((c) => [c.name, c.idNumber, c.phone].some((field) => field?.toLowerCase().includes(term)))
+			.slice(0, 5);
+	});
+
+	function pickCustomer(customer: Customer) {
+		customerId = customer.id;
+		customerQuery = "";
+	}
+
+	function customerCreated(customer: Customer) {
+		customers = [...customers, customer].sort((a, b) => a.name.localeCompare(b.name, "es"));
+		pickCustomer(customer);
+	}
 	const isCash = $derived(method === "CASH");
 	const shortfall = $derived(isCash && paid != null ? total - paid : 0);
+	const needsCustomer = $derived(method === "CREDIT" && !customerId);
 
 	$effect(() => {
 		if (open && isCash) tick().then(() => paidInput?.select());
@@ -54,11 +77,16 @@
 	async function submit(event: SubmitEvent) {
 		event.preventDefault();
 		const key = cart.idempotencyKey;
-		if (submitting || !key || shortfall > 0) return;
+		if (submitting || !key || shortfall > 0 || needsCustomer) return;
 		cart = markSubmitted(cart);
 		submitting = true;
 		error = null;
-		const items = cart.lines.map(({ productId, quantity, unitPrice }) => ({ productId, quantity, unitPrice }));
+		const items = cart.lines.map(({ productId, quantity, unitPrice, discount }) => ({
+			productId,
+			quantity,
+			unitPrice,
+			...(discount ? { discount } : {}),
+		}));
 		const paidAmount = isCash && paid != null ? paid : undefined;
 		try {
 			const sale = await salesApi.create({
@@ -88,7 +116,7 @@
 
 	function queueOffline(
 		key: string,
-		items: Array<{ productId: string; quantity: number; unitPrice: number }>,
+		items: Array<{ productId: string; quantity: number; unitPrice: number; discount?: number }>,
 		paidAmount: number | undefined,
 	) {
 		const userId = authStore.current().user?.id;
@@ -113,6 +141,7 @@
 		method = "CASH";
 		paid = null;
 		customerId = "";
+		customerQuery = "";
 		open = false;
 		ondone(result);
 	}
@@ -175,15 +204,62 @@
 			</div>
 		{/if}
 
-		<label class="grid gap-1.5 text-sm text-fg-muted">
-			Cliente
-			<select bind:value={customerId} class="min-h-11 rounded-lg border border-border bg-bg px-3 text-base text-fg">
-				<option value="">Sin cliente</option>
-				{#each customers as customer (customer.id)}
-					<option value={customer.id}>{customer.name}</option>
-				{/each}
-			</select>
-		</label>
+		<div class="grid gap-1.5">
+			<span id="{formId}-customer" class="text-sm {needsCustomer ? 'font-medium text-warning' : 'text-fg-muted'}">
+				{method === "CREDIT" ? "Cliente que queda debiendo (obligatorio)" : "Cliente (opcional, sale en el comprobante)"}
+			</span>
+			{#if selectedCustomer}
+				<div class="flex min-h-11 items-center justify-between gap-3 rounded-lg border border-accent bg-surface-2 px-3">
+					<span class="min-w-0 truncate">
+						<span class="font-medium">{selectedCustomer.name}</span>
+						{#if selectedCustomer.idNumber}<span class="text-sm text-fg-muted"> · {selectedCustomer.idNumber}</span>{/if}
+					</span>
+					<Button variant="ghost" iconOnly aria-label="Quitar cliente" onclick={() => (customerId = "")}>
+						<X size={18} aria-hidden="true" />
+					</Button>
+				</div>
+			{:else}
+				<div class="flex gap-2">
+					<input
+						bind:value={customerQuery}
+						type="search"
+						placeholder="Buscar por nombre, documento o teléfono"
+						aria-labelledby="{formId}-customer"
+						class="min-h-11 min-w-0 flex-1 rounded-lg border border-border bg-bg px-3 text-base text-fg"
+						onkeydown={(e) => {
+							// Enter aquí elige cliente; nunca cobra por accidente.
+							if (e.key !== "Enter") return;
+							e.preventDefault();
+							if (customerMatches.length > 0) pickCustomer(customerMatches[0]);
+						}}
+					/>
+					<Button onclick={() => (customerFormOpen = true)}>
+						<UserPlus size={18} aria-hidden="true" />
+						Nuevo
+					</Button>
+				</div>
+				{#if customerQuery.trim()}
+					<ul class="grid gap-1" aria-label="Clientes encontrados">
+						{#each customerMatches as customer (customer.id)}
+							<li>
+								<button
+									type="button"
+									class="flex min-h-10 w-full items-center justify-between gap-3 rounded-lg px-3 text-left hover:bg-surface-2"
+									onclick={() => pickCustomer(customer)}
+								>
+									<span class="font-medium">{customer.name}</span>
+									<span class="text-sm text-fg-muted">{customer.idNumber ?? customer.phone ?? ""}</span>
+								</button>
+							</li>
+						{:else}
+							<li class="px-3 py-2 text-sm text-fg-muted">
+								No hay clientes con "{customerQuery.trim()}". Usa <b>Nuevo</b> para agregarlo.
+							</li>
+						{/each}
+					</ul>
+				{/if}
+			{/if}
+		</div>
 
 		{#if error}
 			<Notice>{error}</Notice>
@@ -192,8 +268,10 @@
 
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>Cancelar</Button>
-		<Button type="submit" form={formId} variant="primary" class="min-w-40" disabled={submitting || shortfall > 0}>
-			{submitting ? "Registrando…" : `Cobrar ${formatCOP(total)}`}
+		<Button type="submit" form={formId} variant="primary" class="min-w-40" disabled={submitting || shortfall > 0 || needsCustomer}>
+			{submitting ? "Registrando…" : method === "CREDIT" ? `Fiar ${formatCOP(total)}` : `Cobrar ${formatCOP(total)}`}
 		</Button>
 	{/snippet}
 </Modal>
+
+<CustomerForm bind:open={customerFormOpen} initialName={customerQuery} onsaved={customerCreated} />

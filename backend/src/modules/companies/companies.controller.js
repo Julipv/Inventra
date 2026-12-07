@@ -24,11 +24,11 @@ const getPolicy = async (req, res, next) => {
 
 const getReceiptHeader = async (req, res, next) => {
   try {
-    const { name, nit, address, phone, ivaResponsible } = await companiesService.getCompany(req.user.companyId);
+    const { name, nit, address, phone, ivaResponsible, logo } = await companiesService.getCompany(req.user.companyId);
 
     res.json({
       status: 'success',
-      data: { name, nit, address, phone, ivaResponsible },
+      data: { name, nit, address, phone, ivaResponsible, logo },
     });
   } catch (error) {
     next(error);

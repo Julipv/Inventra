@@ -14,6 +14,9 @@ export interface Product {
   category: string | null;
   unit: ProductUnit;
   price: string | number;
+  /** Solo llega a administradores. */
+  cost?: string | number | null;
+  minStock?: string | number | null;
   taxRate: TaxRate;
   isActive: boolean;
   createdAt: string;
@@ -28,6 +31,9 @@ export interface ProductInput {
   unit: ProductUnit;
   price: number;
   taxRate: TaxRate;
+  cost?: number | null;
+  minStock?: number | null;
+  providerId?: string | null;
 }
 
 export const productsApi = {

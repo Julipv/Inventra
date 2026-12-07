@@ -29,6 +29,8 @@ export interface TopProduct {
   unit: ProductUnit;
   quantity: number;
   revenue: number;
+  /** Ganancia sin IVA según el costo del producto; null si el producto no tiene costo. */
+  profit?: number | null;
 }
 
 export interface InventorySummary {
@@ -51,6 +53,8 @@ export interface LowStockItem {
   code: string;
   unit: ProductUnit;
   quantity: number;
+  /** Mínimo del producto, o el general si no tiene. */
+  minStock?: number;
 }
 
 export const reportsApi = {

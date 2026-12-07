@@ -1,10 +1,18 @@
 const productsService = require('./products.service');
+const { MANAGER_ROLES } = require('../../shared/constants/roles.constants');
+
+// El costo solo lo ven quienes administran: a la caja no le hace falta saber el margen.
+const forRole = (role) => (product) => {
+  if (MANAGER_ROLES.includes(role) || !product) return product;
+  const { cost, ...rest } = product;
+  return rest;
+};
 
 const getAllProducts = async (req, res, next) => {
   try {
     const includeInactive = req.query.includeInactive === 'true';
     const products = await productsService.getAllProducts(req.user.companyId, { includeInactive });
-    res.json({ status: 'success', data: products });
+    res.json({ status: 'success', data: products.map(forRole(req.user.role)) });
   } catch (error) {
     next(error);
   }
@@ -13,7 +21,7 @@ const getAllProducts = async (req, res, next) => {
 const getProductById = async (req, res, next) => {
   try {
     const product = await productsService.getProductById(req.user.companyId, req.params.id);
-    res.json({ status: 'success', data: product });
+    res.json({ status: 'success', data: forRole(req.user.role)(product) });
   } catch (error) {
     next(error);
   }

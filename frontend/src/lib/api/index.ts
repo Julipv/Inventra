@@ -1,9 +1,9 @@
 import { normalizeApiUrl } from "$lib/services/config";
 import { api, unwrap } from "./client";
-import { customersApi, type Customer } from "./company";
+import { customersApi, providersApi } from "./company";
 
-export { customersApi };
-export type { Customer };
+export { customersApi, providersApi };
+export type { Customer, CustomerAccount, CustomerInput, CustomerPayment, Provider, ProviderInput } from "./company";
 
 export interface ReceiptHeader {
   name: string;
@@ -11,16 +11,20 @@ export interface ReceiptHeader {
   address: string | null;
   phone: string | null;
   ivaResponsible: boolean;
+  /** Logo como data URL; null si la empresa no ha subido uno. */
+  logo?: string | null;
 }
 
 export interface Company extends ReceiptHeader {
   id: string;
+  salePrefix: string;
   requireMovementApproval: boolean;
   createdAt: string;
 }
 
 export type CompanyInput = Pick<Company, "name"> &
-  Partial<Record<"nit" | "address" | "phone", string>> &
+  Partial<Record<"nit" | "address" | "phone" | "salePrefix", string>> &
+  Partial<Record<"logo", string | null>> &
   Partial<Pick<Company, "ivaResponsible" | "requireMovementApproval">>;
 
 export const companiesApi = {

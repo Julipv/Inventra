@@ -1,22 +1,61 @@
 <script lang="ts">
 	import { resolve } from "$app/paths";
 	import { page } from "$app/stores";
+	import { ChevronDown, Wrench } from "@lucide/svelte";
 	import { authStore } from "$lib/stores/auth.store";
-	import { isActive, navFor } from "./nav";
+	import { isActive, NAV_GROUPS, navFor, type NavItem } from "./nav";
 
 	const items = $derived(navFor($authStore.user?.role));
+	const sections = $derived(
+		[
+			{ group: null, items: items.filter((i) => !i.group) },
+			...NAV_GROUPS.map((group) => ({ group, items: items.filter((i) => i.group === group) })),
+		].filter((section) => section.items.length > 0),
+	);
+
+	// Administración va plegada: se usa poco y alarga el menú. Se abre sola si estás en una de sus pantallas.
+	const adminActive = $derived(items.some((i) => i.group === "Administración" && isActive($page.url.pathname, i.href)));
+	let adminOpen = $state(false);
+	const showAdmin = $derived(adminOpen || adminActive);
 </script>
 
-<!-- Dock flotante: icono + nombre corto, siempre visible para quien no conoce la app. -->
-<nav aria-label="Menú principal" class="glass m-3 mr-0 flex w-[5.75rem] shrink-0 flex-col items-center dock gap-1 overflow-x-hidden overflow-y-auto rounded-[1.75rem] border border-border py-3">
-	{#each items as item (item.href)}
-		{@const active = isActive($page.url.pathname, item.href)}
-		<a href={resolve(item.href)} aria-current={active ? "page" : undefined} class="dock-item" class:active>
-			<span class="dock-icon"><item.icon size={20} aria-hidden="true" /></span>
-			<span class="text-[0.6875rem] leading-tight">{item.short ?? item.label}</span>
-		</a>
+<!-- Dock flotante: icono + nombre corto, agrupado por tarea. -->
+<nav
+	aria-label="Menú principal"
+	class="m-3 mr-0 flex w-[5.75rem] shrink-0 flex-col items-center dock overflow-x-hidden overflow-y-auto rounded-[1.75rem] border border-border bg-surface py-3"
+>
+	{#each sections as section, i (section.group ?? "top")}
+		{#if i > 0}<span class="my-1.5 h-px w-10 shrink-0 bg-border" aria-hidden="true"></span>{/if}
+		{#if section.group === "Administración"}
+			<button type="button" class="dock-item" aria-expanded={showAdmin} onclick={() => (adminOpen = !adminOpen)} disabled={adminActive}>
+				<span class="dock-icon"><Wrench size={20} aria-hidden="true" /></span>
+				<span class="flex items-center gap-0.5 text-[0.6875rem] leading-tight">
+					Admin
+					<ChevronDown size={12} aria-hidden="true" class="transition-transform duration-150 {showAdmin ? 'rotate-180' : ''}" />
+				</span>
+			</button>
+			{#if showAdmin}
+				{#each section.items as item (item.href)}
+					{@render link(item)}
+				{/each}
+			{/if}
+		{:else}
+			<div role="group" aria-label={section.group ?? "Inicio"} class="grid justify-items-center gap-1">
+				{#each section.items as item (item.href)}
+					{@render link(item)}
+				{/each}
+			</div>
+		{/if}
 	{/each}
 </nav>
+
+{#snippet link(item: NavItem)}
+	{@const active = isActive($page.url.pathname, item.href)}
+	<a href={resolve(item.href)} aria-current={active ? "page" : undefined} class="dock-item" class:active title={item.label}>
+		<span class="dock-icon"><item.icon size={20} aria-hidden="true" /></span>
+		<span class="text-[0.6875rem] leading-tight">{item.short ?? item.label}</span>
+	</a>
+{/snippet}
 
 <style>
 	/* Centrado vertical; "safe" evita cortar arriba si las secciones no caben. */
@@ -35,6 +74,12 @@
 	}
 	.dock-item:hover {
 		color: var(--text);
+	}
+	button.dock-item {
+		cursor: pointer;
+	}
+	button.dock-item:disabled {
+		cursor: default;
 	}
 	.dock-icon {
 		display: grid;

@@ -2,7 +2,9 @@
 	import { onMount } from "svelte";
 	import { companiesApi } from "$lib/api";
 	import { reportsApi, type LowStockItem, type SalesByDayPoint, type TaxSummary, type TopProduct } from "$lib/api/reports";
+	import { FileSpreadsheet } from "@lucide/svelte";
 	import Button from "$lib/components/ui/Button.svelte";
+	import { downloadCsv } from "$lib/csv";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
@@ -28,6 +30,37 @@
 	const totalSales = $derived(sales.reduce((sum, p) => sum + p.net, 0));
 	const negated = (value: number) => formatCOP(value === 0 ? 0 : -value);
 	const totalCount = $derived(sales.reduce((sum, p) => sum + p.count, 0));
+	const hasProfit = $derived(top.some((p) => p.profit != null));
+
+	// Descarga lo que se ve en la pestaña actual, con el periodo en el nombre del archivo.
+	function exportTab() {
+		const period = `${from}_a_${to}`;
+		if (tab === "sales") {
+			downloadCsv(
+				`ventas-por-dia_${period}`,
+				["Día", "Ventas", "Bruto", "Devoluciones", "Neto"],
+				sales.map((p) => [p.day, p.count, p.gross, p.returns, p.net]),
+			);
+		} else if (tab === "tax" && tax) {
+			downloadCsv(`iva_${period}`, ["Tarifa", "Base", "IVA", "Total"], [
+				...tax.rows.map((r) => [TAX_RATE_LABEL[r.rate], r.base, r.tax, r.total]),
+				["Devoluciones", -tax.returns.base, -tax.returns.tax, -tax.returns.total],
+				["Neto", tax.net.base, tax.net.tax, tax.net.total],
+			]);
+		} else if (tab === "top") {
+			downloadCsv(
+				`mas-vendidos_${period}`,
+				["Código", "Producto", "Cantidad", "Unidad", "Ingresos", "Ganancia"],
+				top.map((p) => [p.code, p.name, p.quantity, UNIT_LABEL[p.unit], p.revenue, p.profit ?? ""]),
+			);
+		} else if (tab === "stock") {
+			downloadCsv(
+				`pocas-existencias_${localDay(new Date())}`,
+				["Código", "Producto", "Existencias", "Unidad", "Mínimo"],
+				lowStock.map((i) => [i.code, i.name, i.quantity, UNIT_LABEL[i.unit], i.minStock ?? LOW_STOCK_THRESHOLD]),
+			);
+		}
+	}
 
 	async function load() {
 		loading = true;
@@ -83,17 +116,23 @@
 				{ id: "stock", label: "Pocas existencias" },
 			]}
 		/>
-		{#if tab !== "stock"}
-			<form onsubmit={apply} class="flex flex-wrap items-end gap-3">
-				<Field label="Desde">
-					<input bind:value={from} type="date" required max={to} class="input" />
-				</Field>
-				<Field label="Hasta">
-					<input bind:value={to} type="date" required min={from} class="input" />
-				</Field>
-				<Button type="submit">Aplicar</Button>
-			</form>
-		{/if}
+		<div class="flex flex-wrap items-end gap-3">
+			{#if tab !== "stock"}
+				<form onsubmit={apply} class="flex flex-wrap items-end gap-3">
+					<Field label="Desde">
+						<input bind:value={from} type="date" required max={to} class="input" />
+					</Field>
+					<Field label="Hasta">
+						<input bind:value={to} type="date" required min={from} class="input" />
+					</Field>
+					<Button type="submit">Aplicar</Button>
+				</form>
+			{/if}
+			<Button onclick={exportTab} disabled={loading}>
+				<FileSpreadsheet size={18} aria-hidden="true" />
+				Exportar a Excel
+			</Button>
+		</div>
 	</div>
 
 	{#if tab === "sales"}
@@ -162,6 +201,7 @@
 				<th>Producto</th>
 				<th class="text-right">Cantidad vendida</th>
 				<th class="text-right">Ingresos</th>
+				{#if hasProfit}<th class="text-right">Ganancia</th>{/if}
 			{/snippet}
 			{#each top as product (product.productId)}
 				<tr>
@@ -169,6 +209,11 @@
 					<td class="font-medium">{product.name}</td>
 					<td class="text-right whitespace-nowrap">{product.quantity} {UNIT_LABEL[product.unit]}</td>
 					<td class="text-right font-medium">{formatCOP(product.revenue)}</td>
+					{#if hasProfit}
+						<td class="text-right {product.profit != null && product.profit < 0 ? 'text-danger' : ''}">
+							{product.profit == null ? "—" : formatCOP(product.profit)}
+						</td>
+					{/if}
 				</tr>
 			{/each}
 		</Table>
@@ -185,6 +230,7 @@
 				<th>Código</th>
 				<th>Producto</th>
 				<th class="text-right">Existencias</th>
+				<th class="text-right">Mínimo</th>
 			{/snippet}
 			{#each lowStock as item (item.id)}
 				<tr>
@@ -193,6 +239,7 @@
 					<td class="text-right whitespace-nowrap {item.quantity <= 0 ? 'font-medium text-danger' : ''}">
 						{item.quantity <= 0 ? "Sin stock" : `${item.quantity} ${UNIT_LABEL[item.unit]}`}
 					</td>
+					<td class="text-right text-fg-muted">{item.minStock ?? LOW_STOCK_THRESHOLD}</td>
 				</tr>
 			{/each}
 		</Table>

@@ -76,17 +76,24 @@ const topProducts = async (companyId, query) => {
   const ids = rows.map((r) => r.productId);
   const products = await prisma.product.findMany({
     where: { id: { in: ids }, companyId },
-    select: { id: true, name: true, code: true, unit: true },
+    select: { id: true, name: true, code: true, unit: true, cost: true },
   });
   const lookup = new Map(products.map((p) => [p.id, p]));
-  return rows.map((r) => ({
-    productId: r.productId,
-    name: lookup.get(r.productId)?.name || 'Desconocido',
-    code: lookup.get(r.productId)?.code || '',
-    unit: lookup.get(r.productId)?.unit || 'UNIT',
-    quantity: Number(r._sum.quantity || 0),
-    revenue: Number(r._sum.lineTotal || 0),
-  }));
+  return rows.map((r) => {
+    const product = lookup.get(r.productId);
+    const quantity = Number(r._sum.quantity || 0);
+    // Ganancia sobre el valor sin IVA y con el costo actual del producto; null si no tiene costo.
+    const profit = product?.cost == null ? null : round2(Number(r._sum.baseAmount || 0) - Number(product.cost) * quantity);
+    return {
+      productId: r.productId,
+      name: product?.name || 'Desconocido',
+      code: product?.code || '',
+      unit: product?.unit || 'UNIT',
+      quantity,
+      revenue: Number(r._sum.lineTotal || 0),
+      profit,
+    };
+  });
 };
 
 const inventorySummary = async (companyId) => {

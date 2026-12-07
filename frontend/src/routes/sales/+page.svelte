@@ -7,7 +7,7 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
-	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, STATUS_BADGE, errorMessage } from "$lib/format";
+	import { formatCOP, formatDateTime, localDayRange, PAYMENT_LABEL, saleNumber, STATUS_BADGE, errorMessage } from "$lib/format";
 	import SaleDetail from "$features/sales/SaleDetail.svelte";
 	import { saleStatus } from "$features/sales/sales";
 
@@ -105,8 +105,8 @@
 			<tr>
 				<td>{formatDateTime(sale.createdAt)}</td>
 				<td class="py-1.5">
-					<Button variant="ghost" iconOnly class="-ml-2 px-2" aria-label="Ver detalle de la venta #{sale.id.slice(0, 8)}" onclick={() => (selectedId = sale.id)}>
-						#{sale.id.slice(0, 8)}
+					<Button variant="ghost" iconOnly class="-ml-2 px-2" aria-label="Ver detalle de la venta {saleNumber(sale)}" onclick={() => (selectedId = sale.id)}>
+						{saleNumber(sale)}
 						<ChevronRight size={16} aria-hidden="true" />
 					</Button>
 				</td>

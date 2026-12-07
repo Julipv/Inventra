@@ -46,7 +46,12 @@ export const PAYMENT_LABEL: Record<PaymentMethod, string> = {
   TRANSFER: "Transferencia",
   MIXED: "Mixto",
   OTHER: "Otro",
+  CREDIT: "Crédito",
 };
+
+/** Número que se muestra de una venta: "V-12", o los primeros caracteres del id si es anterior a la numeración. */
+export const saleNumber = (sale: { id: string; number?: number | null; numberPrefix?: string | null }) =>
+  sale.number != null ? `${sale.numberPrefix ?? "V"}-${sale.number}` : sale.id.slice(0, 8).toUpperCase();
 
 export const MOVEMENT_LABEL: Record<MovementType, string> = {
   PURCHASE: "Compra",

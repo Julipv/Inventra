@@ -16,6 +16,9 @@
 	let phone = $state("");
 	let ivaResponsible = $state(true);
 	let requireMovementApproval = $state(true);
+	let salePrefix = $state("V");
+	let logo = $state<string | null>(null);
+	let logoError = $state<string | null>(null);
 	let confirmDisable = $state(false);
 	let saving = $state(false);
 	let result = $state<{ tone: "success" | "danger"; text: string } | null>(null);
@@ -29,6 +32,8 @@
 			phone = company.phone ?? "";
 			ivaResponsible = company.ivaResponsible;
 			requireMovementApproval = company.requireMovementApproval;
+			salePrefix = company.salePrefix ?? "V";
+			logo = company.logo ?? null;
 		} catch {
 			// El store conserva el error y ListState lo muestra con Reintentar.
 		}
@@ -36,12 +41,44 @@
 
 	onMount(load);
 
+	// El logo se reduce a 400 px de ancho antes de guardarlo: en el comprobante no hace falta más.
+	async function pickLogo(input: HTMLInputElement) {
+		const file = input.files?.[0];
+		input.value = "";
+		if (!file) return;
+		logoError = null;
+		if (!file.type.startsWith("image/")) {
+			logoError = "Elige una imagen PNG o JPG";
+			return;
+		}
+		try {
+			const bitmap = await createImageBitmap(file);
+			const scale = Math.min(1, 400 / bitmap.width, 200 / bitmap.height);
+			const canvas = document.createElement("canvas");
+			canvas.width = Math.round(bitmap.width * scale);
+			canvas.height = Math.round(bitmap.height * scale);
+			canvas.getContext("2d")?.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+			logo = canvas.toDataURL("image/png");
+		} catch {
+			logoError = "No se pudo leer la imagen";
+		}
+	}
+
 	async function save(event: SubmitEvent) {
 		event.preventDefault();
 		saving = true;
 		result = null;
 		try {
-			await companyStore.update({ name: name.trim(), nit, address, phone, ivaResponsible, requireMovementApproval });
+			await companyStore.update({
+				name: name.trim(),
+				nit,
+				address,
+				phone,
+				ivaResponsible,
+				requireMovementApproval,
+				salePrefix: salePrefix.trim().toUpperCase() || "V",
+				logo,
+			});
 			result = { tone: "success", text: "Cambios guardados" };
 		} catch (err) {
 			result = { tone: "danger", text: errorMessage(err, "No se pudo guardar") };
@@ -74,6 +111,25 @@
 					<Field label="Dirección (opcional)" class="sm:col-span-2">
 						<input bind:value={address} maxlength="200" disabled={saving} class="input" />
 					</Field>
+					<Field label="Prefijo de los comprobantes" hint="Las ventas se numeran así: {salePrefix.trim().toUpperCase() || 'V'}-1, {salePrefix.trim().toUpperCase() || 'V'}-2…">
+						<input bind:value={salePrefix} maxlength="10" pattern="[A-Za-z0-9\-]+" disabled={saving} class="input uppercase" />
+					</Field>
+				</div>
+				<div class="grid gap-2">
+					<span class="text-sm font-medium text-fg-muted">Logo del comprobante (opcional)</span>
+					<div class="flex flex-wrap items-center gap-4">
+						{#if logo}
+							<img src={logo} alt="Logo actual" class="max-h-16 max-w-40 rounded-md border border-border bg-white object-contain p-1" />
+						{/if}
+						<label class="inline-flex min-h-11 cursor-pointer items-center rounded-lg border border-border px-4 text-sm font-medium hover:bg-surface-2">
+							{logo ? "Cambiar logo" : "Subir logo"}
+							<input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" onchange={(e) => pickLogo(e.currentTarget)} />
+						</label>
+						{#if logo}
+							<Button variant="ghost" onclick={() => (logo = null)}>Quitar</Button>
+						{/if}
+					</div>
+					{#if logoError}<span class="text-sm text-danger">{logoError}</span>{/if}
 				</div>
 				<label class="flex items-start gap-3">
 					<input bind:checked={ivaResponsible} type="checkbox" disabled={saving} class="mt-1" />

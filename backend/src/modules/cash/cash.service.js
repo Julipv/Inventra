@@ -31,6 +31,11 @@ const buildSummary = async (tx, session) => {
   }
   const methods = Object.values(byMethod);
   const { cash: refundsCash, other: refundsOther } = await sumRefunds(tx, session.id);
+  const payments = await repository.paymentsByMethod(tx, session.id);
+  const sumPayments = (matches) =>
+    round2(payments.filter(matches).reduce((acc, row) => acc + Number(row._sum.amount ?? 0), 0));
+  const creditPaymentsCash = sumPayments((row) => row.method === 'CASH');
+  const creditPaymentsOther = sumPayments((row) => row.method !== 'CASH');
 
   return {
     session,
@@ -40,7 +45,9 @@ const buildSummary = async (tx, session) => {
     taxTotal: round2(taxTotal),
     refundsCash,
     refundsOther,
-    expectedCash: round2(Number(session.openingAmount) + byMethod.CASH.total - refundsCash),
+    creditPaymentsCash,
+    creditPaymentsOther,
+    expectedCash: round2(Number(session.openingAmount) + byMethod.CASH.total + creditPaymentsCash - refundsCash),
   };
 };
 
