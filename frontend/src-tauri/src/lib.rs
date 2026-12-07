@@ -96,6 +96,24 @@ fn open_network_settings() -> Result<(), String> {
         .map_err(|e| e.to_string())
 }
 
+/// Pregunta dónde guardar un PDF (diálogo "Guardar como" de Windows) y lo escribe.
+/// Devuelve la ruta elegida, o None si la persona cancela.
+#[tauri::command]
+async fn save_pdf(app: tauri::AppHandle, file_name: String, bytes: Vec<u8>) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(&file_name)
+        .add_filter("PDF", &["pdf"])
+        .blocking_save_file();
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    std::fs::write(&path, bytes).map_err(|e| format!("No se pudo guardar el PDF: {e}"))?;
+    Ok(Some(path.display().to_string()))
+}
+
 #[derive(serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct MasterState {
@@ -233,7 +251,14 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![discover_masters, provision_master, public_networks, open_network_settings])
+        .plugin(tauri_plugin_dialog::init())
+        .invoke_handler(tauri::generate_handler![
+            discover_masters,
+            provision_master,
+            public_networks,
+            open_network_settings,
+            save_pdf
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

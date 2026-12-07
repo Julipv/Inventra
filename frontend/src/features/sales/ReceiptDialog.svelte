@@ -9,6 +9,7 @@
 	import { errorMessage, saleNumber } from "$lib/format";
 	import { printElement } from "$lib/print";
 	import Receipt, { type ReceiptLayout } from "$features/pos/Receipt.svelte";
+	import { saveReceiptPdf } from "./receiptPdf";
 
 	let { sale, onclose }: { sale: Sale; onclose: () => void } = $props();
 
@@ -40,6 +41,21 @@
 			error = errorMessage(err, "No se pudo abrir la impresión");
 		}
 	}
+
+	let saving = $state(false);
+	let saved = $state<string | null>(null);
+
+	async function savePdf() {
+		error = saved = null;
+		saving = true;
+		try {
+			saved = await saveReceiptPdf(sale, company, layout);
+		} catch (err) {
+			error = errorMessage(err, "No se pudo guardar el PDF");
+		} finally {
+			saving = false;
+		}
+	}
 </script>
 
 <Modal bind:open title="Comprobante de la venta" size="lg" {onclose}>
@@ -60,13 +76,12 @@
 					</button>
 				{/each}
 			</div>
-			<p class="text-sm text-fg-muted">
-				Para PDF, elige <b>Microsoft Print to PDF</b> o <b>Guardar como PDF</b> en la ventana de impresión.
-			</p>
 		</div>
 
 		{#if error}
 			<Notice>{error}</Notice>
+		{:else if saved}
+			<Notice tone="success">PDF guardado: {saved}</Notice>
 		{/if}
 
 		<div bind:this={preview} class="flex justify-center rounded-lg bg-surface-2 p-4">
@@ -77,9 +92,9 @@
 	</div>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>Cerrar</Button>
-		<Button onclick={print}>
+		<Button disabled={saving} onclick={savePdf}>
 			<FileDown size={18} aria-hidden="true" />
-			Guardar PDF
+			{saving ? "Guardando…" : "Guardar PDF"}
 		</Button>
 		<Button variant="primary" onclick={print}>
 			<Printer size={18} aria-hidden="true" />
