@@ -1,5 +1,6 @@
 ; Pasos extra del instalador de Inventra (Tauri NSIS installerHooks).
-; Los datos en C:\ProgramData\Inventra nunca se borran: ni al actualizar ni al desinstalar.
+; Los datos en C:\ProgramData\Inventra nunca se borran al actualizar. Al desinstalar solo se borran si la
+; persona marca "Borrar los datos de la aplicación" y lo confirma.
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Las cajas encuentran la Master por anuncios UDP en la red local.
@@ -22,7 +23,7 @@
 !macroend
 
 !macro NSIS_HOOK_PREUNINSTALL
-  ; Se quitan servicios y reglas; la base de datos y los respaldos quedan en ProgramData.
+  ; Se quitan servicios y reglas. La base y los respaldos quedan en ProgramData salvo que se pida borrarlos.
   ReadEnvStr $0 PROGRAMDATA
   nsExec::Exec 'sc.exe stop InventraServer'
   IfFileExists "$0\Inventra\service\InventraServer.exe" 0 +2
@@ -32,4 +33,24 @@
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Descubrimiento"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Servidor"'
   nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra App"'
+!macroend
+
+!macro NSIS_HOOK_POSTUNINSTALL
+  ; Casilla "Borrar los datos de la aplicación" de la plantilla de Tauri (o /DELETEAPPDATA). Nunca al actualizar.
+  ${If} $DeleteAppDataCheckboxState = 1
+  ${AndIf} $UpdateMode <> 1
+    IfSilent inventra_borrar_datos
+    MessageBox MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2 "Se borrarán la base de datos (ventas, productos, clientes) y los respaldos de Inventra de este PC. No se puede deshacer.$\r$\n$\r$\n¿Borrar todo?" IDYES inventra_borrar_datos
+    Goto inventra_fin_datos
+    inventra_borrar_datos:
+      ; Se cierra cualquier PostgreSQL o servidor de Inventra que siga vivo antes de borrar la carpeta.
+      nsExec::Exec 'taskkill /F /T /IM InventraServer.exe'
+      nsExec::Exec 'powershell.exe -NoProfile -Command "Get-Process postgres,node -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like \"$$env:ProgramData\Inventra\*\" } | Stop-Process -Force"'
+      Sleep 1500
+      ReadEnvStr $0 PROGRAMDATA
+      RMDir /r "$0\Inventra"
+      IfFileExists "$0\Inventra\*.*" 0 inventra_fin_datos
+        MessageBox MB_ICONINFORMATION|MB_OK "Algunos archivos estaban en uso y no se borraron. Reinicia el PC y borra la carpeta $0\Inventra."
+  ${EndIf}
+  inventra_fin_datos:
 !macroend
