@@ -43,6 +43,15 @@ export const rejectSubmit = (cart: Cart): Cart => ({
 export const stockOf = (product: Product) =>
   (product.stocks ?? []).reduce((sum, s) => sum + Number(s.quantity), 0);
 
+// Al recargar el catálogo, las líneas toman el stock actual (otra caja pudo vender mientras tanto).
+export const refreshStock = (cart: Cart, products: Product[]): Cart => ({
+  ...cart,
+  lines: cart.lines.map((line) => {
+    const product = products.find((p) => p.id === line.productId);
+    return product ? { ...line, stock: stockOf(product) } : line;
+  }),
+});
+
 export function addProduct(cart: Cart, product: Product): Cart {
   const stock = stockOf(product);
   if (stock <= 0) return cart;

@@ -7,6 +7,7 @@
 	let {
 		cart,
 		selectedId = $bindable(),
+		overStock = {},
 		onqty,
 		ondiscount,
 		onremove,
@@ -15,6 +16,8 @@
 	}: {
 		cart: Cart;
 		selectedId: string | null;
+		/** Líneas donde se pidió más de lo que hay en inventario. */
+		overStock?: Record<string, boolean>;
 		onqty: (productId: string, qty: number) => void;
 		ondiscount: (productId: string, amount: number) => void;
 		onremove: (productId: string) => void;
@@ -98,7 +101,6 @@
 						<Button
 							iconOnly
 							aria-label="Sumar uno a {line.name}"
-							disabled={line.quantity >= line.stock}
 							onclick={() => onqty(line.productId, line.quantity + 1)}
 						>
 							<Plus size={18} aria-hidden="true" />
@@ -110,6 +112,11 @@
 						{/if}
 						<p class="text-lg font-semibold tabular-nums">{formatCOP(lineTotal(line))}</p>
 					</div>
+					{#if overStock[line.productId]}
+						<p role="alert" class="col-span-2 text-sm font-medium text-warning">
+							Solo hay {line.stock} {UNIT_LABEL[line.unit]} en inventario: no se puede vender más.
+						</p>
+					{/if}
 
 					{#if discountId === line.productId}
 						<div class="col-span-2 flex flex-wrap items-center gap-2">

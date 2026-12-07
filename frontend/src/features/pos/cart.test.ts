@@ -6,6 +6,7 @@ import {
   findByCode,
   markSubmitted,
   quickCashAmounts,
+  refreshStock,
   rejectSubmit,
   removeLine,
   setDiscount,
@@ -132,5 +133,19 @@ describe("setDiscount", () => {
     cart = setDiscount(cart, "p1", 2500);
     cart = setQty(cart, "p1", 2);
     expect(cart.lines[0].discount).toBe(2000);
+  });
+});
+
+describe("refreshStock", () => {
+  it("updates the stock of cart lines without touching quantities or the sale key", () => {
+    const cart = addProduct(emptyCart(), product());
+    const fresh = refreshStock(cart, [product({ stocks: [{ quantity: "3", updatedAt: "" }] })]);
+    expect(fresh.lines[0]).toMatchObject({ quantity: 1, stock: 3 });
+    expect(fresh.idempotencyKey).toBe(cart.idempotencyKey);
+  });
+
+  it("caps quantities at the refreshed stock", () => {
+    const cart = refreshStock(addProduct(emptyCart(), product()), [product({ stocks: [{ quantity: "2", updatedAt: "" }] })]);
+    expect(setQty(cart, "p1", 70).lines[0].quantity).toBe(2);
   });
 });

@@ -24,7 +24,7 @@
 	import { mailApi } from "$lib/api/mail";
 	import type { Sale } from "$lib/api/sales";
 	import Checkout, { type CheckoutResult } from "$features/pos/Checkout.svelte";
-	import { addProduct, emptyCart, removeLine, setDiscount, setQty } from "$features/pos/cart";
+	import { addProduct, emptyCart, refreshStock, removeLine, setDiscount, setQty } from "$features/pos/cart";
 	import { differenceLabel, differenceTone, type ClosedNotice } from "$features/cash/cash";
 	import CloseCash from "$features/cash/CloseCash.svelte";
 	import OpenCash from "$features/cash/OpenCash.svelte";
@@ -93,6 +93,7 @@
 		try {
 			[products, customers] = await Promise.all([productsApi.list(), customersApi.list()]);
 			saveCatalog(products, customers);
+			cart = refreshStock(cart, products);
 			offlineSince = null;
 			loadError = null;
 		} catch (err) {
@@ -156,12 +157,25 @@
 			: { text: "Esta caja ya había sido cerrada", tone: "success" };
 	}
 
+	// Productos a los que se les pidió más de lo que hay: la línea lo avisa ("Solo hay 12 en inventario").
+	let overStock = $state<Record<string, boolean>>({});
+
+	// La caja principal no vende más de lo que hay (el servidor lo rechaza): la cantidad queda en el máximo y se avisa.
+	function changeQty(productId: string, qty: number) {
+		const line = cart.lines.find((l) => l.productId === productId);
+		if (!line) return;
+		overStock[productId] = qty > line.stock;
+		cart = setQty(cart, productId, qty);
+	}
+
 	function add(product: Product) {
 		const next = addProduct(cart, product);
 		if (next === cart) {
 			if (offlineSince) confirmNoStock = product;
+			else if (cart.lines.some((l) => l.productId === product.id)) overStock[product.id] = true;
 			return false;
 		}
+		overStock[product.id] = false;
 		cart = next;
 		selectedId = product.id;
 		return true;
@@ -177,11 +191,13 @@
 
 	function remove(productId: string) {
 		cart = removeLine(cart, productId);
+		delete overStock[productId];
 		if (selectedId === productId) selectedId = cart.lines.at(-1)?.productId ?? null;
 	}
 
 	function clear() {
 		cart = emptyCart();
+		overStock = {};
 		selectedId = null;
 		catalog?.focus();
 	}
@@ -189,6 +205,7 @@
 	function done(outcome: CheckoutResult) {
 		result = outcome;
 		cart = emptyCart();
+		overStock = {};
 		selectedId = null;
 		if (outcome.kind === "sold" || outcome.kind === "queued") load();
 		if (outcome.kind === "sold") autoSend(outcome.sale);
@@ -216,7 +233,7 @@
 			if (cart.lines.length > 0) checkoutOpen = true;
 		} else if (selectedLine && !isTyping(event.target) && (event.key === "+" || event.key === "-")) {
 			event.preventDefault();
-			cart = setQty(cart, selectedLine.productId, selectedLine.quantity + (event.key === "+" ? 1 : -1));
+			changeQty(selectedLine.productId, selectedLine.quantity + (event.key === "+" ? 1 : -1));
 		}
 	}
 </script>
@@ -252,7 +269,8 @@
 					<Cart
 						{cart}
 						bind:selectedId
-						onqty={(id, qty) => (cart = setQty(cart, id, qty))}
+						{overStock}
+						onqty={changeQty}
 						ondiscount={(id, amount) => (cart = setDiscount(cart, id, amount))}
 						onremove={remove}
 						onclear={clear}
