@@ -1,12 +1,12 @@
 # Compila el instalador de Windows en la nube y lo publica en un release.
-#   - Al subir una etiqueta v* (p. ej. v1.0.1): crea el release "Ivystock 1.0.1" con Ivystock-Setup.exe.
+#   - Al subir una etiqueta con la versión (p. ej. 1.0.1): crea el release "Ivystock 1.0.1" con Ivystock-Setup.exe.
 #   - A mano (Actions > Instalador > Run workflow): con etiqueta publica el release; sin etiqueta solo deja
 #     el instalador para descargar en la página de la ejecución (Artifacts), sin publicar nada.
 name: Instalador
 
 on:
   push:
-    tags: ['v*']
+    tags: ['[0-9]*.[0-9]*.[0-9]*', 'v*']
   workflow_dispatch:
     inputs:
       tag:
@@ -35,8 +35,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content frontend/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          # La etiqueta es v<versión> o ivystock-<versión>, con un sufijo opcional (v1.0.1, ivystock-1.0.0).
-          if ($env:TAG -notmatch "^(v|ivystock-)$([regex]::Escape($version))(-.+)?$") {
+          # La etiqueta es la versión, sola o con v/ivystock- delante y un sufijo opcional (1.0.1, v1.0.1).
+          if ($env:TAG -notmatch "^(v|ivystock-)?$([regex]::Escape($version))(-.+)?$") {
             throw "La etiqueta $env:TAG no corresponde a la versión $version de tauri.conf.json. Sube la versión primero."
           }
 

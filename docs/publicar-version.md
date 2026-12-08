@@ -11,8 +11,8 @@ descarga de la página web siempre baja el release más reciente.
    cambios en `CHANGELOG.md`.
 2. Haz commit, llévalo a `main` y sube la etiqueta con el mismo número:
    ```powershell
-   git tag v1.0.1
-   git push origin v1.0.1
+   git tag 1.0.1
+   git push origin 1.0.1
    ```
 3. Espera el release: en la pestaña **Actions** aparece "Instalador" compilando (unos 30–40 minutos la
    primera vez; después menos, por la caché). Al terminar, el release "Ivystock 1.0.1" queda publicado con
