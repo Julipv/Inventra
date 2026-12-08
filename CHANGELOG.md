@@ -30,6 +30,14 @@ Inventra es software libre y gratuito bajo la GNU AGPL-3.0 (antes PolyForm Nonco
 - Instalador todo en uno para Windows: base de datos y servidor propios como servicios, WebView2 sin conexión,
   respaldo antes de actualizar y vuelta atrás automática; al desinstalar, opción para borrar los datos
 - Textos legales (términos, licencia, privacidad) con aceptación en la instalación
+- Puertos propios que no chocan con otros programas: servidor 47300 y base de datos 47432 (las instalaciones
+  anteriores conservan los suyos), con una lista de puertos que Inventra nunca toma (SQL Server, MySQL, Docker,
+  Escritorio remoto, puertos de desarrollo…) y los que Windows reserva
+- Si otro programa ocupa el puerto del servidor o de la base de datos, Inventra toma el siguiente libre, lo guarda
+  y avisa; la app y las cajas secundarias lo siguen solas
+- Red › Esta caja: puertos en uso y "Cambiar puerto" para administradores (con aviso y confirmación)
+- Búsqueda de cajas más robusta (puerto 41234 compartido) y mensaje claro para escribir la dirección a mano
+- Menú lateral: el grupo Admin se puede cerrar aunque estés en una de sus pantallas
 
 ## Historial interno
 

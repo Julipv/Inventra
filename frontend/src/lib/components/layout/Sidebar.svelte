@@ -13,10 +13,14 @@
 		].filter((section) => section.items.length > 0),
 	);
 
-	// Administración va plegada: se usa poco y alarga el menú. Se abre sola si estás en una de sus pantallas.
+	// Administración va plegada: se usa poco y alarga el menú. Se abre sola al entrar a una de sus
+	// pantallas desde fuera, pero el clic en "Admin" siempre la abre o la cierra.
 	const adminActive = $derived(items.some((i) => i.group === "Administración" && isActive($page.url.pathname, i.href)));
 	let adminOpen = $state(false);
-	const showAdmin = $derived(adminOpen || adminActive);
+	$effect(() => {
+		if (adminActive) adminOpen = true;
+	});
+	const showAdmin = $derived(adminOpen);
 </script>
 
 <!-- Dock flotante: icono + nombre corto, agrupado por tarea. -->
@@ -27,7 +31,7 @@
 	{#each sections as section, i (section.group ?? "top")}
 		{#if i > 0}<span class="my-1.5 h-px w-10 shrink-0 bg-border" aria-hidden="true"></span>{/if}
 		{#if section.group === "Administración"}
-			<button type="button" class="dock-item" aria-expanded={showAdmin} onclick={() => (adminOpen = !adminOpen)} disabled={adminActive}>
+			<button type="button" class="dock-item" aria-expanded={showAdmin} onclick={() => (adminOpen = !adminOpen)}>
 				<span class="dock-icon"><Wrench size={20} aria-hidden="true" /></span>
 				<span class="flex items-center gap-0.5 text-[0.6875rem] leading-tight">
 					Admin

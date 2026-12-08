@@ -138,7 +138,7 @@
 	{:else}
 		<form onsubmit={connectManually} class="grid gap-4">
 			<Notice tone="warning">Con este modo la caja no se reconecta sola si la caja principal cambia de dirección.</Notice>
-			<Field label="Dirección de la caja principal" hint="Por ejemplo http://192.168.1.10:3000">
+			<Field label="Dirección de la caja principal" hint="Por ejemplo http://192.168.1.10:47300 (el puerto se ve en Red › Esta caja, en la caja principal)">
 				<input bind:value={masterEndpoint} type="url" required disabled={loading} class="input" />
 			</Field>
 			<Field label="Token de la caja">

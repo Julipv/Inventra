@@ -126,7 +126,7 @@
 
 	<Panel title="Servidor" description="Se prueba la conexión antes de guardar la dirección">
 		<form onsubmit={saveServer} class="grid gap-4">
-			<Field label="Dirección del servidor" hint="Por ejemplo http://192.168.1.10:3000">
+			<Field label="Dirección del servidor" hint="Por ejemplo http://192.168.1.10:47300 (el puerto se ve en Red › Esta caja, en la caja principal)">
 				<input bind:value={serverUrl} type="url" required class="input" />
 			</Field>
 			{#if serverResult}

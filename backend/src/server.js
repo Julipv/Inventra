@@ -5,24 +5,39 @@ const { assertJwtSecret } = require('./core/security/tokens');
 
 assertJwtSecret();
 
-const app = require('./app');
-const prisma = require('./core/database/prisma');
 const logger = require('./core/logger');
-const { startBeacon } = require('./core/network/beacon');
+const { listenWithFallback, ensureDatabase } = require('./core/network/ports');
 
 const PORT = Number(process.env.PORT) || 3000;
 const HOST = process.env.HOST || '0.0.0.0';
 
-const server = app.listen(PORT, HOST, () => {
-  logger.info({ port: PORT, host: HOST }, `INVENTRA API escuchando en http://${HOST}:${PORT}`);
+let server;
+let stopBeacon = () => {};
+let prisma;
+
+const start = async () => {
+  // Primero la base de datos: si su puerto quedó ocupado, cambia DATABASE_URL antes de crear Prisma.
+  await ensureDatabase();
+  const app = require('./app');
+  prisma = require('./core/database/prisma');
+  const { startBeacon } = require('./core/network/beacon');
+  const listening = await listenWithFallback(app, PORT, HOST);
+  server = listening.server;
+  logger.info({ port: listening.port, host: HOST }, `INVENTRA API escuchando en http://${HOST}:${listening.port}`);
+  stopBeacon = startBeacon(listening.port);
+};
+
+start().catch((err) => {
+  logger.fatal({ err }, 'No se pudo iniciar el servidor de Inventra');
+  process.exit(1);
 });
-const stopBeacon = startBeacon(PORT);
 
 const shutdown = async (signal, exitCode = 0) => {
   logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Inventra...`);
   stopBeacon();
+  if (!server) process.exit(exitCode);
   server.close(async () => {
-    await prisma.$disconnect();
+    await prisma?.$disconnect();
     process.exit(exitCode);
   });
 

@@ -50,7 +50,7 @@
 				<Notice>{$splashStore.error}</Notice>
 				{#if editingServer}
 					<form onsubmit={saveServer} class="grid gap-4">
-						<Field label="Dirección del servidor" hint="Por ejemplo http://192.168.1.10:3000">
+						<Field label="Dirección del servidor" hint="Por ejemplo http://192.168.1.10:47300 (el puerto se ve en Red › Esta caja, en la caja principal)">
 							<input bind:value={apiBaseUrl} type="url" required disabled={testing} class="input" />
 						</Field>
 						{#if serverError}

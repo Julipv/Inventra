@@ -4,6 +4,11 @@ Un solo instalador para todas las cajas: **`Inventra_<versión>_x64-setup.exe`**
 instalado antes: trae su propio servidor, su propia base de datos (PostgreSQL 16) y no toca otros programas
 del equipo (si ya hay otro PostgreSQL, Inventra usa uno propio en otro puerto).
 
+**Puertos:** el servidor usa el **47300** y la base de datos el **47432** (si están ocupados, el siguiente libre).
+Inventra nunca toma puertos de otros programas conocidos (SQL Server, MySQL, Docker, Escritorio remoto…) ni los
+que Windows reserva; la lista está en [soporte](soporte.md#puertos). Las instalaciones anteriores conservan sus
+puertos. Los puertos en uso se ven en **Red › Esta caja**.
+
 ## Requisitos
 
 | | Caja principal (Master) | Caja secundaria |
@@ -54,7 +59,8 @@ conectar con dirección y token (Red → Registro manual).
 |---|---|
 | Base de datos, respaldos, registros | `C:\ProgramData\Inventra` (`db`, `backups`, `logs`) |
 | Servicios de Windows | `InventraDB` (base de datos) e `InventraServer` (servidor) |
-| Firewall | "Inventra Servidor" (TCP) e "Inventra Descubrimiento" (UDP 41234), solo redes privadas |
+| Puertos | Servidor 47300, base de datos 47432 (solo en el propio equipo), búsqueda de cajas UDP 41234. Se ven en **Red › Esta caja** |
+| Firewall | "Inventra Servidor" (el programa del servidor, en cualquier puerto) e "Inventra Descubrimiento" (UDP 41234), solo redes privadas |
 
 Desinstalar quita servicios y reglas, **nunca los datos**. Reinstalar los vuelve a usar.
 

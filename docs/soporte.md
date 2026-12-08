@@ -57,6 +57,76 @@ Windows** (sin ese permiso no funciona, y así nadie más puede usarlo):
 Muestra los administradores, pide el usuario y la contraseña nueva (de 8 a 72 caracteres). La cuenta queda activa
 y se cierran sus sesiones abiertas.
 
+## Puertos
+
+La caja principal usa tres puertos:
+
+| Puerto | Para qué |
+|---|---|
+| 47300 (TCP) | Servidor: las cajas se conectan a él |
+| 47432 (TCP) | Base de datos: solo dentro del mismo equipo |
+| 41234 (UDP) | Búsqueda de cajas en la red local |
+
+Las instalaciones anteriores conservan los suyos (por ejemplo 3000 y 5433). Los puertos en uso se ven en **Red › Esta caja**.
+
+**Si otro programa ocupa el puerto.** Al arrancar, si el puerto del servidor o de la base de datos está ocupado,
+Inventra toma el siguiente libre, lo guarda (`master.json`, `secrets\server.env`, `db\postgresql.conf`) y avisa
+en **Red › Esta caja**. No se queda reintentando el puerto ocupado. Las cajas secundarias lo encuentran solas; una
+caja configurada a mano necesita la dirección nueva. La regla del firewall es para el programa del servidor, así
+que no hay que cambiarla.
+
+**Cambiar puerto a mano.** Un administrador puede hacerlo en **Red › Esta caja › Cambiar puerto**. Pide permiso de
+administrador de Windows, revisa que el puerto esté libre y permitido, y reinicia los servicios (unos segundos sin
+conexión). Solo hace falta si otro programa necesita justo esos puertos.
+
+**Puertos que Inventra nunca toma** (ni al elegir uno libre ni a mano). La lista está en
+`backend/src/core/network/reserved-ports.json`; la usan el servidor, el instalador y la app. Además se saltan los
+rangos que Windows reserva (Hyper-V, WSL, Docker), que muestra `netsh int ipv4 show excludedportrange protocol=tcp`.
+
+| Puertos | Los usa |
+|---|---|
+| 0–1023 | Puertos del sistema |
+| 1433–1434 | SQL Server |
+| 1521 | Oracle |
+| 2375–2376 | Docker |
+| 3000–3010 | Node, React, Rails (desarrollo) |
+| 3306 | MySQL / MariaDB |
+| 3389 | Escritorio remoto de Windows |
+| 4200 | Angular |
+| 4369 | Erlang |
+| 5000–5001 | Flask, .NET, AirPlay |
+| 5037 | Android adb |
+| 5173–5174 | Vite |
+| 5353 | mDNS |
+| 5355 | LLMNR |
+| 5432–5440 | PostgreSQL |
+| 5500–5501 | Live Server |
+| 5601 | Kibana |
+| 5672 | RabbitMQ |
+| 5900–5910 | VNC |
+| 5984 | CouchDB |
+| 6379 | Redis |
+| 6443 | Kubernetes |
+| 7000–7001 | AirPlay, Cassandra, WebLogic |
+| 8000–8100 | Proxys y servidores de desarrollo (8080, 8081, 8088...) |
+| 8443 | HTTPS alterno |
+| 8888 | Jupyter |
+| 9000–9100 | PHP-FPM, Portainer, SonarQube, Prometheus (9090) |
+| 9200 | Elasticsearch |
+| 9229 | Depurador de Node |
+| 9300 | Elasticsearch |
+| 9418 | git |
+| 11211 | Memcached |
+| 15672 | RabbitMQ |
+| 19000–19002 | Expo |
+| 27017–27019 | MongoDB |
+| 41234 | Inventra: descubrimiento de cajas |
+| 49152–65535 | Rango dinámico de Windows |
+
+**La búsqueda de cajas no funciona** ("el puerto 41234 está bloqueado"): otro programa lo tiene sin compartir.
+Escribe la dirección de la caja principal a mano (se ve en **Red › Esta caja** de la caja principal, por ejemplo
+`http://192.168.1.10:47300`).
+
 ## Problemas frecuentes
 
 | Problema | Qué hacer |

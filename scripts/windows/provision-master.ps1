@@ -4,11 +4,16 @@
 #
 #   provision-master.ps1 -ResourceDir <...\resources\server>          instala o actualiza
 #   provision-master.ps1 -ResourceDir <...> -DataDir <tmp> -NoServices  prueba sin servicios
+#   provision-master.ps1 -ResourceDir <...> -NewApiPort 47310 -NewPgPort 47440  cambia los puertos
 #Requires -Version 5.1
 param(
     [Parameter(Mandatory)][string]$ResourceDir,
     [string]$DataDir = (Join-Path $env:ProgramData 'Inventra'),
-    [switch]$NoServices
+    [switch]$NoServices,
+    # Puertos elegidos a mano en "Cambiar puerto" (0 = sin cambio). Nombres distintos de $apiPort/$pgPort:
+    # en PowerShell las variables no distinguen mayúsculas.
+    [int]$NewApiPort = 0,
+    [int]$NewPgPort = 0
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -55,10 +60,43 @@ function Test-PortInUse([int]$Port) {
     $false
 }
 
-# Primer puerto libre desde $Start: si el 5432 o el 3000 están ocupados por otra app, se usa otro.
+# Puertos que Inventra nunca toma (lista única, compartida con el servidor y la app).
+$PortRules = Get-Content (Join-Path $ResourceDir 'app\src\core\network\reserved-ports.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+# Rangos que Windows reserva (Hyper-V, WSL, Docker): no se pueden usar aunque parezcan libres.
+$WindowsExcluded = @(& netsh.exe int ipv4 show excludedportrange protocol=tcp 2>$null |
+    ForEach-Object { if ($_ -match '^\s*(\d+)\s+(\d+)') { [pscustomobject]@{ from = [int]$Matches[1]; to = [int]$Matches[2] } } })
+
+# Quién usa ese puerto según la lista, o $null si Inventra puede tomarlo.
+function Get-PortReservation([int]$Port) {
+    foreach ($r in $PortRules.reserved) { if ($Port -ge $r.from -and $Port -le $r.to) { return $r.use } }
+    foreach ($r in $WindowsExcluded) { if ($Port -ge $r.from -and $Port -le $r.to) { return 'Reservado por Windows' } }
+    $null
+}
+
+# Primer puerto libre desde $Start que no esté en la lista ni reservado.
 function Get-FreePort([int]$Start) {
-    foreach ($port in $Start..($Start + 100)) { if (-not (Test-PortInUse $port)) { return $port } }
+    foreach ($port in $Start..($Start + 100)) {
+        if (-not (Get-PortReservation $port) -and -not (Test-PortInUse $port)) { return $port }
+    }
     throw "No hay puertos libres desde $Start"
+}
+
+# Siguiente puerto para mover uno ocupado: desde el de Inventra por defecto, o después del actual.
+function Get-NextPort([int]$Current, [int]$Default) {
+    Get-FreePort ($(if ($Current -ge $Default) { $Current + 1 } else { $Default }))
+}
+
+# Puerto elegido a mano en "Cambiar puerto": se rechaza con un mensaje claro si no se puede usar.
+function Assert-ChosenPort([int]$Port, [string]$What) {
+    if ($Port -lt 1024 -or $Port -gt 65535) { throw "El puerto $Port no es válido para $What (usa uno entre 1024 y 65535)." }
+    $use = Get-PortReservation $Port
+    if ($use) { throw "El puerto $Port no se puede usar para ${What}: está reservado ($use)." }
+    if (Test-PortInUse $Port) { throw "El puerto $Port ya lo está usando otro programa en esta PC." }
+}
+
+function Set-EnvLine([string]$File, [string]$Key, [string]$Value) {
+    $lines = @(Get-Content $File | Where-Object { $_ -notmatch "^$Key=" }) + "$Key=$Value"
+    Set-Content $File $lines -Encoding Ascii
 }
 
 # Solo Administradores y SYSTEM pueden leer secretos.
@@ -76,9 +114,19 @@ function Read-Env([string]$File) {
     $vars
 }
 
+$envFile = Join-Path $Paths.Secrets 'server.env'
+
+# Se revisan los dos puertos elegidos antes de tocar nada.
+if ($NewApiPort -and $NewApiPort -eq $NewPgPort) { throw 'El servidor y la base de datos necesitan puertos distintos.' }
+# Un puerto que no cambia no se revisa: ya lo usa la propia Inventra.
+$confFile = Join-Path $Paths.Db 'postgresql.conf'
+$currentApi = if (Test-Path $envFile) { [int](Read-Env $envFile).PORT } else { 0 }
+$currentPg = if (Test-Path $confFile) { [int]((Select-String $confFile -Pattern '^port = (\d+)' | Select-Object -Last 1).Matches[0].Groups[1].Value) } else { 0 }
+if ($NewApiPort -and $NewApiPort -ne $currentApi) { Assert-ChosenPort $NewApiPort 'el servidor' }
+if ($NewPgPort -and $NewPgPort -ne $currentPg) { Assert-ChosenPort $NewPgPort 'la base de datos' }
+
 $pgBin = Join-Path $Paths.Pg 'bin'
 $state = if (Test-Path $Paths.State) { Get-Content $Paths.State -Raw | ConvertFrom-Json } else { $null }
-$envFile = Join-Path $Paths.Secrets 'server.env'
 
 # ---------- 1. PostgreSQL propio ----------
 if (-not (Test-Path (Join-Path $pgBin 'postgres.exe'))) {
@@ -88,7 +136,7 @@ if (-not (Test-Path (Join-Path $pgBin 'postgres.exe'))) {
 
 if (-not (Test-Path (Join-Path $Paths.Db 'PG_VERSION'))) {
     Step 'Creando la base de datos'
-    $pgPort = Get-FreePort 5433
+    $pgPort = Get-FreePort $PortRules.defaults.db
     $superPass = New-Secret
     $pwFile = Join-Path $Paths.Secrets 'initdb.pw'
     Set-Content $pwFile $superPass -Encoding Ascii -NoNewline
@@ -107,6 +155,25 @@ if (-not (Test-Path (Join-Path $Paths.Db 'PG_VERSION'))) {
 $pgService = Get-Service InventraDB -ErrorAction SilentlyContinue
 & (Join-Path $pgBin 'pg_isready.exe') -h 127.0.0.1 -p $pgPort -q
 $pgRunning = $LASTEXITCODE -eq 0
+$oldPgPort = $pgPort
+if ($NewPgPort -and $NewPgPort -ne $pgPort) {
+    $pgPort = $NewPgPort
+} elseif (-not $pgRunning -and (Test-PortInUse $pgPort)) {
+    # Otro programa tomó el puerto de la base mientras estaba apagada: se usa el siguiente libre.
+    $pgPort = Get-NextPort $pgPort $PortRules.defaults.db
+    Write-Warning "El puerto $oldPgPort de la base de datos está ocupado: se usa el $pgPort"
+}
+if ($pgPort -ne $oldPgPort) {
+    if (-not $NoServices) {
+        if (Get-Service InventraServer -ErrorAction SilentlyContinue) { Stop-Service InventraServer -Force }
+        if ($pgService -and $pgService.Status -eq 'Running') { Stop-Service InventraDB -Force }
+    } elseif ($pgRunning) {
+        Invoke-Checked (Join-Path $pgBin 'pg_ctl.exe') @('stop', '-D', $Paths.Db, '-w')
+    }
+    Step "La base de datos pasa al puerto $pgPort"
+    Add-Content (Join-Path $Paths.Db 'postgresql.conf') "`nport = $pgPort`n"
+    $pgRunning = $false
+}
 if ($NoServices) {
     if (-not $pgRunning) {
         Step "Arrancando PostgreSQL en el puerto $pgPort (sin servicio)"
@@ -148,7 +215,7 @@ if (-not (Test-Path $envFile)) {
     if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = 'inventra'")) {
         Invoke-Psql 'CREATE DATABASE inventra OWNER inventra' | Out-Null
     }
-    $apiPort = if ($state) { $state.apiPort } else { Get-FreePort 3000 }
+    $apiPort = if ($state) { $state.apiPort } else { Get-FreePort $PortRules.defaults.api }
     @(
         "DATABASE_URL=`"postgresql://inventra:$dbPass@127.0.0.1:$pgPort/inventra?schema=public`""
         "JWT_SECRET=`"$(New-Secret 48)`""
@@ -161,6 +228,18 @@ if (-not (Test-Path $envFile)) {
 # Se asegura en cada ejecución para que también lo reciban instalaciones anteriores.
 if (-not (Select-String -Path $envFile -Pattern '^CORS_ORIGIN=' -Quiet)) {
     Add-Content $envFile 'CORS_ORIGIN="http://tauri.localhost,https://tauri.localhost,tauri://localhost"' -Encoding Ascii
+}
+# El servidor usa esta carpeta para guardar un puerto nuevo si el suyo queda ocupado (ports.js).
+if (-not (Select-String -Path $envFile -Pattern '^INVENTRA_HOME=' -Quiet)) {
+    Add-Content $envFile "INVENTRA_HOME=`"$DataDir`"" -Encoding Ascii
+}
+$envVars = Read-Env $envFile
+if ($envVars.DATABASE_URL -notmatch "@127\.0\.0\.1:$pgPort/") {
+    Set-EnvLine $envFile 'DATABASE_URL' ('"' + ($envVars.DATABASE_URL -replace '@127\.0\.0\.1:\d+/', "@127.0.0.1:$pgPort/") + '"')
+}
+if ($NewApiPort -and $NewApiPort -ne [int]$envVars.PORT) {
+    Set-EnvLine $envFile 'PORT' $NewApiPort
+    Step "El servidor pasa al puerto $NewApiPort"
 }
 $envVars = Read-Env $envFile
 $apiPort = [int]$envVars.PORT
@@ -221,7 +300,6 @@ function Set-ServerVersion([string]$Dir) {
   <arguments>src\server.js</arguments>
   <workingdirectory>$Dir\app</workingdirectory>
   <startmode>Automatic</startmode>
-  <depend>InventraDB</depend>
   <onfailure action="restart" delay="5 sec"/>
   <resetfailure>1 hour</resetfailure>
   <logpath>$($Paths.Logs)</logpath>
@@ -269,9 +347,11 @@ try {
 }
 
 if (-not $NoServices) {
-    Step 'Abriendo el puerto del servidor en el firewall (redes privadas)'
+    # La regla es para el programa del servidor y no para un puerto: si el servidor cambia de puerto
+    # porque el suyo quedó ocupado, las cajas lo siguen encontrando sin tocar el firewall.
+    Step 'Permitiendo el servidor en el firewall (redes privadas)'
     & netsh.exe advfirewall firewall delete rule name="Inventra Servidor" | Out-Null
-    Invoke-Checked netsh.exe @('advfirewall', 'firewall', 'add', 'rule', 'name=Inventra Servidor', 'dir=in', 'action=allow', 'protocol=TCP', "localport=$apiPort", 'profile=private,domain') | Out-Null
+    Invoke-Checked netsh.exe @('advfirewall', 'firewall', 'add', 'rule', 'name=Inventra Servidor', 'dir=in', 'action=allow', 'protocol=TCP', "program=$node", 'profile=private,domain') | Out-Null
 }
 
 # Se conservan la versión actual y la anterior, y los 5 respaldos más recientes.

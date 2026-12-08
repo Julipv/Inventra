@@ -22,10 +22,24 @@ struct BeaconMessage {
     port: u16,
 }
 
+/// Abre el puerto de anuncios compartiéndolo (SO_REUSEADDR): otra ventana de Inventra u otro programa
+/// que también escuche ahí no impide encontrar la caja principal.
+fn bind_beacon() -> std::io::Result<UdpSocket> {
+    use socket2::{Domain, Protocol, Socket, Type};
+    let socket = Socket::new(Domain::IPV4, Type::DGRAM, Some(Protocol::UDP))?;
+    socket.set_reuse_address(true)?;
+    socket.bind(&std::net::SocketAddr::from(([0, 0, 0, 0], BEACON_PORT)).into())?;
+    Ok(socket.into())
+}
+
 /// Escucha los anuncios UDP de la Master en la red local durante `timeout_ms`.
 fn listen(timeout_ms: u64) -> Result<Vec<MasterBeacon>, String> {
-    let socket = UdpSocket::bind(("0.0.0.0", BEACON_PORT))
-        .map_err(|e| format!("No se pudo escuchar la red local: {e}"))?;
+    let socket = bind_beacon().map_err(|e| {
+        format!(
+            "No se pudo buscar la caja principal: el puerto {BEACON_PORT} de esta PC está bloqueado por otro programa \
+             ({e}). Escribe la dirección de la caja principal a mano (la ves en Red, en la caja principal)."
+        )
+    })?;
     let deadline = Instant::now() + Duration::from_millis(timeout_ms);
     let mut found: HashMap<String, MasterBeacon> = HashMap::new();
     let mut buf = [0u8; 512];
@@ -133,6 +147,46 @@ fn reveal_file(path: String) -> Result<(), String> {
 struct MasterState {
     api_port: u16,
     version: String,
+    #[serde(default)]
+    pg_port: Option<u16>,
+    /// El servidor o la base cambiaron solos de puerto porque el anterior quedó ocupado.
+    #[serde(default)]
+    api_port_moved_from: Option<u16>,
+    #[serde(default)]
+    pg_port_moved_from: Option<u16>,
+}
+
+/// Lista única de puertos que Inventra nunca toma (la misma del servidor y del instalador).
+const RESERVED_PORTS: &str = include_str!("../../../backend/src/core/network/reserved-ports.json");
+
+#[derive(serde::Deserialize)]
+struct PortRange {
+    from: u32,
+    to: u32,
+    #[serde(rename = "use")]
+    used_by: String,
+}
+
+#[derive(serde::Deserialize)]
+struct PortRules {
+    reserved: Vec<PortRange>,
+}
+
+/// Programa dueño del puerto según la lista, o None si Inventra puede usarlo.
+fn reserved_by(port: u32) -> Option<String> {
+    let rules: PortRules = serde_json::from_str(RESERVED_PORTS).ok()?;
+    rules.reserved.into_iter().find(|r| (r.from..=r.to).contains(&port)).map(|r| r.used_by)
+}
+
+/// Revisa un puerto elegido a mano antes de pedir permiso de administrador.
+fn check_chosen_port(port: u32, what: &str) -> Result<(), String> {
+    if !(1024..=65535).contains(&port) {
+        return Err(format!("El puerto {port} no es válido para {what}: usa uno entre 1024 y 65535."));
+    }
+    match reserved_by(port) {
+        Some(used_by) => Err(format!("El puerto {port} no se puede usar para {what}: está reservado ({used_by}).")),
+        None => Ok(()),
+    }
 }
 
 fn master_state_path() -> PathBuf {
@@ -177,7 +231,29 @@ mod tests {
     #[ignore]
     fn provision_installed() {
         let server = std::path::Path::new(r"\\?\C:\Program Files\Inventra\resources\server");
-        super::run_provision(&server.join("provision-master.ps1"), server).unwrap();
+        super::run_provision(&server.join("provision-master.ps1"), server, "").unwrap();
+    }
+
+    #[test]
+    fn reserved_ports_come_from_the_shared_list() {
+        assert!(super::reserved_by(3000).unwrap().contains("Node"));
+        assert!(super::reserved_by(5432).is_some());
+        assert!(super::reserved_by(41234).is_some());
+        assert!(super::reserved_by(50000).is_some());
+        assert_eq!(super::reserved_by(47300), None);
+        assert!(super::check_chosen_port(47310, "el servidor").is_ok());
+        assert!(super::check_chosen_port(8080, "el servidor").unwrap_err().contains("reservado"));
+        assert!(super::check_chosen_port(80, "el servidor").is_err());
+        assert!(super::check_chosen_port(70000, "el servidor").is_err());
+    }
+
+    #[test]
+    fn master_state_reads_old_and_new_files() {
+        let old: super::MasterState = serde_json::from_str(r#"{"version":"1.0.0","apiPort":3000}"#).unwrap();
+        assert_eq!((old.api_port, old.pg_port, old.api_port_moved_from), (3000, None, None));
+        let moved: super::MasterState =
+            serde_json::from_str(r#"{"version":"1.0.0","apiPort":47301,"pgPort":47432,"apiPortMovedFrom":47300}"#).unwrap();
+        assert_eq!((moved.pg_port, moved.api_port_moved_from), (Some(47432), Some(47300)));
     }
 
     #[test]
@@ -199,12 +275,12 @@ mod tests {
 /// Ejecuta provision-master.ps1 con permisos de administrador y espera a que termine.
 /// Órdenes codificadas (-EncodedCommand): las comillas de "C:\Program Files\..." no se rompen al pasar
 /// de la app a PowerShell y de ahí al PowerShell elevado. Si falla, devuelve el error real del script.
-fn run_provision(script: &std::path::Path, server: &std::path::Path) -> Result<(), String> {
+fn run_provision(script: &std::path::Path, server: &std::path::Path, extra: &str) -> Result<(), String> {
     let quote = |p: &std::path::Path| ps_path(p).replace('\'', "''");
     let elevated = encode_ps(&format!(
         "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'inventra-preparar-error.txt'; \
          Remove-Item $e -ErrorAction SilentlyContinue; \
-         try {{ & '{}' -ResourceDir '{}'; if ($LASTEXITCODE) {{ throw \"El script terminó con código $LASTEXITCODE\" }} }} \
+         try {{ & '{}' -ResourceDir '{}'{extra}; if ($LASTEXITCODE) {{ throw \"El script terminó con código $LASTEXITCODE\" }} }} \
          catch {{ ($_ | Out-String) | Set-Content -Path $e -Encoding UTF8; exit 1 }}",
         quote(script),
         quote(server)
@@ -253,12 +329,45 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
     if !script.exists() {
         return Ok(None);
     }
-    tauri::async_runtime::spawn_blocking(move || run_provision(&script, &server))
+    tauri::async_runtime::spawn_blocking(move || run_provision(&script, &server, ""))
         .await
         .map_err(|e| e.to_string())??;
     read_master_state()
         .map(Some)
         .ok_or_else(|| "La preparación terminó sin datos del servidor".into())
+}
+
+/// Puertos con los que trabaja esta caja principal (None si esta PC no es Master).
+#[tauri::command]
+fn master_state() -> Option<MasterState> {
+    read_master_state()
+}
+
+/// Cambia los puertos del servidor y de la base de datos (pide permiso de administrador) y reinicia
+/// los servicios. El script revisa de nuevo que el puerto esté libre y fuera de la lista reservada.
+#[tauri::command]
+async fn change_master_ports(app: tauri::AppHandle, api_port: u32, pg_port: u32) -> Result<MasterState, String> {
+    // Un puerto que no cambia no se revisa (puede ser el 3000 o el 5433 de una instalación anterior).
+    let current = read_master_state();
+    if current.as_ref().map(|c| u32::from(c.api_port)) != Some(api_port) {
+        check_chosen_port(api_port, "el servidor")?;
+    }
+    if current.as_ref().and_then(|c| c.pg_port).map(u32::from) != Some(pg_port) {
+        check_chosen_port(pg_port, "la base de datos")?;
+    }
+    if api_port == pg_port {
+        return Err("El servidor y la base de datos necesitan puertos distintos.".into());
+    }
+    let server = app.path().resource_dir().map_err(|e| e.to_string())?.join("resources").join("server");
+    let script = server.join("provision-master.ps1");
+    if !script.exists() {
+        return Err("Esta instalación no trae el servidor de Inventra.".into());
+    }
+    let extra = format!(" -NewApiPort {api_port} -NewPgPort {pg_port}");
+    tauri::async_runtime::spawn_blocking(move || run_provision(&script, &server, &extra))
+        .await
+        .map_err(|e| e.to_string())??;
+    read_master_state().ok_or_else(|| "El cambio terminó sin datos del servidor".into())
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
@@ -269,6 +378,8 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             discover_masters,
             provision_master,
+            master_state,
+            change_master_ports,
             public_networks,
             open_network_settings,
             save_pdf,

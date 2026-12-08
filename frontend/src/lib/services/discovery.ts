@@ -1,5 +1,6 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { configService } from "$lib/services/config";
+import { followMasterPort } from "$lib/services/provision";
 
 export interface FoundMaster {
   url: string;
@@ -62,6 +63,8 @@ export const pairWithMaster = (url: string, code: string, name: string) =>
 // Si la Master cambió de IP, la encuentra de nuevo por su identificador y guarda la nueva dirección.
 export async function relocateMaster(): Promise<boolean> {
   const config = configService.load();
+  // Caja principal: si su servidor cambió de puerto (el suyo quedó ocupado), se sigue el nuevo.
+  if (config.nodeRole === "MASTER") return followMasterPort();
   if (config.nodeRole !== "SECONDARY" || !config.masterId || !config.nodeId || !config.nodeToken) return false;
   for (const master of await discoverMasters()) {
     if (master.masterId !== config.masterId) continue;
