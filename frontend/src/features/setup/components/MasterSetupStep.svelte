@@ -13,6 +13,7 @@
 	import LegalDocuments from "$features/legal/LegalDocuments.svelte";
 	import { LEGAL_VERSION, type LegalDocumentId } from "$features/legal/legal";
 	import { setupStore } from "../stores/setup.store";
+	import ExistingCompany from "./ExistingCompany.svelte";
 
 	let companyName = $state("");
 	let adminName = $state("");
@@ -39,8 +40,18 @@
 		await goto(resolve("/login"));
 	}
 
-	async function submit(event: SubmitEvent) {
+	// La empresa anterior se borró: se crea la nueva con los datos que ya están en el formulario.
+	function createAfterWipe() {
+		alreadyConfigured = false;
+		create();
+	}
+
+	function submit(event: SubmitEvent) {
 		event.preventDefault();
+		create();
+	}
+
+	async function create() {
 		error = null;
 		alreadyConfigured = false;
 		if (adminPassword !== adminConfirm) {
@@ -66,8 +77,8 @@
 			markInstalled();
 			setupStore.update((s) => ({ ...s, step: "SUMMARY", data: { ...s.data, companyName: companyName.trim() } }));
 		} catch (err) {
-			error = errorMessage(err, "No se pudo completar la instalación");
 			alreadyConfigured = err instanceof ApiError && err.status === 409;
+			error = alreadyConfigured ? null : errorMessage(err, "No se pudo completar la instalación");
 		} finally {
 			loading = false;
 			preparing = false;
@@ -126,12 +137,7 @@
 		</label>
 
 		{#if error}
-			<div class="grid gap-3 sm:col-span-2">
-				<Notice>{error}</Notice>
-				{#if alreadyConfigured}
-					<div><Button onclick={connectExisting}>Conectar a la empresa existente</Button></div>
-				{/if}
-			</div>
+			<div class="sm:col-span-2"><Notice>{error}</Notice></div>
 		{/if}
 
 		<div class="mt-2 flex justify-between gap-3 sm:col-span-2">
@@ -139,6 +145,10 @@
 			<Button type="submit" variant="primary" disabled={loading}>{preparing ? "Preparando base de datos y servidor…" : loading ? "Creando…" : "Crear empresa"}</Button>
 		</div>
 	</form>
+
+	{#if alreadyConfigured}
+		<ExistingCompany onwiped={createAfterWipe} onrecovered={connectExisting} />
+	{/if}
 
 	<Modal bind:open={legalOpen} title="Documentos legales" size="lg">
 		<LegalDocuments bind:value={legalDoc} />

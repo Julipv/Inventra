@@ -20,7 +20,7 @@ const pgTool = (exe) => path.join(home(), 'pgsql', 'bin', exe);
 // Nombre de archivo seguro: nada de rutas ni "..".
 const NAME = /^[A-Za-z0-9][A-Za-z0-9._-]*\.dump$/;
 // Prefijo del archivo según quién lo hizo. "antes-de-<versión>" lo hace el instalador al actualizar.
-const PREFIX = { manual: 'respaldo', auto: 'automatico', restore: 'antes-de-restaurar' };
+const PREFIX = { manual: 'respaldo', auto: 'automatico', restore: 'antes-de-restaurar', wipe: 'antes-de-borrar-empresa' };
 const kindOf = (name) =>
   name.startsWith('automatico-') ? 'auto'
     : name.startsWith('antes-de-restaurar-') ? 'restore'
@@ -205,4 +205,10 @@ const startAuto = () => {
 // Resumen para el aviso al iniciar sesión: la opción elegida y el último respaldo de cualquier tipo.
 const status = () => ({ every: getSettings().every, lastAt: list()[0]?.createdAt ?? null });
 
-module.exports = { list, create, restore, getSettings, saveSettings, status, startAuto, kindOf, NAME };
+// Respaldo de seguridad antes de borrar la empresa (configuración inicial). Nunca se borra solo.
+const beforeWipe = () => {
+  ensureInstalled();
+  return exclusive(() => dump('wipe'));
+};
+
+module.exports = { list, create, restore, beforeWipe, getSettings, saveSettings, status, startAuto, kindOf, NAME };

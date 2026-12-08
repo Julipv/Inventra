@@ -157,6 +157,36 @@ async fn save_backup_copy(app: tauri::AppHandle, name: String) -> Result<Option<
     Ok(Some(path.display().to_string()))
 }
 
+/// Lee el código de recuperación que el servidor dejó en la carpeta protegida de la caja principal
+/// (cuando no hay correo configurado). Windows pide permiso de administrador: esa es la prueba.
+#[tauri::command]
+async fn read_recovery_code() -> Result<String, String> {
+    let base = std::env::var_os("PROGRAMDATA").ok_or("No se encontró la carpeta de datos de Windows")?;
+    let source = PathBuf::from(base).join("Ivystock").join("secrets").join("codigo-recuperacion.txt");
+    let target = std::env::temp_dir().join(format!("ivystock-codigo-{}.txt", std::process::id()));
+    let _ = std::fs::remove_file(&target);
+    let (src, dst) = (source.display().to_string().replace('\'', "''"), target.display().to_string().replace('\'', "''"));
+    let copy = format!("Copy-Item -LiteralPath ''{src}'' -Destination ''{dst}''");
+    let script = format!(
+        "Start-Process powershell.exe -Verb RunAs -Wait -WindowStyle Hidden -ArgumentList '-NoProfile','-Command','{copy}'"
+    );
+    tauri::async_runtime::spawn_blocking(move || {
+        let mut cmd = std::process::Command::new("powershell.exe");
+        cmd.args(["-NoProfile", "-Command", &script]);
+        #[cfg(windows)]
+        {
+            use std::os::windows::process::CommandExt;
+            cmd.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+        }
+        let _ = cmd.status();
+        let code = std::fs::read_to_string(&target).map_err(|_| "No se dio el permiso o no hay un código pendiente. Pide uno nuevo.".to_string());
+        let _ = std::fs::remove_file(&target);
+        code.map(|c| c.trim().to_string())
+    })
+    .await
+    .map_err(|e| e.to_string())?
+}
+
 /// Abre el Explorador con el archivo seleccionado (p. ej. el PDF recién guardado).
 #[tauri::command]
 fn reveal_file(path: String) -> Result<(), String> {
@@ -455,6 +485,7 @@ pub fn run() {
             open_network_settings,
             save_pdf,
             save_backup_copy,
+            read_recovery_code,
             reveal_file
         ])
         .run(tauri::generate_context!())

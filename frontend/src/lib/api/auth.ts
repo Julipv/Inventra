@@ -76,3 +76,15 @@ export const authApi = {
     return unwrap<AuthUser>(res);
   },
 };
+
+// Configuración inicial con una empresa ya existente: solo funciona desde la caja principal.
+export const setupRecoveryApi = {
+  existing: async (): Promise<{ exists: boolean; companyName?: string; canEmail?: boolean }> =>
+    unwrap(await api.get("/auth/setup/existing")),
+  start: async (email: string): Promise<{ via: "email" | "file" }> => unwrap(await api.post("/auth/setup/recover/start", { email })),
+  finish: async (code: string, password: string): Promise<{ username: string }> =>
+    unwrap(await api.post("/auth/setup/recover/finish", { code, password })),
+  // Borrar puede tardar: antes se hace un respaldo de seguridad.
+  reset: async (): Promise<{ safety: string }> =>
+    unwrap(await api.post("/auth/setup/reset", { confirm: "BORRAR" }, { timeout: 15 * 60 * 1000 })),
+};

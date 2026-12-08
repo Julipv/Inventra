@@ -144,4 +144,4 @@ const sendReceipt = async (companyId, body, user) => {
   return { to, savedToCustomer };
 };
 
-module.exports = { getStatus, getSettings, saveSettings, sendTest, sendReceipt };
+module.exports = { getStatus, getSettings, saveSettings, sendTest, sendReceipt, deliver };

@@ -7,6 +7,9 @@ const { ROLES } = require('../../shared/constants/roles.constants');
 // Crea la empresa local y el primer administrador durante la primera instalación.
 router.post('/setup', authController.setupInitialAdmin);
 
+// Si ya hay una empresa al configurar: recuperar el acceso o empezar de cero (solo desde la caja principal).
+router.use('/setup', require('./setup-recovery'));
+
 router.post('/login', authController.login);
 
 // Cierra la sesión revocando todos los tokens emitidos al usuario.

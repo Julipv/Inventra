@@ -62,14 +62,29 @@
     MessageBox MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2 "Se borrarán la base de datos (ventas, productos, clientes) y los respaldos de Ivystock de este PC. No se puede deshacer.$\r$\n$\r$\n¿Borrar todo?" IDYES ivystock_borrar_datos
     Goto ivystock_fin_datos
     ivystock_borrar_datos:
-      ; Se cierra cualquier PostgreSQL o servidor de Ivystock que siga vivo antes de borrar la carpeta.
+      ; También la copia de la versión con el nombre anterior (Inventra): si quedara, el siguiente
+      ; instalador la tomaría como datos existentes y volvería a aparecer la empresa borrada.
+      nsExec::Exec 'sc.exe stop InventraServer'
+      nsExec::Exec 'sc.exe stop InventraDB'
+      Sleep 2000
+      nsExec::Exec 'sc.exe delete InventraServer'
+      nsExec::Exec 'sc.exe delete InventraDB'
+      nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Descubrimiento"'
+      nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra Servidor"'
+      nsExec::Exec 'netsh advfirewall firewall delete rule name="Inventra App"'
+      ; Se cierra todo proceso que corra desde esas carpetas (PostgreSQL, servidor, WinSW), con reintentos.
       nsExec::Exec 'taskkill /F /T /IM IvystockServer.exe'
-      nsExec::Exec 'powershell.exe -NoProfile -Command "Get-Process postgres,node -ErrorAction SilentlyContinue | Where-Object { $$_.Path -like \"$$env:ProgramData\Ivystock\*\" } | Stop-Process -Force"'
-      Sleep 1500
+      nsExec::Exec 'taskkill /F /T /IM InventraServer.exe'
+      nsExec::Exec 'powershell.exe -NoProfile -ExecutionPolicy Bypass -Command "$$d = @(\"$$env:ProgramData\Ivystock\*\", \"$$env:ProgramData\Inventra\*\"); for ($$i = 0; $$i -lt 10; $$i++) { $$p = @(Get-CimInstance Win32_Process | Where-Object { $$x = $$_.ExecutablePath; $$x -and ($$d | Where-Object { $$x -like $$_ }) }); if (-not $$p) { break }; $$p | ForEach-Object { Stop-Process -Id $$_.ProcessId -Force -ErrorAction SilentlyContinue }; Start-Sleep 1 }"'
       ReadEnvStr $0 PROGRAMDATA
       RMDir /r "$0\Ivystock"
-      IfFileExists "$0\Ivystock\*.*" 0 ivystock_fin_datos
-        MessageBox MB_ICONINFORMATION|MB_OK "Algunos archivos estaban en uso y no se borraron. Reinicia el PC y borra la carpeta $0\Ivystock."
+      RMDir /r "$0\Inventra"
+      IfFileExists "$0\Ivystock\*.*" ivystock_datos_bloqueados
+      IfFileExists "$0\Inventra\*.*" ivystock_datos_bloqueados ivystock_fin_datos
+      ivystock_datos_bloqueados:
+        RMDir /r /REBOOTOK "$0\Ivystock"
+        RMDir /r /REBOOTOK "$0\Inventra"
+        MessageBox MB_ICONINFORMATION|MB_OK "Algunos archivos estaban en uso. Se terminarán de borrar al reiniciar el PC."
   ${EndIf}
   ivystock_fin_datos:
 !macroend

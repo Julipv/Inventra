@@ -92,7 +92,7 @@ app.get('/health', async (req, res) => {
 });
 
 app.use('/companies', companiesRoutes);
-app.post(['/auth/login', '/auth/setup'], authLimiter);
+app.post(['/auth/login', '/auth/setup', '/auth/setup/recover/start', '/auth/setup/recover/finish'], authLimiter);
 app.use('/auth', authRoutes);
 app.use('/users', usersRoutes);
 app.use('/products', productsRoutes);
