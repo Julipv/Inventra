@@ -1,0 +1,110 @@
+# Compila el instalador de Windows en la nube y lo publica en un release.
+#   - Al subir una etiqueta v* (p. ej. v1.0.1): crea el release "Ivystock 1.0.1" con Ivystock-Setup.exe.
+#   - A mano (Actions > Instalador > Run workflow): con etiqueta publica el release; sin etiqueta solo deja
+#     el instalador para descargar en la página de la ejecución (Artifacts), sin publicar nada.
+name: Instalador
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta del release (vacío = solo compilar y dejarlo en Artifacts)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+
+concurrency:
+  group: instalador-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 120
+    env:
+      TAG: ${{ github.ref_type == 'tag' && github.ref_name || inputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Revisar que la etiqueta coincida con la versión
+        if: env.TAG != ''
+        shell: pwsh
+        run: |
+          $version = (Get-Content frontend/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          # La etiqueta es v<versión>, con un sufijo opcional (v1.0.1, v1.0.1-ivystock).
+          if ($env:TAG -notmatch "^v$([regex]::Escape($version))(-.+)?$") {
+            throw "La etiqueta $env:TAG no corresponde a la versión $version de tauri.conf.json. Sube la versión primero."
+          }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            backend/package-lock.json
+            frontend/package-lock.json
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: frontend/src-tauri -> target
+
+      # Node, PostgreSQL y WinSW que van dentro del instalador (build-installer.ps1 verifica su hash).
+      - uses: actions/cache@v4
+        with:
+          path: .cache/runtime
+          key: runtime-${{ hashFiles('scripts/windows/runtime.lock.json') }}
+
+      - name: Dependencias del servidor
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+
+      - name: Dependencias de la app
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+
+      - name: Compilar el instalador
+        shell: powershell
+        run: powershell -NoProfile -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
+
+      - name: Preparar Ivystock-Setup.exe
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem frontend/src-tauri/target/release/bundle/nsis/*-setup.exe | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+          if (-not $exe) { throw 'No se encontró el instalador compilado' }
+          Copy-Item $exe.FullName Ivystock-Setup.exe
+          $hash = (Get-FileHash Ivystock-Setup.exe -Algorithm SHA256).Hash.ToLower()
+          "SHA256=$hash" >> $env:GITHUB_ENV
+          Write-Host "Ivystock-Setup.exe ($([math]::Round($exe.Length / 1MB)) MB) SHA-256 $hash"
+
+      - name: Guardar en Artifacts
+        if: env.TAG == ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ivystock-Setup
+          path: Ivystock-Setup.exe
+          retention-days: 14
+
+      # gh sube el archivo antes de publicar el release, así funciona aunque los releases sean inmutables.
+      - name: Publicar el release
+        if: env.TAG != ''
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $version = (Get-Content frontend/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
+          $notes = @"
+          Ivystock $version para Windows 10 u 11 de 64 bits.
+
+          Descarga **Ivystock-Setup.exe** (abajo, en *Assets*) e instálalo encima de la versión anterior, empezando por la caja principal: antes de actualizar se respalda la base de datos y, si algo falla, vuelve sola a la versión anterior.
+
+          Cambios: ver [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$env:TAG/CHANGELOG.md).
+
+          SHA-256 de Ivystock-Setup.exe: ``$env:SHA256``
+          "@
+          gh release create $env:TAG Ivystock-Setup.exe --title "Ivystock $version" --notes $notes --target $env:GITHUB_SHA --latest
