@@ -5,7 +5,7 @@
 <h1 align="center">Ivystock</h1>
 
 <p align="center">
-  Inventario y punto de venta para tiendas de barrio, minimercados y locales pequeños.<br />
+  Inventario y punto de venta para negocios pequeños y medianos: tiendas, minimercados, papelerías y más.<br />
   Funciona en una o varias cajas del mismo local, sin internet, y sigue vendiendo aunque se caiga la red.
 </p>
 
