@@ -4,9 +4,9 @@
 const buildSpec = () => ({
   openapi: '3.0.3',
   info: {
-    title: 'Inventra API',
+    title: 'Ivystock API',
     version: '1.0.0',
-    description: 'API del sistema de gestión de inventario y POS Inventra (Master/Secundarias).',
+    description: 'API del sistema de gestión de inventario y POS Ivystock (Master/Secundarias).',
   },
   servers: [
     { url: `http://localhost:${process.env.PORT || 3000}`, description: 'Local' },

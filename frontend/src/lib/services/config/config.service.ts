@@ -1,6 +1,6 @@
 import type { AppConfig } from "./types";
 
-const STORAGE_KEY = "inventra.config";
+const STORAGE_KEY = "ivystock.config";
 
 const defaults = (): AppConfig => ({
 	installed: false,

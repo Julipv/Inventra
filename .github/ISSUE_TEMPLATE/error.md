@@ -4,7 +4,7 @@ about: Algo no funciona como debería
 labels: error
 ---
 
-**Versión de Inventra:** (ej. 1.0.0)
+**Versión de Ivystock:** (ej. 1.0.0)
 **Equipo:** caja principal / caja secundaria · Windows 10 / 11
 
 **Qué pasó**

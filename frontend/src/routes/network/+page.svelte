@@ -192,10 +192,10 @@
 			{#if master.apiPortMovedFrom || master.pgPortMovedFrom}
 				<Notice tone="warning">
 					{#if master.apiPortMovedFrom}
-						El puerto {master.apiPortMovedFrom} del servidor lo estaba usando otro programa: Inventra se pasó solo al {master.apiPort}.
+						El puerto {master.apiPortMovedFrom} del servidor lo estaba usando otro programa: Ivystock se pasó solo al {master.apiPort}.
 					{/if}
 					{#if master.pgPortMovedFrom}
-						El puerto {master.pgPortMovedFrom} de la base de datos lo estaba usando otro programa: Inventra se pasó solo al {master.pgPort}.
+						El puerto {master.pgPortMovedFrom} de la base de datos lo estaba usando otro programa: Ivystock se pasó solo al {master.pgPort}.
 					{/if}
 					Las otras cajas lo encuentran solas; si alguna se configuró a mano, actualiza su dirección.
 				</Notice>
@@ -212,7 +212,7 @@
 				<div class="mt-6 grid gap-3">
 					<Notice tone="warning">
 						Atención: estos ajustes son para personas con conocimientos de redes. Si no sabes qué es un puerto, no lo cambies:
-						Inventra elige uno libre automáticamente. Si lo necesitas, infórmate antes o pide ayuda a alguien que sepa.
+						Ivystock elige uno libre automáticamente. Si lo necesitas, infórmate antes o pide ayuda a alguien que sepa.
 					</Notice>
 					<div><Button onclick={() => (portsConfirm = true)}>Cambiar puerto</Button></div>
 				</div>
@@ -393,7 +393,7 @@
 <Modal bind:open={portsOpen} title="Cambiar puerto" size="sm">
 	<form id="{formId}-ports" onsubmit={savePorts} class="grid gap-4">
 		<p class="text-sm text-fg-muted">
-			Úsalo solo si otro programa necesita estos puertos. Inventra se reinicia unos segundos y pedirá permiso de administrador.
+			Úsalo solo si otro programa necesita estos puertos. Ivystock se reinicia unos segundos y pedirá permiso de administrador.
 		</p>
 		<Field label="Puerto del servidor" hint="Recomendado: 47300">
 			<input bind:value={portsForm.api} type="number" min="1024" max="65535" required class="input tabular-nums" />

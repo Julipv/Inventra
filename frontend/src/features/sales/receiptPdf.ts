@@ -240,7 +240,7 @@ export function receiptPdf(sale: Sale, company: ReceiptHeader | null, layout: Pd
     doc = make(height);
   }
   draw(doc, sale, company, layout);
-  doc.setProperties({ title: `Comprobante ${saleNumber(sale)}`, creator: "Inventra" });
+  doc.setProperties({ title: `Comprobante ${saleNumber(sale)}`, creator: "Ivystock" });
   return new Uint8Array(doc.output("arraybuffer"));
 }
 

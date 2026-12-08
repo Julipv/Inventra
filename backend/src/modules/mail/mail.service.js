@@ -78,7 +78,7 @@ const deliver = async (companyId, message) => {
   }
   try {
     await transport.create(s, password).sendMail({
-      from: { name: s.fromName || company?.name || 'Inventra', address: s.fromAddress },
+      from: { name: s.fromName || company?.name || 'Ivystock', address: s.fromAddress },
       ...message,
     });
   } catch (error) {
@@ -97,8 +97,8 @@ const sendTest = async (companyId, body) => {
   const company = await repository.findCompany(companyId);
   await deliver(companyId, {
     to,
-    subject: `Correo de prueba — ${company?.name ?? 'Inventra'}`,
-    text: 'Este es un correo de prueba de Inventra. Si lo recibes, el envío de comprobantes está listo.',
+    subject: `Correo de prueba — ${company?.name ?? 'Ivystock'}`,
+    text: 'Este es un correo de prueba de Ivystock. Si lo recibes, el envío de comprobantes está listo.',
   });
   return { to };
 };
@@ -121,7 +121,7 @@ const sendReceipt = async (companyId, body, user) => {
   }
 
   const company = await repository.findCompany(companyId);
-  const companyName = company?.name ?? 'Inventra';
+  const companyName = company?.name ?? 'Ivystock';
   const number = saleNumber(sale);
   const greeting = sale.customer?.name ? `Hola, ${sale.customer.name}:` : 'Hola:';
   const lines = [`Te enviamos el comprobante de tu compra ${number} en ${companyName}. Va adjunto en PDF.`, 'Gracias por tu compra.'];

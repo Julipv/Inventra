@@ -1,7 +1,7 @@
 // Recupera el acceso de un administrador desde la propia caja principal, sin la app.
 // Solo funciona con permisos de administrador de Windows: el .env del servidor está protegido.
 //   node src/cli/reset-admin.js                 lista los administradores
-//   INVENTRA_NEW_PASSWORD=... node src/cli/reset-admin.js <usuario>   cambia su contraseña
+//   IVYSTOCK_NEW_PASSWORD=... node src/cli/reset-admin.js <usuario>   cambia su contraseña
 const path = require('path');
 require('dotenv').config({ path: path.resolve(__dirname, '../../.env'), quiet: true });
 
@@ -33,7 +33,7 @@ const main = async () => {
     for (const a of await listAdmins()) console.log(`${a.username}\t${a.name}${a.isActive ? '' : '\t(desactivado)'}`);
     return;
   }
-  console.log(`Contraseña cambiada para ${await resetAdminPassword(username, process.env.INVENTRA_NEW_PASSWORD ?? '')}`);
+  console.log(`Contraseña cambiada para ${await resetAdminPassword(username, process.env.IVYSTOCK_NEW_PASSWORD ?? '')}`);
 };
 
 if (require.main === module) {

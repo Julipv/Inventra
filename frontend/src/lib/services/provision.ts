@@ -1,7 +1,7 @@
 import { invoke, isTauri } from "@tauri-apps/api/core";
 import { configService } from "$lib/services/config";
 
-/** Puertos de esta caja principal, leídos de C:\ProgramData\Inventra\master.json. */
+/** Puertos de esta caja principal, leídos de C:\ProgramData\Ivystock\master.json. */
 export interface MasterState {
   apiPort: number;
   pgPort: number | null;
@@ -33,7 +33,7 @@ export async function followMasterPort(): Promise<boolean> {
   return true;
 }
 
-/** Cambia los puertos (pide permiso de administrador y reinicia los servicios de Inventra). */
+/** Cambia los puertos (pide permiso de administrador y reinicia los servicios de Ivystock). */
 export async function changeMasterPorts(apiPort: number, pgPort: number): Promise<MasterState> {
   const state = await invoke<MasterState>("change_master_ports", { apiPort, pgPort });
   configService.save({ apiBaseUrl: localUrl(state.apiPort) });

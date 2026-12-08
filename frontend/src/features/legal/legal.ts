@@ -26,7 +26,7 @@ export interface LegalDocument {
 export const PROVIDER_SECTION: LegalSection = {
 	heading: "Identificación de la proveedora",
 	paragraphs: [
-		`Inventra es un software creado por ${PROVIDER.name} (${PROVIDER.profile}), persona natural residente en ${PROVIDER.country} (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.`,
+		`Ivystock es un software creado por ${PROVIDER.name} (${PROVIDER.profile}), persona natural residente en ${PROVIDER.country} (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.`,
 		`Contacto: ${PROVIDER.contact}.`,
 	],
 };

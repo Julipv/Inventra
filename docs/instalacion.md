@@ -1,11 +1,11 @@
-# Instalar Inventra
+# Instalar Ivystock
 
-Un solo instalador para todas las cajas: **`Inventra_<versión>_x64-setup.exe`**. No necesita internet ni nada
+Un solo instalador para todas las cajas: **`Ivystock_<versión>_x64-setup.exe`**. No necesita internet ni nada
 instalado antes: trae su propio servidor, su propia base de datos (PostgreSQL 16) y no toca otros programas
-del equipo (si ya hay otro PostgreSQL, Inventra usa uno propio en otro puerto).
+del equipo (si ya hay otro PostgreSQL, Ivystock usa uno propio en otro puerto).
 
 **Puertos:** el servidor usa el **47300** y la base de datos el **47432** (si están ocupados, el siguiente libre).
-Inventra nunca toma puertos de otros programas conocidos (SQL Server, MySQL, Docker, Escritorio remoto…) ni los
+Ivystock nunca toma puertos de otros programas conocidos (SQL Server, MySQL, Docker, Escritorio remoto…) ni los
 que Windows reserva; la lista está en [soporte](soporte.md#puertos). Las instalaciones anteriores conservan sus
 puertos. Los puertos en uso se ven en **Red › Esta caja**.
 
@@ -31,7 +31,7 @@ puertos. Los puertos en uso se ven en **Red › Esta caja**.
 ## 1. Caja principal (Master)
 
 1. Ejecuta el instalador. Si Windows muestra "Windows protegió su PC": **Más información → Ejecutar de todas formas**.
-2. Abre Inventra. En la primera pantalla elige **Caja principal**.
+2. Abre Ivystock. En la primera pantalla elige **Caja principal**.
 3. Llena los datos del negocio y del administrador y pulsa **Crear empresa**. Windows pedirá permiso de
    administrador **una vez**: acéptalo. En 1–2 minutos quedan listos la base de datos y el servidor como
    servicios de Windows (arrancan solos al prender el PC, aunque nadie abra la app).
@@ -41,7 +41,7 @@ Recomendado: la Master conectada por **cable**, con IP fija en el router y en un
 ## 2. Cajas secundarias
 
 1. En la Master: **Red → Conectar caja**. Aparece un código de 6 dígitos (vale 10 minutos, un solo uso).
-2. En la caja nueva: ejecuta el instalador, abre Inventra, elige **Caja secundaria**. La app encuentra la Master
+2. En la caja nueva: ejecuta el instalador, abre Ivystock, elige **Caja secundaria**. La app encuentra la Master
    sola; escribe el código y el nombre de la caja.
 3. Listo: si la Master cambia de dirección, la caja la vuelve a encontrar sola. Si se cae la red, la caja sigue
    vendiendo y envía las ventas al volver.
@@ -57,15 +57,15 @@ conectar con dirección y token (Red → Registro manual).
 
 | Qué | Dónde |
 |---|---|
-| Base de datos, respaldos, registros | `C:\ProgramData\Inventra` (`db`, `backups`, `logs`) |
-| Servicios de Windows | `InventraDB` (base de datos) e `InventraServer` (servidor) |
+| Base de datos, respaldos, registros | `C:\ProgramData\Ivystock` (`db`, `backups`, `logs`) |
+| Servicios de Windows | `IvystockDB` (base de datos) e `IvystockServer` (servidor) |
 | Puertos | Servidor 47300, base de datos 47432 (solo en el propio equipo), búsqueda de cajas UDP 41234. Se ven en **Red › Esta caja** |
-| Firewall | "Inventra Servidor" (el programa del servidor, en cualquier puerto) e "Inventra Descubrimiento" (UDP 41234), solo redes privadas |
+| Firewall | "Ivystock Servidor" (el programa del servidor, en cualquier puerto) e "Ivystock Descubrimiento" (UDP 41234), solo redes privadas |
 
 Desinstalar quita servicios y reglas, **nunca los datos**. Reinstalar los vuelve a usar.
 
 ## Actualizar
 
-Cierra Inventra y ejecuta el instalador de la versión nueva encima del anterior, empezando por la caja principal.
+Cierra Ivystock y ejecuta el instalador de la versión nueva encima del anterior, empezando por la caja principal.
 En la Master se respalda la base de datos antes; si algo falla, vuelve sola a la versión anterior con los datos
 intactos y el instalador lo avisa. Cómo generar y entregar versiones: [publicar-version.md](publicar-version.md).

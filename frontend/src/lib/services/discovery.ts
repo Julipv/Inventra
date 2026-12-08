@@ -24,7 +24,7 @@ export async function discoverMasters(timeoutMs = 4000): Promise<FoundMaster[]> 
   return found.map((m) => ({ url: `http://${m.address}:${m.port}`, address: m.address, masterId: m.masterId }));
 }
 
-// Redes conectadas que Windows tiene como "Pública" (el firewall bloquea ahí a Inventra). null: no se sabe.
+// Redes conectadas que Windows tiene como "Pública" (el firewall bloquea ahí a Ivystock). null: no se sabe.
 export async function publicNetworks(): Promise<string[] | null> {
   if (!isTauri()) return null;
   return invoke<string[] | null>("public_networks").catch(() => null);

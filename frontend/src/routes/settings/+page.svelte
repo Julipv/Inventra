@@ -138,7 +138,7 @@
 		</form>
 	</Panel>
 
-	<Panel title="Acerca de y legal" description="Inventra {config.version} · documentos legales versión {LEGAL_VERSION}">
+	<Panel title="Acerca de y legal" description="Ivystock {config.version} · documentos legales versión {LEGAL_VERSION}">
 		<div class="grid gap-2">
 			<a href={resolve("/legal")} class="font-medium text-accent underline-offset-4 hover:underline">
 				Ver términos, licencia y privacidad

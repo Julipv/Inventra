@@ -1,4 +1,4 @@
-# Manual de uso de Inventra
+# Manual de uso de Ivystock
 
 Cada persona entra con su **usuario** y **contraseña**. Lo que ves en el menú depende de tu rol. En cada
 pantalla hay un botón **?** que explica para qué sirve. La app abre en pantalla completa: **Esc** para salir,

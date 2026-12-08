@@ -1,6 +1,6 @@
 ---
 name: Proponer una mejora
-about: Una idea para que Inventra sea más útil
+about: Una idea para que Ivystock sea más útil
 labels: mejora
 ---
 

@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="frontend/src/lib/assets/logo/logo.png" alt="Inventra" width="96" />
+  <img src="frontend/src/lib/assets/logo/logo.png" alt="Ivystock" width="96" />
 </p>
 
-<h1 align="center">Inventra</h1>
+<h1 align="center">Ivystock</h1>
 
 <p align="center">
   Inventario y punto de venta para tiendas de barrio, minimercados y locales pequeños.<br />
@@ -10,13 +10,13 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Julipv/Inventra/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Julipv/Inventra/actions/workflows/ci.yml/badge.svg" /></a>
+  <a href="https://github.com/Julipv/Ivystock/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/Julipv/Ivystock/actions/workflows/ci.yml/badge.svg" /></a>
   <a href="LICENSE"><img alt="Licencia: AGPL-3.0" src="https://img.shields.io/badge/licencia-AGPL--3.0-blue" /></a>
   <img alt="Plataforma: Windows" src="https://img.shields.io/badge/plataforma-Windows%2010%2F11-informational" />
 </p>
 
 > **Gratis y de código abierto.** Cualquier persona o negocio puede usarlo sin pagar. ¿Necesitas soporte o un
-> Inventra a la medida de tu negocio? Ver [Servicios y versiones a la medida](#servicios-y-versiones-a-la-medida).
+> Ivystock a la medida de tu negocio? Ver [Servicios y versiones a la medida](#servicios-y-versiones-a-la-medida).
 
 ---
 
@@ -62,7 +62,7 @@ Roles: **Administrador**, **Supervisor**, **Cajero**, **Billetera** (vender y re
               Red local del negocio (no necesita internet)
  ┌───────────────────────────────┐        ┌────────────────────────────┐
  │ Caja principal (Master)       │◄──────►│ Caja secundaria            │
- │ • App Inventra                │  HTTP  │ • App Inventra             │
+ │ • App Ivystock                │  HTTP  │ • App Ivystock             │
  │ • API (servicio de Windows)   │        │ • Copia local del catálogo │
  │ • PostgreSQL propio           │◄─UDP───│ • Cola de ventas sin enviar│
  │ • Se anuncia en la red        │ 41234  └────────────────────────────┘
@@ -135,7 +135,7 @@ Usuarios de ejemplo después de `npm run seed`:
 La API se configura con `backend/.env` (ver [backend/.env.example](backend/.env.example)): `DATABASE_URL`,
 `JWT_SECRET` (obligatorio en producción, 32 caracteres o más), `PORT`, `HOST`, `CORS_ORIGIN`, `REPORT_TZ`,
 `LOG_LEVEL`, `ENABLE_SWAGGER` y `TRUST_PROXY`. En una tienda, el instalador genera este archivo con
-contraseñas aleatorias en `C:\ProgramData\Inventra\secrets\server.env`.
+contraseñas aleatorias en `C:\ProgramData\Ivystock\secrets\server.env`.
 
 El correo saliente no usa variables de entorno: se configura en la app (Empresa → Correo) y la contraseña se
 guarda cifrada (AES-256-GCM) con una llave derivada de `JWT_SECRET`.
@@ -143,7 +143,7 @@ guarda cifrada (AES-256-GCM) con una llave derivada de `JWT_SECRET`.
 ## Pruebas
 
 ```bash
-# API: unitarias + integración (necesita la base inventra_test; ver backend/.env.test.example)
+# API: unitarias + integración (necesita la base ivystock_test; ver backend/.env.test.example)
 cd backend && npm test
 
 # App: pruebas, tipos y lint
@@ -155,7 +155,7 @@ GitHub Actions corre todo esto en cada push y pull request ([.github/workflows/c
 ## Estructura del proyecto
 
 ```
-Inventra/
+Ivystock/
 ├── backend/                API REST
 │   ├── src/core/           configuración, errores, seguridad, validación, base de datos
 │   ├── src/modules/        un módulo por dominio: auth, products, inventory, sales, cash, customers,
@@ -182,7 +182,7 @@ powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
 
 Descarga Node, PostgreSQL y WinSW (con caché y verificación de hash, ver
 `scripts/windows/runtime.lock.json`), arma la API y genera
-`frontend\src-tauri\target\release\bundle\nsis\Inventra_<versión>_x64-setup.exe`.
+`frontend\src-tauri\target\release\bundle\nsis\Ivystock_<versión>_x64-setup.exe`.
 
 Cualquiera puede compilarlo desde el código. Por ahora no se publica un instalador listo en Releases. Cómo
 se preparan y entregan las versiones: [docs/publicar-version.md](docs/publicar-version.md).
@@ -211,7 +211,7 @@ Copyright (C) 2026 [Julipv](https://github.com/Julipv). Publicado bajo la
 - **Puedes** usarlo gratis (también en tu negocio), estudiarlo, modificarlo y compartirlo.
 - **Si lo distribuyes** o ofreces una versión modificada como servicio por red, debes publicar su código bajo
   la misma licencia y conservar los avisos de autoría.
-- El nombre **Inventra** y su logo no están incluidos en la licencia: ver [MARCA.md](MARCA.md).
+- El nombre **Ivystock** y su logo no están incluidos en la licencia: ver [MARCA.md](MARCA.md).
 - Sin garantía de ningún tipo.
 
 Explicación en palabras sencillas: [LICENCIAS.md](LICENCIAS.md). Los textos que acepta cada tienda al
@@ -219,7 +219,7 @@ instalar están en [docs/legal](docs/legal).
 
 ## Servicios y versiones a la medida
 
-Inventra es gratis. Si tu empresa quiere instalación, soporte, funciones propias o un Inventra dedicado a su
+Ivystock es gratis. Si tu empresa quiere instalación, soporte, funciones propias o un Ivystock dedicado a su
 negocio, contacta a la autora en **[github.com/Julipv](https://github.com/Julipv)**.
 
 ## Contribuir y seguridad

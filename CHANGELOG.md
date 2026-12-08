@@ -6,7 +6,15 @@ Todos los cambios notables se documentan aqui.
 
 Primera versión pública. Reúne todo lo construido en las versiones internas (ver *Historial interno* abajo).
 
-Inventra es software libre y gratuito bajo la GNU AGPL-3.0 (antes PolyForm Noncommercial).
+Ivystock es software libre y gratuito bajo la GNU AGPL-3.0 (antes PolyForm Noncommercial).
+
+### Nuevo nombre: Ivystock
+El programa se llamaba antes **Inventra**; cambió de nombre porque ya existe otro programa con ese nombre.
+Al instalar Ivystock sobre una instalación anterior, el instalador copia la base de datos, los secretos y los
+puertos de `C:\ProgramData\Inventra` a `C:\ProgramData\Ivystock`, renombra la base, reemplaza los servicios y
+las reglas del firewall y desinstala el programa anterior. La carpeta anterior queda intacta como respaldo, y
+si algo falla, el programa anterior sigue funcionando como estaba. La sesión, la configuración y las ventas sin
+conexión pendientes de cada caja también pasan al nombre nuevo.
 
 ### Qué incluye
 - Punto de venta con lector de códigos, carrito, descuentos por producto (en pesos o 5/10/15 %) y cambio
@@ -31,9 +39,9 @@ Inventra es software libre y gratuito bajo la GNU AGPL-3.0 (antes PolyForm Nonco
   respaldo antes de actualizar y vuelta atrás automática; al desinstalar, opción para borrar los datos
 - Textos legales (términos, licencia, privacidad) con aceptación en la instalación
 - Puertos propios que no chocan con otros programas: servidor 47300 y base de datos 47432 (las instalaciones
-  anteriores conservan los suyos), con una lista de puertos que Inventra nunca toma (SQL Server, MySQL, Docker,
+  anteriores conservan los suyos), con una lista de puertos que Ivystock nunca toma (SQL Server, MySQL, Docker,
   Escritorio remoto, puertos de desarrollo…) y los que Windows reserva
-- Si otro programa ocupa el puerto del servidor o de la base de datos, Inventra toma el siguiente libre, lo guarda
+- Si otro programa ocupa el puerto del servidor o de la base de datos, Ivystock toma el siguiente libre, lo guarda
   y avisa; la app y las cajas secundarias lo siguen solas
 - Red › Esta caja: puertos en uso y "Cambiar puerto" para administradores (con aviso y confirmación)
 - Búsqueda de cajas más robusta (puerto 41234 compartido) y mensaje claro para escribir la dirección a mano

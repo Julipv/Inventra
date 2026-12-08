@@ -90,7 +90,7 @@ describe("offlineQueue", () => {
   });
 
   it.each(["not json", '{"a":1}'])("treats unusable storage %s as empty", async (raw) => {
-    const queue = await freshQueue({ "inventra.offlineQueue": raw });
+    const queue = await freshQueue({ "ivystock.offlineQueue": raw });
     expect(queue.list()).toEqual([]);
   });
 

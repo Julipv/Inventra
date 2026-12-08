@@ -14,7 +14,7 @@ jobs:
       postgres:
         image: postgres:16-alpine
         env:
-          POSTGRES_DB: inventra_test
+          POSTGRES_DB: ivystock_test
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
         ports:
@@ -44,23 +44,23 @@ jobs:
 
       - name: Generate Prisma client
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ivystock_test?schema=public
         run: npx prisma generate
 
       - name: Apply migrations
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ivystock_test?schema=public
         run: npx prisma migrate deploy
 
       - name: Unit tests
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ivystock_test?schema=public
           JWT_SECRET: ci-test-secret-do-not-use-in-prod-ci-test-secret-do-not-use
         run: npm run test:unit
 
       - name: Integration tests
         env:
-          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/inventra_test?schema=public
+          DATABASE_URL: postgresql://postgres:postgres@localhost:5432/ivystock_test?schema=public
           JWT_SECRET: ci-test-secret-do-not-use-in-prod-ci-test-secret-do-not-use
         run: npm run test:integration
 

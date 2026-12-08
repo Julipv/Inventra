@@ -15,14 +15,14 @@ export const privacy: LegalDocument = {
 		{
 			heading: "2. Responsable del tratamiento",
 			paragraphs: [
-				"Inventra se instala y funciona localmente en los equipos de cada establecimiento de comercio. Por eso, cada establecimiento que usa el software es el Responsable del Tratamiento de los datos personales que registra en él: decide qué datos recolecta, para qué los usa y cómo los protege.",
+				"Ivystock se instala y funciona localmente en los equipos de cada establecimiento de comercio. Por eso, cada establecimiento que usa el software es el Responsable del Tratamiento de los datos personales que registra en él: decide qué datos recolecta, para qué los usa y cómo los protege.",
 				"El establecimiento debe dar a conocer a los titulares su propia política de tratamiento, con su razón social, NIT, domicilio y canales de atención. Este documento describe el funcionamiento del software y sirve de base para esa política.",
 			],
 		},
 		{
 			heading: "3. Papel de la Proveedora",
 			paragraphs: [
-				"La Proveedora no recolecta, almacena ni consulta los datos personales que los establecimientos registran en Inventra, pues el software no le envía esa información.",
+				"La Proveedora no recolecta, almacena ni consulta los datos personales que los establecimientos registran en Ivystock, pues el software no le envía esa información.",
 				"Solo cuando un establecimiento autoriza expresamente un soporte técnico que implique acceder a sus equipos o a una copia de su base de datos, la Proveedora actúa como Encargada del Tratamiento: trata los datos únicamente para atender ese soporte, siguiendo las instrucciones del establecimiento, con reserva y confidencialidad, y elimina las copias que haya recibido al terminarlo.",
 			],
 		},
@@ -57,7 +57,7 @@ export const privacy: LegalDocument = {
 		{
 			heading: "8. Consultas y reclamos",
 			paragraphs: [
-				"Los titulares ejercen sus derechos ante el establecimiento con el que se relacionaron, por los canales que este informe. Inventra permite al establecimiento consultar, actualizar y rectificar los datos de sus clientes para atender estas solicitudes.",
+				"Los titulares ejercen sus derechos ante el establecimiento con el que se relacionaron, por los canales que este informe. Ivystock permite al establecimiento consultar, actualizar y rectificar los datos de sus clientes para atender estas solicitudes.",
 				"Las consultas se responden en un término máximo de diez (10) días hábiles contados desde su recibo. Si no es posible atenderlas en ese término, se informará al titular el motivo y la nueva fecha de respuesta, que no podrá superar cinco (5) días hábiles adicionales.",
 				"Los reclamos para corregir, actualizar o suprimir datos, o por presunto incumplimiento de la ley, se atienden en un término máximo de quince (15) días hábiles contados desde el día siguiente a su recibo, prorrogable hasta por ocho (8) días hábiles más, informando al titular el motivo. Si el reclamo está incompleto, se pedirá al titular completarlo dentro de los cinco (5) días siguientes; si pasan dos (2) meses sin que lo haga, se entenderá que desistió.",
 				"La supresión no procede respecto de la información que el establecimiento deba conservar para cumplir obligaciones legales, como los registros de ventas exigidos por las normas contables y tributarias.",
@@ -66,14 +66,14 @@ export const privacy: LegalDocument = {
 		{
 			heading: "9. Medidas de seguridad del software",
 			paragraphs: [
-				"Inventra guarda las contraseñas mediante una función de hash, controla el acceso por roles, limita los intentos de inicio de sesión, revoca las sesiones al cerrar sesión o cambiar la contraseña y registra en auditoría las operaciones relevantes. La información permanece en la base de datos local del establecimiento y las copias de respaldo quedan bajo su control.",
+				"Ivystock guarda las contraseñas mediante una función de hash, controla el acceso por roles, limita los intentos de inicio de sesión, revoca las sesiones al cerrar sesión o cambiar la contraseña y registra en auditoría las operaciones relevantes. La información permanece en la base de datos local del establecimiento y las copias de respaldo quedan bajo su control.",
 				"La seguridad física de los equipos, del sistema operativo, de la red y de las copias de respaldo corresponde al establecimiento.",
 			],
 		},
 		{
 			heading: "10. Circulación de los datos",
 			paragraphs: [
-				"Inventra no transfiere ni transmite los datos personales a la Proveedora ni a terceros. Cuando el establecimiento conecta varias cajas, la información circula solo entre sus propios equipos.",
+				"Ivystock no transfiere ni transmite los datos personales a la Proveedora ni a terceros. Cuando el establecimiento conecta varias cajas, la información circula solo entre sus propios equipos.",
 			],
 		},
 		{

@@ -1,10 +1,10 @@
-// Cliente HTTP central de Inventra. Configura axios con interceptor JWT,
+// Cliente HTTP central de Ivystock. Configura axios con interceptor JWT,
 // manejo uniforme de errores y helper tipado para respuestas del backend.
 
 import axios, { type AxiosError, type AxiosInstance } from "axios";
 import { configService } from "$lib/services/config";
 
-const TOKEN_STORAGE_KEY = "inventra.auth.token";
+const TOKEN_STORAGE_KEY = "ivystock.auth.token";
 
 export const tokenStore = {
   get(): string | null {

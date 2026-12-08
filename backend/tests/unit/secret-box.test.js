@@ -26,3 +26,14 @@ test('secretBox no descifra datos alterados ni con otra llave', () => {
   process.env.JWT_SECRET = 'otra-llave-'.padEnd(64, 'y');
   assert.equal(decrypt(sealed), null);
 });
+
+test('secretBox lee lo cifrado con la llave del nombre anterior del programa', () => {
+  const crypto = require('crypto');
+  const { getJwtSecret } = require('../../src/core/security/tokens');
+  const k = Buffer.from(crypto.hkdfSync('sha256', getJwtSecret(), 'inventra', 'secret-box', 32));
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', k, iv);
+  const data = Buffer.concat([cipher.update('clave vieja', 'utf8'), cipher.final()]);
+  const sealed = ['v1', iv, cipher.getAuthTag(), data].map((p) => (typeof p === 'string' ? p : p.toString('base64'))).join(':');
+  assert.equal(decrypt(sealed), 'clave vieja');
+});

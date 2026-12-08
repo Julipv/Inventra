@@ -1,4 +1,4 @@
-# Genera las imágenes del instalador (BMP que exige NSIS) a partir del logo de Inventra.
+# Genera las imágenes del instalador (BMP que exige NSIS) a partir del logo de Ivystock.
 #   sidebar.bmp 164x314: grafito con aurora menta/cian, logo y nombre.
 #   header.bmp  150x57:  fondo claro (el encabezado de NSIS es blanco), logo y nombre.
 #Requires -Version 5.1
@@ -37,7 +37,7 @@ Add-Glow $g 60 300 90 ([Drawing.Color]::FromArgb(40, 62, 240, 181))
 $g.DrawImage($Logo, 50, 82, 64, 64)
 $center = New-Object Drawing.StringFormat
 $center.Alignment = 'Center'
-$g.DrawString('Inventra', (New-Object Drawing.Font 'Segoe UI Semibold', 17), [Drawing.Brushes]::White, (New-Object Drawing.RectangleF 0, 158, 164, 34), $center)
+$g.DrawString('Ivystock', (New-Object Drawing.Font 'Segoe UI Semibold', 17), [Drawing.Brushes]::White, (New-Object Drawing.RectangleF 0, 158, 164, 34), $center)
 $muted = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(147, 161, 175))
 $g.DrawString("Inventario y`npunto de venta", (New-Object Drawing.Font 'Segoe UI', 8.5), $muted, (New-Object Drawing.RectangleF 0, 192, 164, 40), $center)
 $bmp.Save((Join-Path $Out 'sidebar.bmp'), [Drawing.Imaging.ImageFormat]::Bmp)
@@ -48,7 +48,7 @@ $bmp, $g = New-Canvas 150 57
 $g.Clear([Drawing.Color]::White)
 $g.DrawImage($Logo, 14, 12, 33, 33)
 $ink = New-Object Drawing.SolidBrush ([Drawing.Color]::FromArgb(11, 18, 24))
-$g.DrawString('Inventra', (New-Object Drawing.Font 'Segoe UI Semibold', 14), $ink, 52, 14)
+$g.DrawString('Ivystock', (New-Object Drawing.Font 'Segoe UI Semibold', 14), $ink, 52, 14)
 $bmp.Save((Join-Path $Out 'header.bmp'), [Drawing.Imaging.ImageFormat]::Bmp)
 $g.Dispose(); $bmp.Dispose()
 $Logo.Dispose()

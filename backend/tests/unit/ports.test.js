@@ -8,7 +8,7 @@ const express = require('express');
 
 const ports = require('../../src/core/network/ports');
 
-test('la lista de puertos reservados cubre los de otros programas y deja libres los de Inventra', () => {
+test('la lista de puertos reservados cubre los de otros programas y deja libres los de Ivystock', () => {
   for (const port of [0, 80, 1433, 3000, 3306, 3389, 5173, 5432, 5433, 6379, 8080, 9090, 27017, 41234, 49152, 65535]) {
     assert.ok(ports.reservedBy(port), `el ${port} debería estar reservado`);
   }
@@ -34,8 +34,8 @@ test('reescribe una variable del .env y el puerto de la URL de la base', () => {
   assert.equal(ports.setEnvValue('A=1\r\nPORT=3000\r\nB=2', 'PORT', 47300), 'A=1\r\nPORT=47300\r\nB=2');
   assert.equal(ports.setEnvValue('A=1\r\n', 'PORT', 47300), 'A=1\r\nPORT=47300\r\n');
   assert.equal(
-    ports.setUrlPort('postgresql://inventra:abc@127.0.0.1:5433/inventra?schema=public', 47432),
-    'postgresql://inventra:abc@127.0.0.1:47432/inventra?schema=public',
+    ports.setUrlPort('postgresql://ivystock:abc@127.0.0.1:5433/ivystock?schema=public', 47432),
+    'postgresql://ivystock:abc@127.0.0.1:47432/ivystock?schema=public',
   );
 });
 
@@ -51,7 +51,7 @@ test('nextFreePort salta los puertos reservados y los ocupados', async () => {
 });
 
 test('si el puerto guardado está ocupado, escucha en otro y lo guarda en la instalación', async () => {
-  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inventra-ports-'));
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ivystock-ports-'));
   fs.mkdirSync(path.join(dir, 'secrets'));
   fs.writeFileSync(path.join(dir, 'secrets', 'server.env'), 'PORT=47350\r\nHOST=0.0.0.0\r\n');
   fs.writeFileSync(path.join(dir, 'master.json'), '﻿{"version":"1.0.0","apiPort":47350,"pgPort":47432}');
@@ -59,7 +59,7 @@ test('si el puerto guardado está ocupado, escucha en otro y lo guarda en la ins
   const devEnvBefore = fs.existsSync(devEnv) ? fs.readFileSync(devEnv, 'utf8') : null;
   const busy = net.createServer();
   await new Promise((r) => busy.listen(47350, '127.0.0.1', r));
-  process.env.INVENTRA_HOME = dir;
+  process.env.IVYSTOCK_HOME = dir;
   try {
     const { server, port } = await ports.listenWithFallback(express(), 47350, '127.0.0.1');
     server.close();
@@ -71,7 +71,7 @@ test('si el puerto guardado está ocupado, escucha en otro y lo guarda en la ins
     assert.equal(master.version, '1.0.0');
     assert.equal(fs.existsSync(devEnv) ? fs.readFileSync(devEnv, 'utf8') : null, devEnvBefore);
   } finally {
-    delete process.env.INVENTRA_HOME;
+    delete process.env.IVYSTOCK_HOME;
     busy.close();
     fs.rmSync(dir, { recursive: true, force: true });
   }

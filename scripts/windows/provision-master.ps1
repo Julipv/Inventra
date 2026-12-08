@@ -1,5 +1,5 @@
-# Deja lista (o actualiza) la caja principal de Inventra. Idempotente y aislado:
-# usa su propio PostgreSQL y Node, puertos libres y datos en C:\ProgramData\Inventra.
+# Deja lista (o actualiza) la caja principal de Ivystock. Idempotente y aislado:
+# usa su propio PostgreSQL y Node, puertos libres y datos en C:\ProgramData\Ivystock.
 # Nunca toca otras instalaciones de PostgreSQL/Node del equipo ni borra datos.
 #
 #   provision-master.ps1 -ResourceDir <...\resources\server>          instala o actualiza
@@ -8,12 +8,14 @@
 #Requires -Version 5.1
 param(
     [Parameter(Mandatory)][string]$ResourceDir,
-    [string]$DataDir = (Join-Path $env:ProgramData 'Inventra'),
+    [string]$DataDir = (Join-Path $env:ProgramData 'Ivystock'),
     [switch]$NoServices,
     # Puertos elegidos a mano en "Cambiar puerto" (0 = sin cambio). Nombres distintos de $apiPort/$pgPort:
     # en PowerShell las variables no distinguen mayúsculas.
     [int]$NewApiPort = 0,
-    [int]$NewPgPort = 0
+    [int]$NewPgPort = 0,
+    # Carpeta de la instalación con el nombre anterior del programa: se copia aquí una sola vez.
+    [string]$OldDataDir = (Join-Path $env:ProgramData 'Inventra')
 )
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -60,13 +62,13 @@ function Test-PortInUse([int]$Port) {
     $false
 }
 
-# Puertos que Inventra nunca toma (lista única, compartida con el servidor y la app).
+# Puertos que Ivystock nunca toma (lista única, compartida con el servidor y la app).
 $PortRules = Get-Content (Join-Path $ResourceDir 'app\src\core\network\reserved-ports.json') -Raw -Encoding UTF8 | ConvertFrom-Json
 # Rangos que Windows reserva (Hyper-V, WSL, Docker): no se pueden usar aunque parezcan libres.
 $WindowsExcluded = @(& netsh.exe int ipv4 show excludedportrange protocol=tcp 2>$null |
     ForEach-Object { if ($_ -match '^\s*(\d+)\s+(\d+)') { [pscustomobject]@{ from = [int]$Matches[1]; to = [int]$Matches[2] } } })
 
-# Quién usa ese puerto según la lista, o $null si Inventra puede tomarlo.
+# Quién usa ese puerto según la lista, o $null si Ivystock puede tomarlo.
 function Get-PortReservation([int]$Port) {
     foreach ($r in $PortRules.reserved) { if ($Port -ge $r.from -and $Port -le $r.to) { return $r.use } }
     foreach ($r in $WindowsExcluded) { if ($Port -ge $r.from -and $Port -le $r.to) { return 'Reservado por Windows' } }
@@ -81,7 +83,7 @@ function Get-FreePort([int]$Start) {
     throw "No hay puertos libres desde $Start"
 }
 
-# Siguiente puerto para mover uno ocupado: desde el de Inventra por defecto, o después del actual.
+# Siguiente puerto para mover uno ocupado: desde el de Ivystock por defecto, o después del actual.
 function Get-NextPort([int]$Current, [int]$Default) {
     Get-FreePort ($(if ($Current -ge $Default) { $Current + 1 } else { $Default }))
 }
@@ -116,9 +118,54 @@ function Read-Env([string]$File) {
 
 $envFile = Join-Path $Paths.Secrets 'server.env'
 
+# ---------- 0. Instalación con el nombre anterior (Inventra) ----------
+# Si esta PC era la caja principal antes del cambio de nombre, sus datos, secretos y puertos se copian aquí.
+# La carpeta vieja nunca se modifica: si algo falla, se quitan los servicios nuevos y el programa anterior
+# vuelve a arrancar con sus datos como estaban.
+$OldState = Join-Path $OldDataDir 'master.json'
+$Migrating = (-not (Test-Path $Paths.State)) -and (Test-Path $OldState)
+
+function Undo-Migration {
+    Write-Warning 'Se deshace el paso de datos: el programa anterior queda como estaba.'
+    try {
+        if ($NoServices) {
+            if ($script:serverProcess) { Stop-Process $script:serverProcess -Force -ErrorAction SilentlyContinue }
+            if (Test-Path (Join-Path $Paths.Db 'postmaster.pid')) { & (Join-Path $Paths.Pg 'bin\pg_ctl.exe') stop -D $Paths.Db -m fast -w }
+        } else {
+            foreach ($s in 'IvystockServer', 'IvystockDB') {
+                if (Get-Service $s -ErrorAction SilentlyContinue) { Stop-Service $s -Force -ErrorAction SilentlyContinue; & sc.exe delete $s | Out-Null }
+            }
+            foreach ($s in 'InventraDB', 'InventraServer') { Start-Service $s -ErrorAction SilentlyContinue }
+        }
+        # La copia a medias se aparta (no se borra) para que el próximo intento empiece de cero.
+        if (Test-Path $Paths.Db) { Rename-Item $Paths.Db ('db-fallido-' + (Get-Date -Format 'yyyyMMdd-HHmmss')) }
+    } catch { Write-Warning "No se pudo deshacer del todo: $_" }
+}
+trap { if ($Migrating) { Undo-Migration }; break }
+
+if ($Migrating) {
+    Step "Pasando los datos de $OldDataDir a $DataDir (la carpeta anterior no se toca)"
+    if (-not $NoServices) {
+        foreach ($s in 'InventraServer', 'InventraDB') {
+            if (Get-Service $s -ErrorAction SilentlyContinue) { Stop-Service $s -Force }
+        }
+    }
+    if (Test-Path (Join-Path $Paths.Db 'PG_VERSION')) { throw "Ya hay una base de datos en $($Paths.Db): no se sobrescribe." }
+    # Base, secretos y respaldos. El servidor, PostgreSQL y el servicio se instalan nuevos; los registros
+    # viejos se quedan en su carpeta; master.json se escribe al final, solo si todo salió bien.
+    & robocopy.exe $OldDataDir $DataDir /E /R:2 /W:1 /NP /NFL /NDL /NJH /NJS `
+        /XD (Join-Path $OldDataDir 'server') (Join-Path $OldDataDir 'service') (Join-Path $OldDataDir 'pgsql') (Join-Path $OldDataDir 'logs') `
+        /XF $OldState (Join-Path $OldDataDir 'db\postmaster.pid')
+    if ($LASTEXITCODE -ge 8) { throw "No se pudieron copiar los datos de $OldDataDir (robocopy $LASTEXITCODE)" }
+    # Usuario y base pasan a llamarse ivystock (se renombran en el paso 1); la carpeta de datos es la nueva.
+    (Get-Content $envFile) | Where-Object { $_ -notmatch '^INVENTRA_HOME=' } |
+        ForEach-Object { $_ -creplace '://inventra:', '://ivystock:' -creplace '/inventra\?', '/ivystock?' } |
+        Set-Content $envFile -Encoding Ascii
+}
+
 # Se revisan los dos puertos elegidos antes de tocar nada.
 if ($NewApiPort -and $NewApiPort -eq $NewPgPort) { throw 'El servidor y la base de datos necesitan puertos distintos.' }
-# Un puerto que no cambia no se revisa: ya lo usa la propia Inventra.
+# Un puerto que no cambia no se revisa: ya lo usa la propia Ivystock.
 $confFile = Join-Path $Paths.Db 'postgresql.conf'
 $currentApi = if (Test-Path $envFile) { [int](Read-Env $envFile).PORT } else { 0 }
 $currentPg = if (Test-Path $confFile) { [int]((Select-String $confFile -Pattern '^port = (\d+)' | Select-Object -Last 1).Matches[0].Groups[1].Value) } else { 0 }
@@ -126,11 +173,11 @@ if ($NewApiPort -and $NewApiPort -ne $currentApi) { Assert-ChosenPort $NewApiPor
 if ($NewPgPort -and $NewPgPort -ne $currentPg) { Assert-ChosenPort $NewPgPort 'la base de datos' }
 
 $pgBin = Join-Path $Paths.Pg 'bin'
-$state = if (Test-Path $Paths.State) { Get-Content $Paths.State -Raw | ConvertFrom-Json } else { $null }
+$state = if (Test-Path $Paths.State) { Get-Content $Paths.State -Raw | ConvertFrom-Json } elseif ($Migrating) { Get-Content $OldState -Raw | ConvertFrom-Json } else { $null }
 
 # ---------- 1. PostgreSQL propio ----------
 if (-not (Test-Path (Join-Path $pgBin 'postgres.exe'))) {
-    Step 'Copiando PostgreSQL de Inventra'
+    Step 'Copiando PostgreSQL de Ivystock'
     Copy-Item (Join-Path $ResourceDir 'pgsql') $Paths.Pg -Recurse -Force
 }
 
@@ -152,7 +199,7 @@ if (-not (Test-Path (Join-Path $Paths.Db 'PG_VERSION'))) {
     $superPass = (Get-Content (Join-Path $Paths.Secrets 'postgres.pw') -Raw).Trim()
 }
 
-$pgService = Get-Service InventraDB -ErrorAction SilentlyContinue
+$pgService = Get-Service IvystockDB -ErrorAction SilentlyContinue
 & (Join-Path $pgBin 'pg_isready.exe') -h 127.0.0.1 -p $pgPort -q
 $pgRunning = $LASTEXITCODE -eq 0
 $oldPgPort = $pgPort
@@ -165,8 +212,8 @@ if ($NewPgPort -and $NewPgPort -ne $pgPort) {
 }
 if ($pgPort -ne $oldPgPort) {
     if (-not $NoServices) {
-        if (Get-Service InventraServer -ErrorAction SilentlyContinue) { Stop-Service InventraServer -Force }
-        if ($pgService -and $pgService.Status -eq 'Running') { Stop-Service InventraDB -Force }
+        if (Get-Service IvystockServer -ErrorAction SilentlyContinue) { Stop-Service IvystockServer -Force }
+        if ($pgService -and $pgService.Status -eq 'Running') { Stop-Service IvystockDB -Force }
     } elseif ($pgRunning) {
         Invoke-Checked (Join-Path $pgBin 'pg_ctl.exe') @('stop', '-D', $Paths.Db, '-w')
     }
@@ -181,11 +228,11 @@ if ($NoServices) {
     }
 } else {
     if (-not $pgService) {
-        Step 'Registrando el servicio InventraDB'
+        Step 'Registrando el servicio IvystockDB'
         Invoke-Checked icacls.exe @($DataDir, '/grant', '*S-1-5-20:(OI)(CI)M') | Out-Null
-        Invoke-Checked (Join-Path $pgBin 'pg_ctl.exe') @('register', '-N', 'InventraDB', '-D', $Paths.Db, '-S', 'auto', '-U', 'NT AUTHORITY\NetworkService')
+        Invoke-Checked (Join-Path $pgBin 'pg_ctl.exe') @('register', '-N', 'IvystockDB', '-D', $Paths.Db, '-S', 'auto', '-U', 'NT AUTHORITY\NetworkService')
     }
-    if ((Get-Service InventraDB).Status -ne 'Running') { Start-Service InventraDB }
+    if ((Get-Service IvystockDB).Status -ne 'Running') { Start-Service IvystockDB }
 }
 foreach ($i in 1..30) {
     & (Join-Path $pgBin 'pg_isready.exe') -h 127.0.0.1 -p $pgPort -q
@@ -203,21 +250,31 @@ function Invoke-Psql([string]$Sql) {
     } finally { Remove-Item Env:PGPASSWORD }
 }
 
+if ($Migrating) {
+    Step 'La base de datos y su usuario pasan a llamarse ivystock'
+    if (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = 'inventra'") { Invoke-Psql 'ALTER DATABASE inventra RENAME TO ivystock' | Out-Null }
+    if (Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = 'inventra'") { Invoke-Psql 'ALTER ROLE inventra RENAME TO ivystock' | Out-Null }
+    # Se vuelve a fijar la misma clave: renombrar un usuario puede invalidar su clave guardada.
+    $dbPass = [regex]::Match((Read-Env $envFile).DATABASE_URL, '^postgresql://[^:]+:([^@]+)@').Groups[1].Value
+    if (-not $dbPass) { throw 'No se encontró la clave de la base de datos en server.env' }
+    Invoke-Psql "ALTER ROLE ivystock PASSWORD '$dbPass'" | Out-Null
+}
+
 # ---------- 2. Configuración del servidor (una sola vez) ----------
 if (-not (Test-Path $envFile)) {
     Step 'Creando usuario de base de datos y configuración'
     $dbPass = New-Secret
-    if (-not (Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = 'inventra'")) {
-        Invoke-Psql "CREATE ROLE inventra LOGIN PASSWORD '$dbPass'" | Out-Null
+    if (-not (Invoke-Psql "SELECT 1 FROM pg_roles WHERE rolname = 'ivystock'")) {
+        Invoke-Psql "CREATE ROLE ivystock LOGIN PASSWORD '$dbPass'" | Out-Null
     } else {
-        Invoke-Psql "ALTER ROLE inventra PASSWORD '$dbPass'" | Out-Null
+        Invoke-Psql "ALTER ROLE ivystock PASSWORD '$dbPass'" | Out-Null
     }
-    if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = 'inventra'")) {
-        Invoke-Psql 'CREATE DATABASE inventra OWNER inventra' | Out-Null
+    if (-not (Invoke-Psql "SELECT 1 FROM pg_database WHERE datname = 'ivystock'")) {
+        Invoke-Psql 'CREATE DATABASE ivystock OWNER ivystock' | Out-Null
     }
     $apiPort = if ($state) { $state.apiPort } else { Get-FreePort $PortRules.defaults.api }
     @(
-        "DATABASE_URL=`"postgresql://inventra:$dbPass@127.0.0.1:$pgPort/inventra?schema=public`""
+        "DATABASE_URL=`"postgresql://ivystock:$dbPass@127.0.0.1:$pgPort/ivystock?schema=public`""
         "JWT_SECRET=`"$(New-Secret 48)`""
         "PORT=$apiPort"
         'HOST=0.0.0.0'
@@ -230,8 +287,8 @@ if (-not (Select-String -Path $envFile -Pattern '^CORS_ORIGIN=' -Quiet)) {
     Add-Content $envFile 'CORS_ORIGIN="http://tauri.localhost,https://tauri.localhost,tauri://localhost"' -Encoding Ascii
 }
 # El servidor usa esta carpeta para guardar un puerto nuevo si el suyo queda ocupado (ports.js).
-if (-not (Select-String -Path $envFile -Pattern '^INVENTRA_HOME=' -Quiet)) {
-    Add-Content $envFile "INVENTRA_HOME=`"$DataDir`"" -Encoding Ascii
+if (-not (Select-String -Path $envFile -Pattern '^IVYSTOCK_HOME=' -Quiet)) {
+    Add-Content $envFile "IVYSTOCK_HOME=`"$DataDir`"" -Encoding Ascii
 }
 $envVars = Read-Env $envFile
 if ($envVars.DATABASE_URL -notmatch "@127\.0\.0\.1:$pgPort/") {
@@ -245,7 +302,8 @@ $envVars = Read-Env $envFile
 $apiPort = [int]$envVars.PORT
 
 # ---------- 3. Versión del servidor ----------
-$current = if ($state) { $state.version } else { $null }
+# Al pasar del nombre anterior no hay versión previa a la cual volver aquí: la vuelta atrás es la carpeta vieja.
+$current = if ($state -and -not $Migrating) { $state.version } else { $null }
 $target = Join-Path $Paths.Servers $Version
 if (-not (Test-Path (Join-Path $target 'app\src\server.js'))) {
     Step "Copiando el servidor $Version"
@@ -288,14 +346,14 @@ function Invoke-DbTool([string]$Exe, [string[]]$Arguments) {
 }
 
 # ---------- 4. Servicio del servidor (WinSW) ----------
-$serviceExe = Join-Path $Paths.Service 'InventraServer.exe'
+$serviceExe = Join-Path $Paths.Service 'IvystockServer.exe'
 function Set-ServerVersion([string]$Dir) {
-    Copy-Item (Join-Path $ResourceDir 'winsw\InventraServer.exe') $serviceExe -Force -ErrorAction SilentlyContinue
+    Copy-Item (Join-Path $ResourceDir 'winsw\IvystockServer.exe') $serviceExe -Force -ErrorAction SilentlyContinue
     @"
 <service>
-  <id>InventraServer</id>
-  <name>Inventra Servidor</name>
-  <description>Servidor de Inventra para las cajas del local.</description>
+  <id>IvystockServer</id>
+  <name>Ivystock Servidor</name>
+  <description>Servidor de Ivystock para las cajas del local.</description>
   <executable>$Dir\node\node.exe</executable>
   <arguments>src\server.js</arguments>
   <workingdirectory>$Dir\app</workingdirectory>
@@ -305,7 +363,7 @@ function Set-ServerVersion([string]$Dir) {
   <logpath>$($Paths.Logs)</logpath>
   <log mode="roll-by-size"><sizeThreshold>10240</sizeThreshold><keepFiles>5</keepFiles></log>
 </service>
-"@ | Set-Content (Join-Path $Paths.Service 'InventraServer.xml') -Encoding UTF8
+"@ | Set-Content (Join-Path $Paths.Service 'IvystockServer.xml') -Encoding UTF8
 }
 
 function Start-Server([string]$Dir) {
@@ -314,20 +372,20 @@ function Start-Server([string]$Dir) {
         return
     }
     Set-ServerVersion $Dir
-    if (-not (Get-Service InventraServer -ErrorAction SilentlyContinue)) { Invoke-Checked $serviceExe @('install') }
-    Start-Service InventraServer
+    if (-not (Get-Service IvystockServer -ErrorAction SilentlyContinue)) { Invoke-Checked $serviceExe @('install') }
+    Start-Service IvystockServer
 }
 
 function Stop-Server {
     if ($NoServices) { if ($script:serverProcess) { Stop-Process $script:serverProcess -Force -ErrorAction SilentlyContinue }; return }
-    if (Get-Service InventraServer -ErrorAction SilentlyContinue) { Stop-Service InventraServer -Force }
+    if (Get-Service IvystockServer -ErrorAction SilentlyContinue) { Stop-Service IvystockServer -Force }
 }
 
 $backup = $null
 if ($current -and $current -ne $Version) {
     Step "Respaldando la base de datos antes de actualizar de $current a $Version"
     $backup = Join-Path $Paths.Backups ("antes-de-$Version-" + (Get-Date -Format 'yyyyMMdd-HHmmss') + '.dump')
-    Invoke-DbTool $pgDump @('-d', 'inventra', '-F', 'c', '-f', $backup)
+    Invoke-DbTool $pgDump @('-d', 'ivystock', '-F', 'c', '-f', $backup)
 }
 
 Stop-Server
@@ -340,7 +398,7 @@ try {
     if (-not $backup) { throw }
     Write-Warning "La actualización falló ($failure). Restaurando la versión $current y sus datos."
     Stop-Server
-    Invoke-DbTool $pgRestore @('-d', 'inventra', '--clean', '--if-exists', '--single-transaction', $backup)
+    Invoke-DbTool $pgRestore @('-d', 'ivystock', '--clean', '--if-exists', '--single-transaction', $backup)
     Start-Server (Join-Path $Paths.Servers $current)
     $alive = if (Test-Health) { 'funcionando' } else { 'SIN RESPONDER: revisa los registros' }
     throw "Actualización revertida a $current ($alive). Respaldo: $backup. Detalle: $failure"
@@ -350,8 +408,8 @@ if (-not $NoServices) {
     # La regla es para el programa del servidor y no para un puerto: si el servidor cambia de puerto
     # porque el suyo quedó ocupado, las cajas lo siguen encontrando sin tocar el firewall.
     Step 'Permitiendo el servidor en el firewall (redes privadas)'
-    & netsh.exe advfirewall firewall delete rule name="Inventra Servidor" | Out-Null
-    Invoke-Checked netsh.exe @('advfirewall', 'firewall', 'add', 'rule', 'name=Inventra Servidor', 'dir=in', 'action=allow', 'protocol=TCP', "program=$node", 'profile=private,domain') | Out-Null
+    & netsh.exe advfirewall firewall delete rule name="Ivystock Servidor" | Out-Null
+    Invoke-Checked netsh.exe @('advfirewall', 'firewall', 'add', 'rule', 'name=Ivystock Servidor', 'dir=in', 'action=allow', 'protocol=TCP', "program=$node", 'profile=private,domain') | Out-Null
 }
 
 # Se conservan la versión actual y la anterior, y los 5 respaldos más recientes.
@@ -360,7 +418,20 @@ Get-ChildItem $Paths.Backups -Filter *.dump | Sort-Object LastWriteTime -Descend
 
 [ordered]@{ version = $Version; previousVersion = $current; apiPort = $apiPort; pgPort = $pgPort; updatedAt = (Get-Date).ToString('o') } |
     ConvertTo-Json | Set-Content $Paths.State -Encoding UTF8
-Step "Listo: Inventra $Version escuchando en el puerto $apiPort"
+
+if ($Migrating) {
+    $Migrating = $false
+    if (-not $NoServices) {
+        # Ya funciona con el nombre nuevo: se quitan los servicios y reglas del nombre anterior.
+        # Sus datos quedan en la carpeta vieja como respaldo.
+        foreach ($s in 'InventraServer', 'InventraDB') { if (Get-Service $s -ErrorAction SilentlyContinue) { & sc.exe delete $s | Out-Null } }
+        foreach ($rule in 'Inventra Servidor', 'Inventra Descubrimiento', 'Inventra App') {
+            & netsh.exe advfirewall firewall delete rule name="$rule" | Out-Null
+        }
+    }
+    Step "Datos anteriores copiados. La carpeta $OldDataDir queda como respaldo."
+}
+Step "Listo: Ivystock $Version escuchando en el puerto $apiPort"
 Stop-Transcript | Out-Null
 # Éxito explícito: el código de salida no debe depender del último comando externo (p. ej. netsh).
 exit 0

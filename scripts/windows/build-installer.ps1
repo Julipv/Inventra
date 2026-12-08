@@ -1,4 +1,4 @@
-# Arma el instalador de Inventra: descarga (con caché y verificación) Node, PostgreSQL y WinSW,
+# Arma el instalador de Ivystock: descarga (con caché y verificación) Node, PostgreSQL y WinSW,
 # prepara el servidor en frontend\src-tauri\resources\server y ejecuta "tauri build".
 # Uso: powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1 [-SkipTauri]
 #Requires -Version 5.1
@@ -56,7 +56,7 @@ Get-ChildItem "$Out\pgsql\bin" -File | Where-Object Name -match '^(wx|stackbuild
 
 # WinSW: ejecuta el servidor como servicio de Windows.
 New-Item -ItemType Directory -Force -Path "$Out\winsw" | Out-Null
-Copy-Item (Get-Runtime 'winsw') "$Out\winsw\InventraServer.exe"
+Copy-Item (Get-Runtime 'winsw') "$Out\winsw\IvystockServer.exe"
 
 # Servidor: código, migraciones, dependencias de producción y Prisma (CLI + motores para migrar).
 $app = Join-Path $Out 'app'

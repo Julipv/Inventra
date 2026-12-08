@@ -212,7 +212,7 @@ async function main() {
   console.log(`Proveedores:      ${proveedores.length}`);
   console.log(`Clientes:         ${clientes.length}`);
 
-  console.log('\n[OK] Seed completado. Inventra listo para operar.');
+  console.log('\n[OK] Seed completado. Ivystock listo para operar.');
 }
 
 main()

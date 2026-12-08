@@ -23,17 +23,17 @@ const start = async () => {
   const { startBeacon } = require('./core/network/beacon');
   const listening = await listenWithFallback(app, PORT, HOST);
   server = listening.server;
-  logger.info({ port: listening.port, host: HOST }, `INVENTRA API escuchando en http://${HOST}:${listening.port}`);
+  logger.info({ port: listening.port, host: HOST }, `IVYSTOCK API escuchando en http://${HOST}:${listening.port}`);
   stopBeacon = startBeacon(listening.port);
 };
 
 start().catch((err) => {
-  logger.fatal({ err }, 'No se pudo iniciar el servidor de Inventra');
+  logger.fatal({ err }, 'No se pudo iniciar el servidor de Ivystock');
   process.exit(1);
 });
 
 const shutdown = async (signal, exitCode = 0) => {
-  logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Inventra...`);
+  logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Ivystock...`);
   stopBeacon();
   if (!server) process.exit(exitCode);
   server.close(async () => {

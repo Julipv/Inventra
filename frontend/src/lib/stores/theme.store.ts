@@ -3,7 +3,7 @@ import { browser } from "$app/environment";
 
 type ThemeName = "dark" | "light";
 // app.html lee esta misma clave antes del primer pintado para evitar el destello oscuro.
-const STORAGE_KEY = "inventra.theme";
+const STORAGE_KEY = "ivystock.theme";
 
 function storedTheme(): ThemeName {
   try {

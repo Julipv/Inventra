@@ -11,7 +11,7 @@
 		<header class="flex flex-wrap items-center justify-between gap-4">
 			<div class="flex items-center gap-3">
 				<img src={logo} alt="" class="size-10 object-contain" draggable="false" />
-				<h1 class="text-xl font-semibold tracking-tight">Información legal de Inventra</h1>
+				<h1 class="text-xl font-semibold tracking-tight">Información legal de Ivystock</h1>
 			</div>
 			<div class="flex gap-2 print:hidden">
 				<Button variant="ghost" onclick={() => history.back()}>

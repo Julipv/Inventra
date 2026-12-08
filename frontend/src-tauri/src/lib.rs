@@ -22,7 +22,7 @@ struct BeaconMessage {
     port: u16,
 }
 
-/// Abre el puerto de anuncios compartiéndolo (SO_REUSEADDR): otra ventana de Inventra u otro programa
+/// Abre el puerto de anuncios compartiéndolo (SO_REUSEADDR): otra ventana de Ivystock u otro programa
 /// que también escuche ahí no impide encontrar la caja principal.
 fn bind_beacon() -> std::io::Result<UdpSocket> {
     use socket2::{Domain, Protocol, Socket, Type};
@@ -50,7 +50,7 @@ fn listen(timeout_ms: u64) -> Result<Vec<MasterBeacon>, String> {
             .map_err(|e| e.to_string())?;
         let Ok((len, from)) = socket.recv_from(&mut buf) else { break };
         let Ok(msg) = serde_json::from_slice::<BeaconMessage>(&buf[..len]) else { continue };
-        if msg.app != "inventra" {
+        if msg.app != "ivystock" {
             continue;
         }
         // Una Master con varias tarjetas se anuncia varias veces: basta una por identificador.
@@ -70,7 +70,7 @@ async fn discover_masters(timeout_ms: u64) -> Result<Vec<MasterBeacon>, String> 
         .map_err(|e| e.to_string())?
 }
 
-/// Nombres de las redes conectadas que Windows tiene como "Pública": ahí el firewall bloquea a Inventra
+/// Nombres de las redes conectadas que Windows tiene como "Pública": ahí el firewall bloquea a Ivystock
 /// entre cajas (sus reglas son solo para redes privadas). None si no se puede saber (otro SO, error).
 #[tauri::command]
 async fn public_networks() -> Option<Vec<String>> {
@@ -156,7 +156,7 @@ struct MasterState {
     pg_port_moved_from: Option<u16>,
 }
 
-/// Lista única de puertos que Inventra nunca toma (la misma del servidor y del instalador).
+/// Lista única de puertos que Ivystock nunca toma (la misma del servidor y del instalador).
 const RESERVED_PORTS: &str = include_str!("../../../backend/src/core/network/reserved-ports.json");
 
 #[derive(serde::Deserialize)]
@@ -172,7 +172,7 @@ struct PortRules {
     reserved: Vec<PortRange>,
 }
 
-/// Programa dueño del puerto según la lista, o None si Inventra puede usarlo.
+/// Programa dueño del puerto según la lista, o None si Ivystock puede usarlo.
 fn reserved_by(port: u32) -> Option<String> {
     let rules: PortRules = serde_json::from_str(RESERVED_PORTS).ok()?;
     rules.reserved.into_iter().find(|r| (r.from..=r.to).contains(&port)).map(|r| r.used_by)
@@ -191,7 +191,7 @@ fn check_chosen_port(port: u32, what: &str) -> Result<(), String> {
 
 fn master_state_path() -> PathBuf {
     let base = std::env::var("ProgramData").unwrap_or_else(|_| r"C:\ProgramData".into());
-    PathBuf::from(base).join("Inventra").join("master.json")
+    PathBuf::from(base).join("Ivystock").join("master.json")
 }
 
 fn read_master_state() -> Option<MasterState> {
@@ -230,7 +230,7 @@ mod tests {
     #[test]
     #[ignore]
     fn provision_installed() {
-        let server = std::path::Path::new(r"\\?\C:\Program Files\Inventra\resources\server");
+        let server = std::path::Path::new(r"\\?\C:\Program Files\Ivystock\resources\server");
         super::run_provision(&server.join("provision-master.ps1"), server, "").unwrap();
     }
 
@@ -259,9 +259,20 @@ mod tests {
     #[test]
     fn ps_path_strips_verbatim_prefix() {
         use std::path::Path;
-        assert_eq!(super::ps_path(Path::new(r"\\?\C:\Program Files\Inventra")), r"C:\Program Files\Inventra");
+        assert_eq!(super::ps_path(Path::new(r"\\?\C:\Program Files\Ivystock")), r"C:\Program Files\Ivystock");
         assert_eq!(super::ps_path(Path::new(r"\\?\UNC\srv\share\x")), r"\\srv\share\x");
-        assert_eq!(super::ps_path(Path::new(r"C:\Program Files\Inventra")), r"C:\Program Files\Inventra");
+        assert_eq!(super::ps_path(Path::new(r"C:\Program Files\Ivystock")), r"C:\Program Files\Ivystock");
+    }
+
+    #[test]
+    fn copy_dir_copies_nested_folders() {
+        let base = std::env::temp_dir().join(format!("ivystock-copy-{}", std::process::id()));
+        let (from, to) = (base.join("a"), base.join("b"));
+        std::fs::create_dir_all(from.join("EBWebView").join("Default")).unwrap();
+        std::fs::write(from.join("EBWebView").join("Default").join("x.log"), "dato").unwrap();
+        super::copy_dir(&from, &to).unwrap();
+        assert_eq!(std::fs::read_to_string(to.join("EBWebView").join("Default").join("x.log")).unwrap(), "dato");
+        std::fs::remove_dir_all(&base).unwrap();
     }
 
     #[test]
@@ -278,7 +289,7 @@ mod tests {
 fn run_provision(script: &std::path::Path, server: &std::path::Path, extra: &str) -> Result<(), String> {
     let quote = |p: &std::path::Path| ps_path(p).replace('\'', "''");
     let elevated = encode_ps(&format!(
-        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'inventra-preparar-error.txt'; \
+        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'ivystock-preparar-error.txt'; \
          Remove-Item $e -ErrorAction SilentlyContinue; \
          try {{ & '{}' -ResourceDir '{}'{extra}; if ($LASTEXITCODE) {{ throw \"El script terminó con código $LASTEXITCODE\" }} }} \
          catch {{ ($_ | Out-String) | Set-Content -Path $e -Encoding UTF8; exit 1 }}",
@@ -286,7 +297,7 @@ fn run_provision(script: &std::path::Path, server: &std::path::Path, extra: &str
         quote(server)
     ));
     let launcher = encode_ps(&format!(
-        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'inventra-preparar-error.txt'; \
+        "$ProgressPreference = 'SilentlyContinue'; $e = Join-Path $env:ProgramData 'ivystock-preparar-error.txt'; \
          try {{ $p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -WindowStyle Hidden \
          -ArgumentList '-NoProfile','-ExecutionPolicy','Bypass','-EncodedCommand','{elevated}' }} \
          catch {{ [Console]::Error.WriteLine('No se aceptó el permiso de administrador.'); exit 5 }}; \
@@ -306,7 +317,7 @@ fn run_provision(script: &std::path::Path, server: &std::path::Path, extra: &str
     }
     let detail = String::from_utf8_lossy(&output.stderr).trim().to_string();
     Err(format!(
-        "No se pudo preparar la caja principal (código {}). {}Registro: C:\\ProgramData\\Inventra\\logs\\provision.log",
+        "No se pudo preparar la caja principal (código {}). {}Registro: C:\\ProgramData\\Ivystock\\logs\\provision.log",
         output.status.code().unwrap_or(-1),
         if detail.is_empty() { String::new() } else { format!("Detalle: {detail} ") }
     ))
@@ -361,7 +372,7 @@ async fn change_master_ports(app: tauri::AppHandle, api_port: u32, pg_port: u32)
     let server = app.path().resource_dir().map_err(|e| e.to_string())?.join("resources").join("server");
     let script = server.join("provision-master.ps1");
     if !script.exists() {
-        return Err("Esta instalación no trae el servidor de Inventra.".into());
+        return Err("Esta instalación no trae el servidor de Ivystock.".into());
     }
     let extra = format!(" -NewApiPort {api_port} -NewPgPort {pg_port}");
     tauri::async_runtime::spawn_blocking(move || run_provision(&script, &server, &extra))
@@ -371,7 +382,38 @@ async fn change_master_ports(app: tauri::AppHandle, api_port: u32, pg_port: u32)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
+/// Antes el programa se llamaba "Inventra": los datos de su ventana (sesión, ventas sin conexión pendientes,
+/// configuración) se copian una vez a la carpeta del nombre nuevo. La carpeta vieja no se toca.
+fn migrate_legacy_webview_data() {
+    let Some(base) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else { return };
+    let (old, new) = (base.join("com.inventra.app"), base.join("com.ivystock.app"));
+    if !old.is_dir() || new.exists() {
+        return;
+    }
+    // Se copia aparte y luego se renombra: una copia a medias no cuenta como hecha y se reintenta.
+    let partial = base.join("com.ivystock.app.copiando");
+    let _ = std::fs::remove_dir_all(&partial);
+    if copy_dir(&old, &partial).is_ok() {
+        let _ = std::fs::rename(&partial, &new);
+    }
+}
+
+fn copy_dir(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    std::fs::create_dir_all(to)?;
+    for entry in std::fs::read_dir(from)? {
+        let entry = entry?;
+        let target = to.join(entry.file_name());
+        if entry.file_type()?.is_dir() {
+            copy_dir(&entry.path(), &target)?;
+        } else {
+            std::fs::copy(entry.path(), target)?;
+        }
+    }
+    Ok(())
+}
+
 pub fn run() {
+    migrate_legacy_webview_data();
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_dialog::init())

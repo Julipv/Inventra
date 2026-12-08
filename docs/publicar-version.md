@@ -1,4 +1,4 @@
-# Publicar una versión de Inventra
+# Publicar una versión de Ivystock
 
 Cómo preparar y entregar una versión nueva. Por ahora el instalador no se publica en Releases: se entrega
 directamente a cada tienda (enlace de descarga, USB). Cualquiera puede compilarlo desde el código.
@@ -11,24 +11,24 @@ directamente a cada tienda (enlace de descarga, USB). Cualquiera puede compilarl
    ```powershell
    powershell -ExecutionPolicy Bypass -File scripts\windows\build-installer.ps1
    ```
-   Resultado: `frontend\src-tauri\target\release\bundle\nsis\Inventra_1.0.1_x64-setup.exe`.
+   Resultado: `frontend\src-tauri\target\release\bundle\nsis\Ivystock_1.0.1_x64-setup.exe`.
 3. Pruébalo en un PC o máquina virtual de prueba antes de entregarlo.
 4. Entrégalo a cada tienda.
 
 ## Cómo actualiza el cliente
 
-Cierra Inventra en cada caja y ejecuta el instalador nuevo encima del anterior. Empezar por la **caja principal**.
+Cierra Ivystock en cada caja y ejecuta el instalador nuevo encima del anterior. Empezar por la **caja principal**.
 
 - **Caja secundaria:** se reemplaza la app; sus ventas pendientes y su configuración se conservan.
-- **Caja principal:** antes de cambiar nada se respalda la base de datos en `C:\ProgramData\Inventra\backups`;
+- **Caja principal:** antes de cambiar nada se respalda la base de datos en `C:\ProgramData\Ivystock\backups`;
   luego se aplican las migraciones y se verifica que el servidor responda. Si algo falla, se restaura el respaldo,
-  vuelve la versión anterior y el instalador lo avisa. Registro en `C:\ProgramData\Inventra\logs\provision.log`.
+  vuelve la versión anterior y el instalador lo avisa. Registro en `C:\ProgramData\Ivystock\logs\provision.log`.
 
 ## Reglas para no perder datos
 
 - Las migraciones solo **agregan**. Para quitar o renombrar una columna: primero agrega la nueva y copia los datos
   en una versión; elimina la vieja en una versión posterior.
-- El instalador nunca borra `C:\ProgramData\Inventra` (ni al desinstalar).
+- El instalador nunca borra `C:\ProgramData\Ivystock` (ni al desinstalar).
 - PostgreSQL queda fijo en la versión 16: cambiar de versión mayor requiere un proceso de migración aparte.
 
 ## Pendiente

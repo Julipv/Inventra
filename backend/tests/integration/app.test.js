@@ -58,7 +58,7 @@ test('un token con tokenVersion anterior queda revocado', async () => {
   const stale = jwt.sign(
     { sub: admin.id, companyId: admin.companyId, role: admin.role, tv: 0 },
     process.env.JWT_SECRET,
-    { issuer: 'inventra-local', audience: 'inventra-desktop' },
+    { issuer: 'ivystock-local', audience: 'ivystock-desktop' },
   );
   assert.equal((await api(baseUrl, stale).get('/users')).body.code, 'SESSION_REVOKED');
 });

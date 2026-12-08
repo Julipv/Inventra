@@ -20,7 +20,7 @@ export interface QueuedSale {
 
 type Submit = (operations: Pick<QueuedSale, "idempotencyKey" | "type" | "data">[]) => Promise<SyncResult>;
 
-const STORAGE_KEY = "inventra.offlineQueue";
+const STORAGE_KEY = "ivystock.offlineQueue";
 const MAX_OPERATIONS_PER_CALL = 200;
 
 function read(): QueuedSale[] {

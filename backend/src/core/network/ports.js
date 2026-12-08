@@ -1,4 +1,4 @@
-// Puertos de la caja principal: si otro programa ocupa el puerto guardado, Inventra toma el
+// Puertos de la caja principal: si otro programa ocupa el puerto guardado, Ivystock toma el
 // siguiente libre y lo guarda, para no quedarse reintentando el mismo puerto ocupado.
 const fs = require('fs');
 const net = require('net');
@@ -13,7 +13,7 @@ const DEFAULTS = RESERVED.defaults;
 const APP_ENV = path.resolve(__dirname, '../../../.env');
 
 // Solo existe en la caja instalada (lo escribe provision-master.ps1); en desarrollo no se toca nada.
-const home = () => process.env.INVENTRA_HOME || null;
+const home = () => process.env.IVYSTOCK_HOME || null;
 const files = (dir) => ({
   serverEnv: path.join(dir, 'secrets', 'server.env'),
   pgConf: path.join(dir, 'db', 'postgresql.conf'),
@@ -65,12 +65,12 @@ const excludedRanges = () =>
         ),
       );
 
-// Programa (o reserva) dueño del puerto, si está en la lista de puertos que Inventra nunca toma.
+// Programa (o reserva) dueño del puerto, si está en la lista de puertos que Ivystock nunca toma.
 const reservedBy = (port, excluded = []) =>
   RESERVED.reserved.find((r) => port >= r.from && port <= r.to)?.use ??
   (excluded.some((r) => port >= r.from && port <= r.to) ? 'Reservado por Windows' : null);
 
-// Dónde empezar a buscar: el puerto por defecto de Inventra, o el siguiente al actual si ya está por encima.
+// Dónde empezar a buscar: el puerto por defecto de Ivystock, o el siguiente al actual si ya está por encima.
 const searchStart = (current, kind) => (current >= DEFAULTS[kind] ? current + 1 : DEFAULTS[kind]);
 
 const nextFreePort = async (from, host = '127.0.0.1', excluded = null) => {
@@ -121,7 +121,7 @@ const listenWithFallback = async (app, port, host) => {
   }
   const moved = await nextFreePort(searchStart(port, 'api'), host);
   const server = await listenOn(app, moved, host);
-  logger.warn({ from: port, to: moved }, `El puerto ${port} está ocupado por otro programa: Inventra usa ahora el ${moved}`);
+  logger.warn({ from: port, to: moved }, `El puerto ${port} está ocupado por otro programa: Ivystock usa ahora el ${moved}`);
   try {
     updateEnvFiles('PORT', moved);
     updateMaster({ apiPort: moved, apiPortMovedFrom: port, apiPortMovedAt: new Date().toISOString() });
@@ -133,18 +133,18 @@ const listenWithFallback = async (app, port, host) => {
 
 const sc = (...args) =>
   new Promise((resolve) => execFile('sc.exe', args, { windowsHide: true }, (_err, stdout) => resolve(String(stdout))));
-const dbState = async () => (/STATE\s*:\s*\d+\s+(\w+)/.exec(await sc('query', 'InventraDB')) || [])[1] || null;
+const dbState = async () => (/STATE\s*:\s*\d+\s+(\w+)/.exec(await sc('query', 'IvystockDB')) || [])[1] || null;
 
 const waitForDb = async (seconds) => {
   for (let i = 0; i < seconds; i++) {
     const state = await dbState();
-    if (state !== 'START_PENDING') return state; // null: no hay servicio InventraDB (prueba sin servicios)
+    if (state !== 'START_PENDING') return state; // null: no hay servicio IvystockDB (prueba sin servicios)
     await new Promise((r) => setTimeout(r, 1000));
   }
   return dbState();
 };
 
-// Antes de abrir la base de datos: si el servicio InventraDB no arrancó porque otro programa
+// Antes de abrir la base de datos: si el servicio IvystockDB no arrancó porque otro programa
 // ocupa su puerto, se mueve al siguiente libre (postgresql.conf, DATABASE_URL, master.json) y se arranca.
 const ensureDatabase = async () => {
   const dir = home();
@@ -158,10 +158,10 @@ const ensureDatabase = async () => {
     process.env.DATABASE_URL = setUrlPort(process.env.DATABASE_URL || '', moved);
     updateEnvFiles('DATABASE_URL', `"${process.env.DATABASE_URL}"`);
     updateMaster({ pgPort: moved, pgPortMovedFrom: port, pgPortMovedAt: new Date().toISOString() });
-    logger.warn({ from: port, to: moved }, `El puerto ${port} de la base de datos está ocupado: Inventra usa ahora el ${moved}`);
+    logger.warn({ from: port, to: moved }, `El puerto ${port} de la base de datos está ocupado: Ivystock usa ahora el ${moved}`);
   }
-  await sc('start', 'InventraDB');
-  if ((await waitForDb(30)) !== 'RUNNING') logger.error('La base de datos de Inventra no arrancó: revisa C:\\ProgramData\\Inventra\\logs');
+  await sc('start', 'IvystockDB');
+  if ((await waitForDb(30)) !== 'RUNNING') logger.error('La base de datos de Ivystock no arrancó: revisa C:\\ProgramData\\Ivystock\\logs');
 };
 
 module.exports = {

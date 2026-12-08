@@ -6,7 +6,7 @@ Versión 2026-12-07
 
 ## Identificación de la proveedora
 
-Inventra es un software creado por Julipv (https://github.com/Julipv), persona natural residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
+Ivystock es un software creado por Julipv (https://github.com/Julipv), persona natural residente en Colombia (en adelante, «la Autora» o «la Proveedora»), quien es la titular de todos los derechos sobre el software.
 
 Contacto: https://github.com/Julipv.
 
@@ -16,13 +16,13 @@ Esta política se expide conforme a la Ley Estatutaria 1581 de 2012, el Decreto 
 
 ## 2. Responsable del tratamiento
 
-Inventra se instala y funciona localmente en los equipos de cada establecimiento de comercio. Por eso, cada establecimiento que usa el software es el Responsable del Tratamiento de los datos personales que registra en él: decide qué datos recolecta, para qué los usa y cómo los protege.
+Ivystock se instala y funciona localmente en los equipos de cada establecimiento de comercio. Por eso, cada establecimiento que usa el software es el Responsable del Tratamiento de los datos personales que registra en él: decide qué datos recolecta, para qué los usa y cómo los protege.
 
 El establecimiento debe dar a conocer a los titulares su propia política de tratamiento, con su razón social, NIT, domicilio y canales de atención. Este documento describe el funcionamiento del software y sirve de base para esa política.
 
 ## 3. Papel de la Proveedora
 
-La Proveedora no recolecta, almacena ni consulta los datos personales que los establecimientos registran en Inventra, pues el software no le envía esa información.
+La Proveedora no recolecta, almacena ni consulta los datos personales que los establecimientos registran en Ivystock, pues el software no le envía esa información.
 
 Solo cuando un establecimiento autoriza expresamente un soporte técnico que implique acceder a sus equipos o a una copia de su base de datos, la Proveedora actúa como Encargada del Tratamiento: trata los datos únicamente para atender ese soporte, siguiendo las instrucciones del establecimiento, con reserva y confidencialidad, y elimina las copias que haya recibido al terminarlo.
 
@@ -52,7 +52,7 @@ Conforme al artículo 8 de la Ley 1581 de 2012, el titular tiene derecho a: a) c
 
 ## 8. Consultas y reclamos
 
-Los titulares ejercen sus derechos ante el establecimiento con el que se relacionaron, por los canales que este informe. Inventra permite al establecimiento consultar, actualizar y rectificar los datos de sus clientes para atender estas solicitudes.
+Los titulares ejercen sus derechos ante el establecimiento con el que se relacionaron, por los canales que este informe. Ivystock permite al establecimiento consultar, actualizar y rectificar los datos de sus clientes para atender estas solicitudes.
 
 Las consultas se responden en un término máximo de diez (10) días hábiles contados desde su recibo. Si no es posible atenderlas en ese término, se informará al titular el motivo y la nueva fecha de respuesta, que no podrá superar cinco (5) días hábiles adicionales.
 
@@ -62,13 +62,13 @@ La supresión no procede respecto de la información que el establecimiento deba
 
 ## 9. Medidas de seguridad del software
 
-Inventra guarda las contraseñas mediante una función de hash, controla el acceso por roles, limita los intentos de inicio de sesión, revoca las sesiones al cerrar sesión o cambiar la contraseña y registra en auditoría las operaciones relevantes. La información permanece en la base de datos local del establecimiento y las copias de respaldo quedan bajo su control.
+Ivystock guarda las contraseñas mediante una función de hash, controla el acceso por roles, limita los intentos de inicio de sesión, revoca las sesiones al cerrar sesión o cambiar la contraseña y registra en auditoría las operaciones relevantes. La información permanece en la base de datos local del establecimiento y las copias de respaldo quedan bajo su control.
 
 La seguridad física de los equipos, del sistema operativo, de la red y de las copias de respaldo corresponde al establecimiento.
 
 ## 10. Circulación de los datos
 
-Inventra no transfiere ni transmite los datos personales a la Proveedora ni a terceros. Cuando el establecimiento conecta varias cajas, la información circula solo entre sus propios equipos.
+Ivystock no transfiere ni transmite los datos personales a la Proveedora ni a terceros. Cuando el establecimiento conecta varias cajas, la información circula solo entre sus propios equipos.
 
 ## 11. Contacto
 

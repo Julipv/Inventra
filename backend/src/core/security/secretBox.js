@@ -6,7 +6,9 @@ const { getJwtSecret } = require('./tokens');
 
 const VERSION = 'v1';
 
-const key = () => Buffer.from(crypto.hkdfSync('sha256', getJwtSecret(), 'inventra', 'secret-box', 32));
+const key = (salt = 'ivystock') => Buffer.from(crypto.hkdfSync('sha256', getJwtSecret(), salt, 'secret-box', 32));
+// Lo cifrado antes del cambio de nombre usa la llave con el nombre anterior del programa.
+const LEGACY_SALT = 'inventra';
 
 const encrypt = (plain) => {
   const iv = crypto.randomBytes(12);
@@ -16,11 +18,13 @@ const encrypt = (plain) => {
 };
 
 // Devuelve null si el texto no se puede descifrar (llave distinta o dato alterado).
-const decrypt = (sealed) => {
+const decrypt = (sealed) => open(sealed, key()) ?? open(sealed, key(LEGACY_SALT));
+
+const open = (sealed, k) => {
   try {
     const [version, iv, tag, data] = String(sealed).split(':');
     if (version !== VERSION) return null;
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key(), Buffer.from(iv, 'base64'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', k, Buffer.from(iv, 'base64'));
     decipher.setAuthTag(Buffer.from(tag, 'base64'));
     return Buffer.concat([decipher.update(Buffer.from(data, 'base64')), decipher.final()]).toString('utf8');
   } catch {

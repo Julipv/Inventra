@@ -1,13 +1,13 @@
 # Soporte y mantenimiento
 
-Todo lo de la caja principal (Master) está en `C:\ProgramData\Inventra`:
+Todo lo de la caja principal (Master) está en `C:\ProgramData\Ivystock`:
 
 | Qué | Dónde |
 |---|---|
 | Puertos (API y base de datos) | `master.json` (`apiPort`, `pgPort`) |
 | Contraseñas generadas | `secrets\` (solo administradores de Windows) |
-| Base de datos | `db\` (servicio `InventraDB`) |
-| Servidor | `server\<versión>\` (servicio `InventraServer`) |
+| Base de datos | `db\` (servicio `IvystockDB`) |
+| Servidor | `server\<versión>\` (servicio `IvystockServer`) |
 | Respaldos automáticos (los 5 últimos) | `backups\` |
 | Registros | `logs\` (`provision.log` = instalación y actualizaciones) |
 
@@ -16,9 +16,9 @@ Todo lo de la caja principal (Master) está en `C:\ProgramData\Inventra`:
 En la Master, PowerShell **como administrador**:
 
 ```powershell
-$port = (Get-Content C:\ProgramData\Inventra\master.json | ConvertFrom-Json).pgPort
-$env:PGPASSWORD = Get-Content C:\ProgramData\Inventra\secrets\postgres.pw
-& "C:\ProgramData\Inventra\pgsql\bin\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d inventra -F c -f respaldo.dump
+$port = (Get-Content C:\ProgramData\Ivystock\master.json | ConvertFrom-Json).pgPort
+$env:PGPASSWORD = Get-Content C:\ProgramData\Ivystock\secrets\postgres.pw
+& "C:\ProgramData\Ivystock\pgsql\bin\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d ivystock -F c -f respaldo.dump
 ```
 
 Se puede hacer con el sistema encendido. Guarda `respaldo.dump` fuera del equipo (USB, nube privada).
@@ -29,20 +29,20 @@ Recomendado: uno al cierre de cada día.
 **Reemplaza todos los datos actuales** por los del archivo. Las cajas secundarias deben estar cerradas.
 
 ```powershell
-$port = (Get-Content C:\ProgramData\Inventra\master.json | ConvertFrom-Json).pgPort
-$env:PGPASSWORD = Get-Content C:\ProgramData\Inventra\secrets\postgres.pw
-Stop-Service InventraServer
-& "C:\ProgramData\Inventra\pgsql\bin\pg_restore.exe" -h 127.0.0.1 -p $port -U postgres -d inventra --clean --if-exists --single-transaction respaldo.dump
-Start-Service InventraServer
+$port = (Get-Content C:\ProgramData\Ivystock\master.json | ConvertFrom-Json).pgPort
+$env:PGPASSWORD = Get-Content C:\ProgramData\Ivystock\secrets\postgres.pw
+Stop-Service IvystockServer
+& "C:\ProgramData\Ivystock\pgsql\bin\pg_restore.exe" -h 127.0.0.1 -p $port -U postgres -d ivystock --clean --if-exists --single-transaction respaldo.dump
+Start-Service IvystockServer
 ```
 
 ## Actualizar, desinstalar, cambiar de equipo
 
-- **Actualizar:** cierra Inventra y ejecuta el instalador nuevo, primero en la Master. Respalda solo y, si algo
+- **Actualizar:** cierra Ivystock y ejecuta el instalador nuevo, primero en la Master. Respalda solo y, si algo
   falla, vuelve a la versión anterior con los datos intactos.
 - **Desinstalar:** quita la app, los servicios y las reglas de firewall. **Los datos quedan** en
-  `C:\ProgramData\Inventra`; reinstalar los vuelve a usar.
-- **Cambiar la Master de PC:** saca un respaldo, instala Inventra en el PC nuevo como *Caja principal* con los
+  `C:\ProgramData\Ivystock`; reinstalar los vuelve a usar.
+- **Cambiar la Master de PC:** saca un respaldo, instala Ivystock en el PC nuevo como *Caja principal* con los
   mismos datos de empresa, restaura el respaldo y vuelve a conectar las cajas secundarias.
 
 ## Recuperar un administrador
@@ -51,7 +51,7 @@ Si ningún administrador puede entrar. Se hace **en la caja principal**, con Pow
 Windows** (sin ese permiso no funciona, y así nadie más puede usarlo):
 
 ```powershell
-& "C:\Program Files\Inventra\resources\server\reset-admin.ps1"
+& "C:\Program Files\Ivystock\resources\server\reset-admin.ps1"
 ```
 
 Muestra los administradores, pide el usuario y la contraseña nueva (de 8 a 72 caracteres). La cuenta queda activa
@@ -70,7 +70,7 @@ La caja principal usa tres puertos:
 Las instalaciones anteriores conservan los suyos (por ejemplo 3000 y 5433). Los puertos en uso se ven en **Red › Esta caja**.
 
 **Si otro programa ocupa el puerto.** Al arrancar, si el puerto del servidor o de la base de datos está ocupado,
-Inventra toma el siguiente libre, lo guarda (`master.json`, `secrets\server.env`, `db\postgresql.conf`) y avisa
+Ivystock toma el siguiente libre, lo guarda (`master.json`, `secrets\server.env`, `db\postgresql.conf`) y avisa
 en **Red › Esta caja**. No se queda reintentando el puerto ocupado. Las cajas secundarias lo encuentran solas; una
 caja configurada a mano necesita la dirección nueva. La regla del firewall es para el programa del servidor, así
 que no hay que cambiarla.
@@ -79,7 +79,7 @@ que no hay que cambiarla.
 administrador de Windows, revisa que el puerto esté libre y permitido, y reinicia los servicios (unos segundos sin
 conexión). Solo hace falta si otro programa necesita justo esos puertos.
 
-**Puertos que Inventra nunca toma** (ni al elegir uno libre ni a mano). La lista está en
+**Puertos que Ivystock nunca toma** (ni al elegir uno libre ni a mano). La lista está en
 `backend/src/core/network/reserved-ports.json`; la usan el servidor, el instalador y la app. Además se saltan los
 rangos que Windows reserva (Hyper-V, WSL, Docker), que muestra `netsh int ipv4 show excludedportrange protocol=tcp`.
 
@@ -120,7 +120,7 @@ rangos que Windows reserva (Hyper-V, WSL, Docker), que muestra `netsh int ipv4 s
 | 15672 | RabbitMQ |
 | 19000–19002 | Expo |
 | 27017–27019 | MongoDB |
-| 41234 | Inventra: descubrimiento de cajas |
+| 41234 | Ivystock: descubrimiento de cajas |
 | 49152–65535 | Rango dinámico de Windows |
 
 **La búsqueda de cajas no funciona** ("el puerto 41234 está bloqueado"): otro programa lo tiene sin compartir.

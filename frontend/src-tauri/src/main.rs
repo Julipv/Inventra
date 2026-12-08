@@ -2,5 +2,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    inventra_app_lib::run()
+    ivystock_app_lib::run()
 }

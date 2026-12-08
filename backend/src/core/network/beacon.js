@@ -37,7 +37,7 @@ const startBeacon = (apiPort) => {
       if (!company) return;
       masterId = masterIdFor(company.id);
     }
-    const message = Buffer.from(JSON.stringify({ app: 'inventra', v: 1, masterId, port: apiPort }));
+    const message = Buffer.from(JSON.stringify({ app: 'ivystock', v: 1, masterId, port: apiPort }));
     for (const target of broadcastTargets()) socket.send(message, BEACON_PORT, target);
   };
 

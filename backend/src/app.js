@@ -110,7 +110,7 @@ app.use('/mail', mailRoutes);
 if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {
   app.get('/docs.json', (req, res) => res.json(buildSpec()));
   app.use('/docs', swaggerUi.serve, swaggerUi.setup(buildSpec(), {
-    customSiteTitle: 'Inventra API Docs',
+    customSiteTitle: 'Ivystock API Docs',
   }));
 }
 

@@ -1,6 +1,6 @@
 # Cómo contribuir
 
-¡Gracias por querer mejorar Inventra! Antes de empezar, lee [LICENCIAS.md](LICENCIAS.md): el código es
+¡Gracias por querer mejorar Ivystock! Antes de empezar, lee [LICENCIAS.md](LICENCIAS.md): el código es
 software libre bajo la AGPL-3.0.
 
 ## Reportar un error o pedir una mejora

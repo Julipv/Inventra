@@ -41,7 +41,7 @@
 		<header class="grid justify-items-center gap-3 text-center">
 			<img src={logo} alt="" class="size-14 object-contain" draggable="false" />
 			<div>
-				<h1 class="text-3xl font-semibold">Inventra</h1>
+				<h1 class="text-3xl font-semibold">Ivystock</h1>
 				<p class="text-fg-muted">Inicia sesión para abrir la caja</p>
 			</div>
 		</header>

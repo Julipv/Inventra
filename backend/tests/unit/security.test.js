@@ -18,7 +18,7 @@ const inProduction = (secret) => {
 };
 
 test('assertJwtSecret rechaza secretos faltantes, cortos o de ejemplo en producción', () => {
-  for (const secret of [undefined, 'short', 'inventra-dev-secret-change-me', 'replace-me-with-a-64-byte-hex-secret']) {
+  for (const secret of [undefined, 'short', 'ivystock-dev-secret-change-me', 'replace-me-with-a-64-byte-hex-secret']) {
     inProduction(secret);
     assert.throws(assertJwtSecret, Error);
   }

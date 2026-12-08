@@ -1,4 +1,4 @@
-# Multi-stage build para Inventra backend
+# Multi-stage build para Ivystock backend
 FROM node:22-alpine AS deps
 WORKDIR /app
 COPY package*.json ./

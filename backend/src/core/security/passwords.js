@@ -1,7 +1,7 @@
 const bcrypt = require('bcrypt');
 
 const SALT_ROUNDS = 10;
-const DUMMY_HASH = bcrypt.hashSync('inventra-dummy-password', SALT_ROUNDS);
+const DUMMY_HASH = bcrypt.hashSync('ivystock-dummy-password', SALT_ROUNDS);
 
 const hashPassword = (password) => bcrypt.hash(password, SALT_ROUNDS);
 

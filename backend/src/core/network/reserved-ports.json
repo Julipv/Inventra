@@ -1,5 +1,5 @@
 {
-  "_": "Puertos que Inventra nunca toma al elegir uno. Lista única: la leen el servidor (ports.js), el instalador (provision-master.ps1) y la app (lib.rs). Documentada en docs/soporte.md.",
+  "_": "Puertos que Ivystock nunca toma al elegir uno. Lista única: la leen el servidor (ports.js), el instalador (provision-master.ps1) y la app (lib.rs). Documentada en docs/soporte.md.",
   "defaults": { "api": 47300, "db": 47432 },
   "reserved": [
     { "from": 0, "to": 1023, "use": "Puertos del sistema" },
@@ -37,7 +37,7 @@
     { "from": 15672, "to": 15672, "use": "RabbitMQ" },
     { "from": 19000, "to": 19002, "use": "Expo" },
     { "from": 27017, "to": 27019, "use": "MongoDB" },
-    { "from": 41234, "to": 41234, "use": "Inventra: descubrimiento de cajas" },
+    { "from": 41234, "to": 41234, "use": "Ivystock: descubrimiento de cajas" },
     { "from": 49152, "to": 65535, "use": "Rango dinámico de Windows" }
   ]
 }

@@ -5,7 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
       try {
-        if (localStorage.getItem("inventra.theme") === "light") document.documentElement.dataset.theme = "light";
+        // Lo guardado cuando el programa se llamaba "Inventra" (sesión, cola sin conexión, configuración) pasa al nombre nuevo.
+        for (const k of Object.keys(localStorage)) {
+          if (!k.startsWith("inventra.")) continue;
+          const nuevo = "ivystock." + k.slice("inventra.".length);
+          if (localStorage.getItem(nuevo) === null) localStorage.setItem(nuevo, localStorage.getItem(k));
+          localStorage.removeItem(k);
+        }
+        if (localStorage.getItem("ivystock.theme") === "light") document.documentElement.dataset.theme = "light";
       } catch {}
     </script>
     %sveltekit.head%

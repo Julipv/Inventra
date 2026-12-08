@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const AppError = require('../errors/AppError');
 
-const DEV_SECRET = 'inventra-dev-secret-change-me';
+const DEV_SECRET = 'ivystock-dev-secret-change-me';
 const PLACEHOLDER_SECRETS = [DEV_SECRET, 'replace-me-with-a-64-byte-hex-secret'];
 const MIN_SECRET_LENGTH = 32;
 
@@ -35,16 +35,16 @@ const signAccessToken = (user) => {
 
   return jwt.sign(payload, getJwtSecret(), {
     expiresIn: process.env.JWT_EXPIRES_IN || '12h',
-    issuer: 'inventra-local',
-    audience: 'inventra-desktop',
+    issuer: 'ivystock-local',
+    audience: 'ivystock-desktop',
   });
 };
 
 const verifyAccessToken = (token) => {
   try {
     return jwt.verify(token, getJwtSecret(), {
-      issuer: 'inventra-local',
-      audience: 'inventra-desktop',
+      issuer: 'ivystock-local',
+      audience: 'ivystock-desktop',
     });
   } catch (error) {
     throw new AppError('Sesión inválida o expirada', 401);

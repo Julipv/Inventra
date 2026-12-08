@@ -2,7 +2,7 @@ import type { Customer } from "$lib/api";
 import type { Product } from "$lib/api/products";
 
 // Última copia del catálogo en la caja: con ella se vende si la Master no responde.
-const STORAGE_KEY = "inventra.catalogCache";
+const STORAGE_KEY = "ivystock.catalogCache";
 
 export interface CatalogCache {
   products: Product[];

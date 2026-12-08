@@ -2,7 +2,7 @@ import type { AuthUser } from "$lib/api/auth";
 
 // Usuarios que ya entraron en esta caja: permite entrar sin la Master.
 // Se guarda solo un verificador PBKDF2 con sal, nunca la contraseña.
-const STORAGE_KEY = "inventra.offlineUsers";
+const STORAGE_KEY = "ivystock.offlineUsers";
 const ITERATIONS = 150_000;
 
 interface Entry {
