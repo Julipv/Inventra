@@ -51,7 +51,7 @@ const validateMovementReferences = async (tx, { companyId, productId, userId, ro
 
 const REVIEW_FORBIDDEN = 'El usuario no tiene permisos para revisar este movimiento';
 
-const createMovement = ({ company_id, product_id, created_by, type, quantity, unit_price, allowed_roles, notes }) =>
+const createMovement = ({ company_id, product_id, created_by, type, quantity, unit_price, provider_id, update_cost, allowed_roles, notes }) =>
   runSerializable(async (tx) => {
     const user = await validateMovementReferences(tx, {
       companyId: company_id,
@@ -60,6 +60,9 @@ const createMovement = ({ company_id, product_id, created_by, type, quantity, un
       roles: allowed_roles,
       forbiddenMessage: 'El usuario no tiene permisos para crear este tipo de movimiento',
     });
+    if (provider_id && !(await tx.provider.findFirst({ where: { id: provider_id, companyId: company_id }, select: { id: true } }))) {
+      throw new AppError('El proveedor no existe o no pertenece a la empresa', 404);
+    }
     // Primera carga: sin existencias y sin ningún movimiento aplicado antes.
     const stock = await tx.inventoryStock.findUnique({
       where: { companyId_productId: { companyId: company_id, productId: product_id } },
@@ -85,6 +88,7 @@ const createMovement = ({ company_id, product_id, created_by, type, quantity, un
         type,
         quantity,
         unitPrice: unit_price ?? null,
+        providerId: provider_id ?? null,
         status,
         notes: notes || null,
       },
@@ -93,6 +97,10 @@ const createMovement = ({ company_id, product_id, created_by, type, quantity, un
     // Los movimientos pendientes no tocan el stock hasta ser aprobados.
     if (status === 'APPROVED') {
       await applyStockChange(tx, { companyId: company_id, productId: product_id, type, quantity });
+      // El costo del producto lo cambian los mismos roles que editan productos.
+      if (update_cost && MANAGER_ROLES.includes(user.role)) {
+        await tx.product.update({ where: { id: product_id }, data: { cost: unit_price } });
+      }
     }
 
     return movement;
@@ -140,6 +148,20 @@ const rejectMovement = ({ movementId, reviewedBy }) =>
     });
   });
 
+const getLastCost = async ({ companyId, productId, providerId }) => {
+  const last = providerId
+    ? await prisma.inventoryMovement.findFirst({
+      where: { companyId, productId, providerId, type: 'PURCHASE', status: 'APPROVED', unitPrice: { not: null } },
+      orderBy: { createdAt: 'desc' },
+      select: { unitPrice: true },
+    })
+    : null;
+  if (last) return { unitPrice: Number(last.unitPrice), source: 'provider' };
+  const product = await prisma.product.findFirst({ where: { id: productId, companyId }, select: { cost: true } });
+  if (!product) throw new AppError('El producto no existe o no pertenece a la empresa indicada', 404);
+  return { unitPrice: product.cost == null ? null : Number(product.cost), source: 'product' };
+};
+
 const getStock = (companyId) =>
   prisma.inventoryStock.findMany({
     where: { companyId, product: { isActive: true } },
@@ -149,6 +171,8 @@ const getStock = (companyId) =>
           name: true,
           code: true,
           unit: true,
+          cost: true,
+          providerId: true,
           // Sin movimientos aplicados + stock 0 = primera carga (ver resolveMovementStatus).
           _count: { select: { movements: { where: { status: 'APPROVED' } } } },
         },
@@ -175,5 +199,6 @@ module.exports = {
   approveMovement,
   rejectMovement,
   getPendingMovements,
+  getLastCost,
   getStock,
 };

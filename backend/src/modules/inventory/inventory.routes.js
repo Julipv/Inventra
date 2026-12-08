@@ -13,5 +13,6 @@ router.patch('/movement/:id/approve', inventoryController.approveMovement);
 router.patch('/movement/:id/reject', inventoryController.rejectMovement);
 router.get('/movements/pending', requireRoles(...MANAGER_ROLES), inventoryController.getPendingMovements);
 router.get('/stock', inventoryController.getStock);
+router.get('/last-cost', inventoryController.getLastCost);
 
 module.exports = router;

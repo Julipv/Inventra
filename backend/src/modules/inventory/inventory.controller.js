@@ -37,6 +37,14 @@ const getPendingMovements = async (req, res, next) => {
   }
 };
 
+const getLastCost = async (req, res, next) => {
+  try {
+    res.json({ status: 'success', data: await inventoryService.getLastCost(req.user.companyId, req.query) });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getStock = async (req, res, next) => {
   try {
     res.json({ status: 'success', data: await inventoryService.getStock(req.user.companyId) });
@@ -50,5 +58,6 @@ module.exports = {
   approveMovement,
   rejectMovement,
   getPendingMovements,
+  getLastCost,
   getStock,
 };

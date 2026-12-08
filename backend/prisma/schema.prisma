@@ -210,7 +210,8 @@ model Provider {
   phone String? // Teléfono de contacto opcional
   email String? // Email opcional
 
-  products Product[] // Relación inversa: Productos que este proveedor surte
+  products  Product[] // Relación inversa: Productos que este proveedor surte
+  movements InventoryMovement[] // Entradas de mercancía que trajo este proveedor
 }
 
 model Customer {
@@ -320,6 +321,10 @@ model InventoryMovement {
   saleId String?
   sale   Sale?   @relation(fields: [saleId], references: [id])
 
+  // Proveedor que trajo la mercancía (solo entradas por compra). Opcional.
+  providerId String?
+  provider   Provider? @relation(fields: [providerId], references: [id], onDelete: SetNull)
+
   type       InventoryMovementType
   quantity   Decimal                 @db.Decimal(12, 2)
   unitPrice  Decimal?                @db.Decimal(12, 2)
@@ -330,6 +335,7 @@ model InventoryMovement {
 
   @@index([companyId, createdAt])
   @@index([companyId, status])
+  @@index([productId, providerId])
 }
 
 model Sale {

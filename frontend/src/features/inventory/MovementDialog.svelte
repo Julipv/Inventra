@@ -2,12 +2,14 @@
 	import SearchInput from "$lib/components/ui/SearchInput.svelte";
 	import { ArrowRight, Minus, PencilLine, Plus } from "@lucide/svelte";
 	import { inventoryApi, type NewMovementType, type StockItem } from "$lib/api/inventory";
+	import { providersApi, type Provider } from "$lib/api/company";
+	import { MANAGER_ROLES } from "$lib/components/layout/nav";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Help from "$lib/components/ui/Help.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
-	import { UNIT_LABEL, errorMessage } from "$lib/format";
+	import { UNIT_LABEL, errorMessage, formatCOP } from "$lib/format";
 	import { appliesNow, previewStock, reasonsFor, type Direction } from "./movement";
 
 	let {
@@ -46,6 +48,12 @@
 	let submitting = $state(false);
 	// Existencia leída del servidor justo antes de guardar una corrección.
 	let liveQty = $state<number | null>(null);
+	// Entrada por compra: proveedor (opcional), de dónde salió el precio sugerido y si pasa a ser el costo.
+	let providers = $state<Provider[]>([]);
+	let providerId = $state("");
+	let priceSource = $state<"provider" | "product" | null>(null);
+	let updateCost = $state(true);
+	let costRequest = 0;
 
 	// Reinicia el formulario cada vez que se abre, con lo que venga preseleccionado desde la fila.
 	$effect(() => {
@@ -56,6 +64,12 @@
 		type = reasonsFor(mode ?? "in", role)[0]?.type ?? "PURCHASE";
 		notes = search = "";
 		error = null;
+		priceSource = null;
+		updateCost = true;
+		providersApi
+			.list()
+			.then((list) => (providers = list))
+			.catch(() => (providers = []));
 	});
 
 	const reasons = $derived(reasonsFor(direction, role));
@@ -70,6 +84,37 @@
 	const unit = $derived(product ? UNIT_LABEL[product.product.unit] : "");
 	const preview = $derived(previewStock(current, quantity, direction));
 	const finalType = $derived<NewMovementType>(direction === "set" ? (preview.change > 0 ? "ADJUSTMENT_IN" : "ADJUSTMENT_OUT") : type);
+	const isPurchase = $derived(finalType === "PURCHASE" && direction === "in");
+	const productCost = $derived(product && product.product.cost != null ? Number(product.product.cost) : null);
+	const canSetCost = $derived((MANAGER_ROLES as string[]).includes(role ?? ""));
+	const costChanged = $derived(unitPrice != null && unitPrice !== productCost);
+	const priceHint = $derived(
+		priceSource === "provider"
+			? "Lo último que cobró este proveedor. Cámbialo si subió o bajó."
+			: priceSource === "product"
+				? "El costo guardado del producto. Cámbialo si el precio cambió."
+				: "Lo que te cobraron por cada unidad (opcional).",
+	);
+
+	// Al elegir el producto se propone su proveedor habitual; se puede cambiar o dejar sin proveedor.
+	$effect(() => {
+		if (open) providerId = product?.product.providerId ?? "";
+	});
+
+	// Precio sugerido: lo último que cobró ese proveedor por el producto, o su costo guardado.
+	$effect(() => {
+		if (!open || !isPurchase || !product) return;
+		const request = ++costRequest;
+		inventoryApi
+			.lastCost(product.productId, providerId || undefined)
+			.then((r) => {
+				if (request !== costRequest) return;
+				unitPrice = r.unitPrice;
+				priceSource = r.unitPrice == null ? null : r.source;
+			})
+			.catch(() => {});
+	});
+
 	const firstLoad = $derived(current === 0 && product?.product._count?.movements === 0);
 	const applies = $derived(appliesNow({ type: finalType, autoApplies, firstLoad }));
 	const term = $derived(search.trim().toLowerCase());
@@ -111,7 +156,9 @@
 				product_id: product.productId,
 				type: finalType,
 				quantity: Math.abs(preview.change),
-				unit_price: finalType === "PURCHASE" && unitPrice != null ? unitPrice : undefined,
+				unit_price: isPurchase && unitPrice != null ? unitPrice : undefined,
+				provider_id: isPurchase && providerId ? providerId : undefined,
+				update_cost: isPurchase && canSetCost && costChanged && updateCost ? true : undefined,
 				notes: notes.trim() || undefined,
 			});
 			open = false;
@@ -185,16 +232,37 @@
 			</fieldset>
 		{/if}
 
+		{#if isPurchase && product}
+			<Field label="¿Quién trajo la mercancía?" hint="Elige un proveedor registrado o déjalo sin proveedor.">
+				<select bind:value={providerId} class="input">
+					<option value="">Sin proveedor</option>
+					{#each providers as p (p.id)}
+						<option value={p.id}>{p.name}</option>
+					{/each}
+				</select>
+			</Field>
+		{/if}
+
 		<div class="grid gap-4 sm:grid-cols-2">
 			<Field label={quantityLabel}>
 				<input bind:value={quantity} type="number" min="0" step="0.01" required class="input text-lg tabular-nums" />
 			</Field>
-			{#if finalType === "PURCHASE" && direction === "in"}
-				<Field label="Costo por unidad (opcional)">
+			{#if isPurchase}
+				<Field label="Precio de compra por unidad" hint={priceHint}>
 					<input bind:value={unitPrice} type="number" min="0" step="any" class="input tabular-nums" />
 				</Field>
 			{/if}
 		</div>
+
+		{#if isPurchase && product && canSetCost && costChanged && unitPrice != null}
+			<label class="flex items-start gap-2 text-sm">
+				<input type="checkbox" bind:checked={updateCost} class="mt-1" />
+				<span>
+					Guardar {formatCOP(unitPrice)} como costo del producto
+					<span class="block text-fg-muted">Ahora: {productCost == null ? "sin costo" : formatCOP(productCost)}. Así la ganancia se calcula con el precio nuevo.</span>
+				</span>
+			</label>
+		{/if}
 
 		{#if product}
 			<div class="preview" class:bad={quantity != null && preview.after < 0} aria-live="polite">
