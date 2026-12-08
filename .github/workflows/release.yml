@@ -99,12 +99,23 @@ jobs:
         run: |
           $version = (Get-Content frontend/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
           $notes = @"
-          Ivystock $version para Windows 10 u 11 de 64 bits.
+          ## Ivystock $version
+          **Requisitos:** Windows 10 u 11 de 64 bits.
 
-          Descarga **Ivystock-Setup.exe** (abajo, en *Assets*) e instálalo encima de la versión anterior, empezando por la caja principal: antes de actualizar se respalda la base de datos y, si algo falla, vuelve sola a la versión anterior.
+          ### Para actualizar
+          Instala encima de la versión que ya tienes, empezando por la caja principal y después las demás. Tu información se conserva: antes de actualizar se hace un respaldo y, si algo falla, vuelve sola a la versión anterior.
 
-          Cambios: ver [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$env:TAG/CHANGELOG.md).
+          ### Para instalar por primera vez
+          1. Descarga **Ivystock-Setup.exe** (abajo, en *Assets*).
+          2. Ábrelo y sigue los pasos. Si Windows muestra "Windows protegió su PC", pulsa **Más información → Ejecutar de todas formas**.
+          3. Al abrir Ivystock por primera vez, crea tu negocio y tu usuario administrador.
+
+          ### Qué cambia
+          Ver [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/$env:TAG/CHANGELOG.md).
+
+          <details><summary>Verificación del archivo (opcional)</summary>
 
           SHA-256 de Ivystock-Setup.exe: ``$env:SHA256``
+          </details>
           "@
           gh release create $env:TAG Ivystock-Setup.exe --title "Ivystock $version" --notes $notes --target $env:GITHUB_SHA --latest

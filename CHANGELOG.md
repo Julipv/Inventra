@@ -46,6 +46,9 @@ conexión pendientes de cada caja también pasan al nombre nuevo.
 - Red › Esta caja: puertos en uso y "Cambiar puerto" para administradores (con aviso y confirmación)
 - Búsqueda de cajas más robusta (puerto 41234 compartido) y mensaje claro para escribir la dirección a mano
 - Menú lateral: el grupo Admin se puede cerrar aunque estés en una de sus pantallas
+- Entrada de mercancía con proveedor (registrado o ninguno) y precio de compra sugerido, con opción de actualizar el costo
+- Respaldos desde la app: hacer, copiar a USB y restaurar con doble confirmación; automáticos opcionales cada semana,
+  15 días o mes, con aviso al iniciar sesión
 
 ## Historial interno
 
