@@ -3,6 +3,7 @@
 	import { resolve } from "$app/paths";
 	import { reportsApi, type InventorySummary, type LowStockItem, type SalesByDayPoint } from "$lib/api/reports";
 	import ListState from "$lib/components/ui/ListState.svelte";
+	import BackupNotice from "$lib/components/BackupNotice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import { ArrowLeftRight, Receipt, ShoppingCart } from "@lucide/svelte";
 	import { ADMIN_ROLES, hasRole } from "$lib/components/layout/nav";
@@ -63,6 +64,7 @@
 </script>
 
 <div class="mx-auto grid max-w-6xl gap-4">
+	<BackupNotice />
 	<ListState {loading} {error} onretry={load} empty={false} emptyText="">
 		<div class="grid gap-4 lg:grid-cols-6">
 			<section class="slab hero relative overflow-hidden p-7 lg:col-span-3 lg:row-span-2" aria-label="Ventas de hoy">

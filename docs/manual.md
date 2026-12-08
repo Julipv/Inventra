@@ -89,6 +89,6 @@ ajusta solo) o lo rechaza con un motivo.
   correo del negocio). Los comprobantes salen de ese correo con el nombre de la empresa. La caja principal necesita internet; si falla, la venta queda igual y se puede
   reenviar desde *Ventas*. Los envíos quedan en **Auditoría** (a quién y cuándo, sin el contenido).
 - **Red → Conectar caja:** genera el código de 6 dígitos para una caja nueva (ver [instalacion.md](instalacion.md)).
-- **Respaldo:** comando para sacar una copia de la base de datos. Hazlo seguido y guárdala fuera del equipo
-  (ver [soporte.md](soporte.md)).
+- **Respaldo:** botón *Hacer respaldo ahora*, *Guardar copia en…* (a una memoria USB, desde la caja principal) y
+  *Restaurar* con confirmación; antes de restaurar se guarda solo el estado actual (ver [soporte.md](soporte.md)).
 - **Configuración:** conexión con el servidor, tema claro u oscuro y *Acerca de y legal*.

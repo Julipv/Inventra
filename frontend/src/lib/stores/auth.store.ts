@@ -75,6 +75,7 @@ export const authStore = {
     try {
       await authApi.logout();
     } finally {
+      sessionStorage.removeItem("ivystock.backupNotice.closed"); // el aviso de respaldo vuelve al iniciar sesión
       state.set({ ...initial, status: "unauthenticated" });
     }
   },

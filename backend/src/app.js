@@ -22,6 +22,7 @@ const countsRoutes = require('./modules/counts/counts.routes');
 const cashRoutes = require('./modules/cash/cash.routes');
 const customersRoutes = require('./modules/customers/customers.routes');
 const providersRoutes = require('./modules/providers/providers.routes');
+const backupsRoutes = require('./modules/backups/backups.routes');
 const reportsRoutes = require('./modules/reports/reports.routes');
 const auditRoutes = require('./modules/audit/audit.routes');
 const mailRoutes = require('./modules/mail/mail.routes');
@@ -105,6 +106,7 @@ app.use('/providers', providersRoutes);
 app.use('/reports', reportsRoutes);
 app.use('/audit', auditRoutes);
 app.use('/mail', mailRoutes);
+app.use('/backups', backupsRoutes);
 
 // Documentación OpenAPI / Swagger UI (solo fuera de producción o con ENABLE_SWAGGER).
 if (process.env.NODE_ENV !== 'production' || process.env.ENABLE_SWAGGER === 'true') {

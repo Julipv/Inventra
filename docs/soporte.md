@@ -8,31 +8,36 @@ Todo lo de la caja principal (Master) está en `C:\ProgramData\Ivystock`:
 | Contraseñas generadas | `secrets\` (solo administradores de Windows) |
 | Base de datos | `db\` (servicio `IvystockDB`) |
 | Servidor | `server\<versión>\` (servicio `IvystockServer`) |
-| Respaldos automáticos (los 5 últimos) | `backups\` |
+| Respaldos (hechos en la app y antes de actualizar) | `backups\` |
 | Registros | `logs\` (`provision.log` = instalación y actualizaciones) |
 
-## Respaldo manual
+## Respaldos (desde la app)
 
-En la Master, PowerShell **como administrador**:
+En **Administración → Respaldo** (solo administradores), sin PowerShell:
 
-```powershell
-$port = (Get-Content C:\ProgramData\Ivystock\master.json | ConvertFrom-Json).pgPort
-$env:PGPASSWORD = Get-Content C:\ProgramData\Ivystock\secrets\postgres.pw
-& "C:\ProgramData\Ivystock\pgsql\bin\pg_dump.exe" -h 127.0.0.1 -p $port -U postgres -d ivystock -F c -f respaldo.dump
-```
+- **Hacer respaldo ahora:** guarda una copia de toda la base en `backups\`. Se puede con el sistema encendido.
+- **Guardar copia en…** (en la caja principal): copia un respaldo a otra carpeta o a una memoria USB. Hazlo seguido:
+  si el equipo se daña, esa copia es la que salva la información.
+- **Restaurar:** pide escribir RESTAURAR para confirmar. Antes guarda solo un respaldo del estado actual
+  ("Antes de restaurar"); la restauración es en una sola transacción, así que si falla, los datos quedan como estaban.
 
-Se puede hacer con el sistema encendido. Guarda `respaldo.dump` fuera del equipo (USB, nube privada).
-Recomendado: uno al cierre de cada día.
+**Respaldo automático:** desactivado por defecto; se puede poner cada semana, cada 15 días o cada mes, guardando los
+últimos N (4 por defecto, se borra el automático más viejo). Lo hace el servidor de la caja principal, que revisa al
+arrancar y cada 3 horas. La configuración queda en `backupsutomatico.json`. Además, el instalador hace uno antes de
+cada actualización (guarda los 5 últimos). Los hechos con el botón nunca se borran solos.
+Al entrar, administradores y supervisores ven en el inicio un aviso con la opción elegida y la fecha del último
+respaldo; si está desactivado, el aviso sale en amarillo y no se puede cerrar.
 
-## Restaurar un respaldo
+### Restaurar un archivo traído de otro PC (técnico)
 
-**Reemplaza todos los datos actuales** por los del archivo. Las cajas secundarias deben estar cerradas.
+Para cambiar la Master de PC: copia el `.dump` a `C:\ProgramData\Ivystockackups` del PC nuevo y restáuralo
+desde la app. Si la app no abre, en PowerShell **como administrador** (reemplaza todos los datos actuales):
 
 ```powershell
 $port = (Get-Content C:\ProgramData\Ivystock\master.json | ConvertFrom-Json).pgPort
 $env:PGPASSWORD = Get-Content C:\ProgramData\Ivystock\secrets\postgres.pw
 Stop-Service IvystockServer
-& "C:\ProgramData\Ivystock\pgsql\bin\pg_restore.exe" -h 127.0.0.1 -p $port -U postgres -d ivystock --clean --if-exists --single-transaction respaldo.dump
+& "C:\ProgramData\Ivystock\pgsqlin\pg_restore.exe" -h 127.0.0.1 -p $port -U postgres -d ivystock --clean --if-exists --single-transaction respaldo.dump
 Start-Service IvystockServer
 ```
 

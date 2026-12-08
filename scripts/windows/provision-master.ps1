@@ -412,9 +412,10 @@ if (-not $NoServices) {
     Invoke-Checked netsh.exe @('advfirewall', 'firewall', 'add', 'rule', 'name=Ivystock Servidor', 'dir=in', 'action=allow', 'protocol=TCP', "program=$node", 'profile=private,domain') | Out-Null
 }
 
-# Se conservan la versión actual y la anterior, y los 5 respaldos más recientes.
+# Se conservan la versión actual y la anterior, y los 5 respaldos de actualización más recientes
+# (los que se hacen desde la app se manejan allí).
 Get-ChildItem $Paths.Servers -Directory | Where-Object { $_.Name -notin @($Version, $current) } | Remove-Item -Recurse -Force
-Get-ChildItem $Paths.Backups -Filter *.dump | Sort-Object LastWriteTime -Descending | Select-Object -Skip 5 | Remove-Item -Force
+Get-ChildItem $Paths.Backups -Filter 'antes-de-*.dump' | Where-Object Name -notlike 'antes-de-restaurar-*' | Sort-Object LastWriteTime -Descending | Select-Object -Skip 5 | Remove-Item -Force
 
 [ordered]@{ version = $Version; previousVersion = $current; apiPort = $apiPort; pgPort = $pgPort; updatedAt = (Get-Date).ToString('o') } |
     ConvertTo-Json | Set-Content $Paths.State -Encoding UTF8

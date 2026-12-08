@@ -128,6 +128,35 @@ async fn save_pdf(app: tauri::AppHandle, file_name: String, bytes: Vec<u8>) -> R
     Ok(Some(path.display().to_string()))
 }
 
+/// Copia un respaldo de la caja principal a donde la persona elija (otra carpeta o una memoria USB).
+#[tauri::command]
+async fn save_backup_copy(app: tauri::AppHandle, name: String) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+    // Solo un nombre de archivo, nunca una ruta.
+    let valid = name.ends_with(".dump")
+        && !name.starts_with('.')
+        && name.chars().all(|c| c.is_ascii_alphanumeric() || "._-".contains(c));
+    if !valid {
+        return Err("Nombre de respaldo no válido".into());
+    }
+    let base = std::env::var_os("PROGRAMDATA").ok_or("No se encontró la carpeta de datos de Windows")?;
+    let source = PathBuf::from(base).join("Ivystock").join("backups").join(&name);
+    if !source.is_file() {
+        return Err("Ese respaldo no está en este computador: abre esta pantalla en la caja principal.".into());
+    }
+    let picked = app
+        .dialog()
+        .file()
+        .set_file_name(&name)
+        .add_filter("Respaldo de Ivystock", &["dump"])
+        .blocking_save_file();
+    let Some(path) = picked.and_then(|p| p.into_path().ok()) else {
+        return Ok(None);
+    };
+    std::fs::copy(&source, &path).map_err(|e| format!("No se pudo copiar el respaldo: {e}"))?;
+    Ok(Some(path.display().to_string()))
+}
+
 /// Abre el Explorador con el archivo seleccionado (p. ej. el PDF recién guardado).
 #[tauri::command]
 fn reveal_file(path: String) -> Result<(), String> {
@@ -425,6 +454,7 @@ pub fn run() {
             public_networks,
             open_network_settings,
             save_pdf,
+            save_backup_copy,
             reveal_file
         ])
         .run(tauri::generate_context!())

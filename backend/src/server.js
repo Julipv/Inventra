@@ -13,6 +13,7 @@ const HOST = process.env.HOST || '0.0.0.0';
 
 let server;
 let stopBeacon = () => {};
+let stopBackups = () => {};
 let prisma;
 
 const start = async () => {
@@ -25,6 +26,7 @@ const start = async () => {
   server = listening.server;
   logger.info({ port: listening.port, host: HOST }, `IVYSTOCK API escuchando en http://${HOST}:${listening.port}`);
   stopBeacon = startBeacon(listening.port);
+  stopBackups = require('./modules/backups/backups.service').startAuto();
 };
 
 start().catch((err) => {
@@ -35,6 +37,7 @@ start().catch((err) => {
 const shutdown = async (signal, exitCode = 0) => {
   logger.info({ signal }, `Señal ${signal} recibida. Cerrando servidor de Ivystock...`);
   stopBeacon();
+  stopBackups();
   if (!server) process.exit(exitCode);
   server.close(async () => {
     await prisma?.$disconnect();
