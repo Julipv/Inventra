@@ -18,7 +18,7 @@ app de escritorio. Los pasos están en el [README](README.md#desarrollo).
 
 ## Enviar cambios
 
-1. Haz un fork y crea una rama desde `main` (`feat/…`, `fix/…`, `docs/…`).
+1. Haz un fork y crea una rama desde `dev` (`feat/…`, `fix/…`, `docs/…`).
 2. Mantén el estilo del código: tabulaciones en Svelte, nombres en inglés, textos de la interfaz y
    comentarios en español claro. No reformatees archivos que no cambias.
 3. Agrega o actualiza pruebas. Antes de enviar, corre:
@@ -29,7 +29,13 @@ app de escritorio. Los pasos están en el [README](README.md#desarrollo).
 4. Si cambias la base de datos, agrega una migración nueva en `backend/prisma/migrations/`. Las
    migraciones solo **agregan**: nunca borres ni renombres columnas en la misma versión
    (ver [docs/publicar-version.md](docs/publicar-version.md)).
-5. Abre el pull request contra `main` explicando qué cambia y cómo lo probaste.
+5. Abre el pull request contra `dev` explicando qué cambia y cómo lo probaste.
+
+## Ramas
+
+- `dev`: aquí llegan todos los cambios, por pull request desde una rama de trabajo.
+- `main`: solo la versión publicada. Pasa de `dev` a `main` al sacar una versión nueva, con su etiqueta
+  (`v1.0.1`, `v1.1.0`…), como explica [docs/publicar-version.md](docs/publicar-version.md).
 
 ## Licencia de tus contribuciones
 
