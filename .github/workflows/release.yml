@@ -35,8 +35,8 @@ jobs:
         shell: pwsh
         run: |
           $version = (Get-Content frontend/src-tauri/tauri.conf.json -Raw | ConvertFrom-Json).version
-          # La etiqueta es v<versión>, con un sufijo opcional (v1.0.1, v1.0.1-ivystock).
-          if ($env:TAG -notmatch "^v$([regex]::Escape($version))(-.+)?$") {
+          # La etiqueta es v<versión> o ivystock-<versión>, con un sufijo opcional (v1.0.1, ivystock-1.0.0).
+          if ($env:TAG -notmatch "^(v|ivystock-)$([regex]::Escape($version))(-.+)?$") {
             throw "La etiqueta $env:TAG no corresponde a la versión $version de tauri.conf.json. Sube la versión primero."
           }
 
