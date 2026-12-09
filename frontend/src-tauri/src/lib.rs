@@ -407,6 +407,14 @@ async fn provision_master(app: tauri::AppHandle) -> Result<Option<MasterState>, 
         .ok_or_else(|| "La preparación terminó sin datos del servidor".into())
 }
 
+/// true una sola vez si el desinstalador dejó la marca "reinstalar" (se desinstaló conservando los datos):
+/// la app vuelve al asistente inicial para elegir entre recuperar el acceso o empezar de cero.
+#[tauri::command]
+fn take_reinstall_mark() -> bool {
+    let Some(base) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else { return false };
+    std::fs::remove_file(base.join("com.ivystock.app").join("reinstalar")).is_ok()
+}
+
 /// Puertos con los que trabaja esta caja principal (None si esta PC no es Master).
 #[tauri::command]
 fn master_state() -> Option<MasterState> {
@@ -442,13 +450,15 @@ async fn change_master_ports(app: tauri::AppHandle, api_port: u32, pg_port: u32)
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 /// Antes el programa se llamaba "Inventra": los datos de su ventana (sesión, ventas sin conexión pendientes,
-/// configuración) se copian una vez a la carpeta del nombre nuevo. La carpeta vieja no se toca.
+/// configuración) pasan una vez a la carpeta del nombre nuevo. Se mueven, no se copian: una copia vieja que
+/// quedara volvería a aparecer después de desinstalar con "borrar datos" y apuntaría a una Master que ya no existe.
 fn migrate_legacy_webview_data() {
     let Some(base) = std::env::var_os("LOCALAPPDATA").map(PathBuf::from) else { return };
     let (old, new) = (base.join("com.inventra.app"), base.join("com.ivystock.app"));
-    if !old.is_dir() || new.exists() {
+    if !old.is_dir() || new.exists() || std::fs::rename(&old, &new).is_ok() {
         return;
     }
+    // No se pudo mover (p. ej. Inventra sigue abierto): se copia y la carpeta vieja queda para el desinstalador.
     // Se copia aparte y luego se renombra: una copia a medias no cuenta como hecha y se reintenta.
     let partial = base.join("com.ivystock.app.copiando");
     let _ = std::fs::remove_dir_all(&partial);
@@ -480,6 +490,7 @@ pub fn run() {
             discover_masters,
             provision_master,
             master_state,
+            take_reinstall_mark,
             change_master_ports,
             public_networks,
             open_network_settings,

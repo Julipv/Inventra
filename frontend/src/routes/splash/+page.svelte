@@ -7,7 +7,7 @@
 	import Field from "$lib/components/ui/Field.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { configService } from "$lib/services/config";
-	import { startup } from "$features/splash/services/startup";
+	import { setUpAgain, startup } from "$features/splash/services/startup";
 	import { splashStore } from "$features/splash/stores/splash.store";
 
 	let editingServer = $state(false);
@@ -64,7 +64,8 @@
 						</div>
 					</form>
 				{:else}
-					<div class="flex justify-end gap-2">
+					<div class="flex flex-wrap justify-end gap-2">
+						<Button variant="ghost" onclick={setUpAgain}>Configurar esta caja de nuevo</Button>
 						<Button variant="ghost" onclick={editServer}>Cambiar servidor</Button>
 						<Button variant="primary" onclick={startup}>Reintentar</Button>
 					</div>

@@ -1,6 +1,6 @@
 ; Pasos extra del instalador de Ivystock (Tauri NSIS installerHooks).
 ; Los datos en C:\ProgramData\Ivystock nunca se borran al actualizar. Al desinstalar solo se borran si la
-; persona marca "Borrar los datos de la aplicación" y lo confirma.
+; persona marca la casilla de borrar datos y lo confirma (la pregunta está en installer.nsi, la plantilla propia).
 
 !macro NSIS_HOOK_POSTINSTALL
   ; Las cajas encuentran la Master por anuncios UDP en la red local.
@@ -55,13 +55,21 @@
 !macroend
 
 !macro NSIS_HOOK_POSTUNINSTALL
-  ; Casilla "Borrar los datos de la aplicación" de la plantilla de Tauri (o /DELETEAPPDATA). Nunca al actualizar.
+  ReadEnvStr $0 PROGRAMDATA
+  SetShellVarContext current
+  ; Desinstalar conservando los datos de una caja principal: al reinstalar, la app abre el asistente inicial
+  ; para elegir entre "Recuperar mi acceso" y "Empezar de cero" (lo lee y lo borra la app al abrir).
+  ${If} $UpdateMode <> 1
+  ${AndIf} $DeleteAppDataCheckboxState <> 1
+  ${AndIf} ${FileExists} "$0\Ivystock\master.json"
+    CreateDirectory "$LOCALAPPDATA\com.ivystock.app"
+    FileOpen $1 "$LOCALAPPDATA\com.ivystock.app\reinstalar" w
+    FileClose $1
+  ${EndIf}
+
+  ; Casilla de borrar datos (ya confirmada en la pantalla del desinstalador) o /DELETEAPPDATA. Nunca al actualizar.
   ${If} $DeleteAppDataCheckboxState = 1
   ${AndIf} $UpdateMode <> 1
-    IfSilent ivystock_borrar_datos
-    MessageBox MB_ICONEXCLAMATION|MB_YESNO|MB_DEFBUTTON2 "Se borrarán la base de datos (ventas, productos, clientes) y los respaldos de Ivystock de este PC. No se puede deshacer.$\r$\n$\r$\n¿Borrar todo?" IDYES ivystock_borrar_datos
-    Goto ivystock_fin_datos
-    ivystock_borrar_datos:
       ; También la copia de la versión con el nombre anterior (Inventra): si quedara, el siguiente
       ; instalador la tomaría como datos existentes y volvería a aparecer la empresa borrada.
       nsExec::Exec 'sc.exe stop InventraServer'
@@ -79,6 +87,16 @@
       ReadEnvStr $0 PROGRAMDATA
       RMDir /r "$0\Ivystock"
       RMDir /r "$0\Inventra"
+      Delete "$0\ivystock-preparar-error.txt"
+      ; La plantilla solo borra la ventana guardada de com.ivystock.app. Si quedara la de Inventra, la app
+      ; la copiaría al abrir y volvería a buscar la caja principal borrada ("No se puede conectar con la Master").
+      RMDir /r "$APPDATA\com.inventra.app"
+      RMDir /r "$LOCALAPPDATA\com.inventra.app"
+      RMDir /r "$LOCALAPPDATA\com.ivystock.app.copiando"
+      DeleteRegKey HKCU "Software\Julipv\Inventra"
+      DeleteRegKey /ifempty HKCU "Software\Julipv"
+      DeleteRegKey HKLM "Software\Julipv\Inventra"
+      DeleteRegKey /ifempty HKLM "Software\Julipv"
       IfFileExists "$0\Ivystock\*.*" ivystock_datos_bloqueados
       IfFileExists "$0\Inventra\*.*" ivystock_datos_bloqueados ivystock_fin_datos
       ivystock_datos_bloqueados:
