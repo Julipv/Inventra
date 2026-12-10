@@ -4,14 +4,15 @@
 	import { ApiError } from "$lib/api/client";
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
 	import { onMount, tick } from "svelte";
-	import { CloudOff, FileDown, FileText, Printer } from "@lucide/svelte";
+	import { CloudOff, FileDown, FileText, MailX, Printer, X } from "@lucide/svelte";
+	import { resolve } from "$app/paths";
 	import { cashApi, type CashSession } from "$lib/api/cash";
 	import { companiesApi, customersApi, type Customer, type ReceiptHeader } from "$lib/api";
 	import { productsApi, type Product } from "$lib/api/products";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
 	import ListState from "$lib/components/ui/ListState.svelte";
-	import { hasRole, SALE_ROLES } from "$lib/components/layout/nav";
+	import { ADMIN_ROLES, hasRole, SALE_ROLES } from "$lib/components/layout/nav";
 	import { formatTime, errorMessage } from "$lib/format";
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
@@ -50,6 +51,13 @@
 	let pdfError = $state<string | null>(null);
 	// Correo pedido en el cobro: se envía en segundo plano; la venta ya quedó registrada.
 	let mailEnabled = $state(false);
+	// Aviso de correo apagado: se muestra solo cuando el servidor lo confirma; la X lo oculta en este equipo.
+	const MAIL_NOTICE_KEY = "ivystock.mailOffNoticeHidden";
+	let mailOffNotice = $state(false);
+	function hideMailNotice() {
+		mailOffNotice = false;
+		localStorage.setItem(MAIL_NOTICE_KEY, "1");
+	}
 	let mail = $state<{ status: "sending" | "sent" | "failed"; to: string; error?: string } | null>(null);
 
 	async function sendMail(sale: Sale, to: string, saveToCustomer = false) {
@@ -137,7 +145,10 @@
 		load();
 		loadReceiptHeader();
 		mailApi.status().then(
-			(s) => (mailEnabled = s.enabled),
+			(s) => {
+				mailEnabled = s.enabled;
+				mailOffNotice = !s.enabled && localStorage.getItem(MAIL_NOTICE_KEY) !== "1";
+			},
 			() => {},
 		);
 		if (requiresCash) await loadSession();
@@ -252,6 +263,23 @@
 			<div class="flex h-full min-h-0 flex-col gap-4">
 				{#if session}
 					<div class="flex flex-wrap items-center justify-end gap-x-3 gap-y-1 text-sm">
+						{#if mailOffNotice}
+							<div class="mr-auto flex items-center gap-2 rounded-full border border-border bg-surface-2 py-1 pr-1 pl-3 text-fg-muted">
+								<MailX size={16} aria-hidden="true" class="shrink-0 text-warning" />
+								<span>El correo está desactivado: los comprobantes no se enviarán por correo.</span>
+								{#if hasRole(ADMIN_ROLES, $authStore.user?.role)}
+									<a href={resolve("/company")} class="font-medium text-accent underline-offset-4 hover:underline">Configurar</a>
+								{/if}
+								<button
+									type="button"
+									class="grid size-7 cursor-pointer place-items-center rounded-full hover:bg-surface hover:text-fg"
+									aria-label="Ocultar este aviso"
+									onclick={hideMailNotice}
+								>
+									<X size={14} aria-hidden="true" />
+								</button>
+							</div>
+						{/if}
 						<p class="text-fg-muted">
 							Caja abierta desde
 							<span class="font-medium text-fg tabular-nums">{formatTime(session.openedAt)}</span>
