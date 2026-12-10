@@ -6,7 +6,8 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import { errorMessage } from "$lib/format";
-	import { detectServer } from "./mailServer";
+	import { invoke, isTauri } from "@tauri-apps/api/core";
+	import { detectServer, PASSWORD_GUIDES } from "./mailServer";
 
 	type Result = { tone: "success" | "danger"; text: string } | null;
 
@@ -27,6 +28,19 @@
 	let testResult = $state<Result>(null);
 
 	const detected = $derived(detectServer(email));
+
+	type GuideName = keyof typeof PASSWORD_GUIDES;
+	const GUIDE_NAMES = Object.keys(PASSWORD_GUIDES) as GuideName[];
+	let pickedGuide = $state<GuideName | null>(null);
+	// Sin elegir, se muestra la guía del correo escrito.
+	const guideName = $derived<GuideName>(pickedGuide ?? (detected?.label as GuideName | undefined) ?? (email.includes("@") ? "Otro" : "Gmail"));
+	const guide = $derived(PASSWORD_GUIDES[guideName]);
+
+	// Los enlaces se abren en el navegador de Windows, no dentro de la app.
+	function openLink(url: string) {
+		if (isTauri()) invoke("plugin:opener|open_url", { url }).catch(() => window.open(url, "_blank"));
+		else window.open(url, "_blank", "noopener");
+	}
 
 	onMount(async () => {
 		try {
@@ -119,10 +133,34 @@
 				</Field>
 			</div>
 
-			<p class="text-xs text-fg-muted">
-				No es la contraseña normal del correo. En Gmail se crea en
-				<span class="font-mono">myaccount.google.com/apppasswords</span> (pide tener la verificación en dos pasos).
-			</p>
+			<details class="rounded-2xl border border-border px-4 py-3">
+				<summary class="cursor-pointer text-sm font-medium">¿Cómo consigo la contraseña de aplicación?</summary>
+				<div class="mt-3 grid gap-3">
+					<p class="text-sm text-fg-muted">
+						No es la contraseña normal del correo: es una clave aparte que tu correo crea solo para Ivystock.
+					</p>
+					<div class="flex flex-wrap gap-2" role="group" aria-label="Tu correo es de">
+						{#each GUIDE_NAMES as name (name)}
+							<Button variant={guideName === name ? "primary" : "secondary"} aria-pressed={guideName === name} onclick={() => (pickedGuide = name)}>
+								{name === "Outlook" ? "Outlook / Hotmail" : name}
+							</Button>
+						{/each}
+					</div>
+					{#if guide.warning}<Notice>{guide.warning}</Notice>{/if}
+					<ol class="grid list-decimal gap-2 pl-5 text-sm">
+						{#each guide.steps as step, i (i)}
+							<li>
+								{step.text}
+								{#if step.link}
+									<button type="button" class="cursor-pointer font-medium text-accent underline underline-offset-4" onclick={() => openLink(step.link!)}>
+										Abrir página
+									</button>
+								{/if}
+							</li>
+						{/each}
+					</ol>
+				</div>
+			</details>
 
 			{#if email.includes("@") && !detected}
 				<details class="rounded-2xl border border-border px-4 py-3" open={!host}>

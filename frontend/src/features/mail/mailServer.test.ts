@@ -1,5 +1,16 @@
 import { describe, expect, it } from "vitest";
-import { detectServer } from "./mailServer";
+import { detectServer, PASSWORD_GUIDES } from "./mailServer";
+
+describe("PASSWORD_GUIDES", () => {
+	it("tiene paso a paso para cada proveedor que se detecta, con enlaces https", () => {
+		for (const email of ["a@gmail.com", "a@hotmail.com", "a@yahoo.com"]) {
+			const label = detectServer(email)!.label as keyof typeof PASSWORD_GUIDES;
+			expect(PASSWORD_GUIDES[label].steps.length).toBeGreaterThan(0);
+		}
+		for (const { steps } of Object.values(PASSWORD_GUIDES))
+			for (const { link } of steps) if (link) expect(link).toMatch(/^https:\/\//);
+	});
+});
 
 describe("detectServer", () => {
 	it("reconoce Gmail, Outlook y Yahoo por el dominio", () => {
