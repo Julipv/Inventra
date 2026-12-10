@@ -32,7 +32,7 @@
 		<span class="h-6 w-px shrink-0 bg-border" aria-hidden="true"></span>
 		<h1 class="truncate text-2xl font-semibold">{current?.label ?? "Ivystock"}</h1>
 		{#if current}
-			<Help title={current.label}>{current.help}</Help>
+			<Help title={current.label} guide={current.guide}>{current.help}</Help>
 		{/if}
 	</div>
 

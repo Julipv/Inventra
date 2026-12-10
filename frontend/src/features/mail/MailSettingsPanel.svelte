@@ -6,7 +6,8 @@
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import { errorMessage } from "$lib/format";
-	import { invoke, isTauri } from "@tauri-apps/api/core";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
+	import { HELP, openExternal } from "$lib/help";
 	import { detectServer, PASSWORD_GUIDES } from "./mailServer";
 
 	type Result = { tone: "success" | "danger"; text: string } | null;
@@ -35,12 +36,6 @@
 	// Sin elegir, se muestra la guía del correo escrito.
 	const guideName = $derived<GuideName>(pickedGuide ?? (detected?.label as GuideName | undefined) ?? (email.includes("@") ? "Otro" : "Gmail"));
 	const guide = $derived(PASSWORD_GUIDES[guideName]);
-
-	// Los enlaces se abren en el navegador de Windows, no dentro de la app.
-	function openLink(url: string) {
-		if (isTauri()) invoke("plugin:opener|open_url", { url }).catch(() => window.open(url, "_blank"));
-		else window.open(url, "_blank", "noopener");
-	}
 
 	onMount(async () => {
 		try {
@@ -152,13 +147,14 @@
 							<li>
 								{step.text}
 								{#if step.link}
-									<button type="button" class="cursor-pointer font-medium text-accent underline underline-offset-4" onclick={() => openLink(step.link!)}>
+									<button type="button" class="cursor-pointer font-medium text-accent underline underline-offset-4" onclick={() => openExternal(step.link!)}>
 										Abrir página
 									</button>
 								{/if}
 							</li>
 						{/each}
 					</ol>
+					<HelpLink href={HELP.mail} />
 				</div>
 			</details>
 

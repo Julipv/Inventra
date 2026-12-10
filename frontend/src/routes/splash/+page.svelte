@@ -5,6 +5,8 @@
 	import logo from "$lib/assets/logo/logo.png";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
+	import { HELP } from "$lib/help";
 	import Notice from "$lib/components/ui/Notice.svelte";
 	import { configService } from "$lib/services/config";
 	import { setUpAgain, startup } from "$features/splash/services/startup";
@@ -69,6 +71,7 @@
 						<Button variant="ghost" onclick={editServer}>Cambiar servidor</Button>
 						<Button variant="primary" onclick={startup}>Reintentar</Button>
 					</div>
+					<HelpLink href={HELP.cantConnect} />
 				{/if}
 			</div>
 		{:else}

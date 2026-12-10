@@ -5,7 +5,9 @@
 	import { errorMessage } from "$lib/format";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 
 	// onwiped: la empresa anterior se borró y se puede crear la nueva. onrecovered: ya puede entrar.
 	let { onwiped, onrecovered }: { onwiped: () => void; onrecovered: () => void } = $props();
@@ -84,6 +86,7 @@
 		<p class="text-sm text-fg-muted">
 			Quedaron los datos de una instalación anterior. ¿Qué quieres hacer?
 		</p>
+		<HelpLink href={HELP.recover} />
 	</header>
 
 	{#if mode === "choose"}

@@ -7,7 +7,9 @@
 	import { reachServer } from "$lib/api";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import { configService } from "$lib/services/config";
 	import { authStore } from "$lib/stores/auth.store";
@@ -143,6 +145,9 @@
 			<a href={resolve("/legal")} class="font-medium text-accent underline-offset-4 hover:underline">
 				Ver términos, licencia y privacidad
 			</a>
+			<HelpLink href={HELP.index} label="Ayuda: guías paso a paso en la web" />
+			<HelpLink href={HELP.update} label="Cómo actualizar sin perder datos" />
+			<HelpLink href={HELP.uninstall} label="Cómo desinstalar y qué pasa con los datos" />
 			<p class="text-xs text-fg-muted">{CREDIT}</p>
 		</div>
 	</Panel>

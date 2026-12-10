@@ -5,7 +5,9 @@
 	import type { Sale } from "$lib/api/sales";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 	import { errorMessage, saleNumber } from "$lib/format";
 	import { printElement } from "$lib/print";
 	import Receipt, { type ReceiptLayout } from "$features/pos/Receipt.svelte";
@@ -91,6 +93,7 @@
 				<Receipt {sale} {company} {layout} />
 			</div>
 		</div>
+		<HelpLink href={HELP.print} label="¿No imprime bien? Ver el paso a paso" />
 	</div>
 	{#snippet footer()}
 		<Button variant="ghost" onclick={() => (open = false)}>Cerrar</Button>

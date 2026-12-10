@@ -1,7 +1,9 @@
 <script lang="ts">
 	import { onMount } from "svelte";
 	import Button from "$lib/components/ui/Button.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 	import { openNetworkSettings, publicNetworks } from "$lib/services/discovery";
 
 	// Solo avisa: el perfil de red lo cambia la persona, nunca la app.
@@ -19,5 +21,6 @@
 			<b>Privada</b>: Configuración → Red e Internet → Wi-Fi (o Ethernet) → tu red → Tipo de perfil de red → Privada.
 		</Notice>
 		<Button variant="ghost" class="justify-self-start" onclick={() => openNetworkSettings().catch(() => {})}>Abrir configuración de red</Button>
+		<HelpLink href={HELP.publicNetwork} />
 	</div>
 {/if}

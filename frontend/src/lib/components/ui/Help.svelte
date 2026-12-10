@@ -1,7 +1,9 @@
 <script lang="ts">
 	import type { Snippet } from "svelte";
+	import HelpLink from "./HelpLink.svelte";
 
-	let { title, children }: { title: string; children: Snippet } = $props();
+	// guide: guía paso a paso en la web (lib/help.ts).
+	let { title, guide, children }: { title: string; guide?: string; children: Snippet } = $props();
 
 	const id = $props.id();
 </script>
@@ -17,12 +19,14 @@
 <div
 	{id}
 	popover
-	role="tooltip"
+	role={guide ? "dialog" : "tooltip"}
+	aria-label={guide ? `Ayuda: ${title}` : undefined}
 	class="help-pop glass m-0 w-72 rounded-xl border border-border p-3.5 text-left text-sm font-normal text-fg shadow-float"
 	style:position-anchor="--{id}"
 >
 	<p class="mb-1 font-semibold">{title}</p>
 	<div class="text-fg-muted">{@render children()}</div>
+	{#if guide}<HelpLink href={guide} class="mt-2 block" />{/if}
 </div>
 
 <style>

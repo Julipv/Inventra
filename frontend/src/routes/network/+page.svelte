@@ -7,7 +7,9 @@
 	import ConfirmDialog from "$lib/components/ui/ConfirmDialog.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
 	import Modal from "$lib/components/ui/Modal.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 	import Panel from "$lib/components/ui/Panel.svelte";
 	import PublicNetworkNotice from "$lib/components/PublicNetworkNotice.svelte";
 	import Table from "$lib/components/ui/Table.svelte";
@@ -215,6 +217,7 @@
 						Ivystock elige uno libre automáticamente. Si lo necesitas, infórmate antes o pide ayuda a alguien que sepa.
 					</Notice>
 					<div><Button onclick={() => (portsConfirm = true)}>Cambiar puerto</Button></div>
+					<HelpLink href={HELP.ports} />
 				</div>
 			{/if}
 		</Panel>

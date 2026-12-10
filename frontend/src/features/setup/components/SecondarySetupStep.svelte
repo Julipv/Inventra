@@ -6,7 +6,9 @@
 	import { networkApi } from "$lib/api/network";
 	import Button from "$lib/components/ui/Button.svelte";
 	import Field from "$lib/components/ui/Field.svelte";
+	import HelpLink from "$lib/components/ui/HelpLink.svelte";
 	import Notice from "$lib/components/ui/Notice.svelte";
+	import { HELP } from "$lib/help";
 	import PublicNetworkNotice from "$lib/components/PublicNetworkNotice.svelte";
 	import { configService } from "$lib/services/config";
 	import { discoverMasters, pairWithMaster, type FoundMaster } from "$lib/services/discovery";
@@ -135,6 +137,7 @@
 		<button type="button" class="justify-self-start text-sm text-fg-muted underline" onclick={() => ((manual = true), (error = null))}>
 			Opciones avanzadas: conectar con dirección y token
 		</button>
+		<HelpLink href={HELP.connectBox} />
 	{:else}
 		<form onsubmit={connectManually} class="grid gap-4">
 			<Notice tone="warning">Con este modo la caja no se reconecta sola si la caja principal cambia de dirección.</Notice>
@@ -150,5 +153,6 @@
 				<Button type="submit" variant="primary" disabled={loading}>{loading ? "Validando…" : "Conectar"}</Button>
 			</div>
 		</form>
+		<HelpLink href={HELP.connectManual} />
 	{/if}
 </div>
