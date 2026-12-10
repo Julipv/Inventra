@@ -30,7 +30,7 @@
       "nsis"
     ],
     "publisher": "Julipv",
-    "copyright": "Copyright (c) 2026 Julipv. Todos los derechos reservados.",
+    "copyright": "© 2026 Julipv · Software libre (AGPL-3.0)",
     "shortDescription": "Inventario y punto de venta",
     "windows": {
       "webviewInstallMode": {
@@ -38,6 +38,7 @@
       },
       "nsis": {
         "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico",
         "headerImage": "windows/header.bmp",
         "sidebarImage": "windows/sidebar.bmp",
         "installMode": "perMachine",

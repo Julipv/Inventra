@@ -1,6 +1,7 @@
-# Genera las imágenes del instalador (BMP que exige NSIS) a partir del logo de Ivystock.
+﻿# Genera las imágenes del instalador (BMP que exige NSIS) a partir del logo de Ivystock.
 #   sidebar.bmp 164x314: grafito con aurora menta/cian, logo y nombre.
 #   header.bmp  150x57:  fondo claro (el encabezado de NSIS es blanco), logo y nombre.
+# Se dibujan al doble de tamaño: NSIS las ajusta al control y así se ven nítidas con Windows al 125-200 %.
 #Requires -Version 5.1
 $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Drawing
@@ -10,12 +11,15 @@ $Logo = [Drawing.Image]::FromFile((Join-Path $Root 'frontend\src\lib\assets\logo
 $Out = Join-Path $Root 'frontend\src-tauri\windows'
 New-Item -ItemType Directory -Force -Path $Out | Out-Null
 
+$Scale = 2
+
 function New-Canvas([int]$W, [int]$H) {
-    $bmp = New-Object Drawing.Bitmap $W, $H, ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
+    $bmp = New-Object Drawing.Bitmap ($W * $Scale), ($H * $Scale), ([Drawing.Imaging.PixelFormat]::Format24bppRgb)
     $g = [Drawing.Graphics]::FromImage($bmp)
     $g.SmoothingMode = 'AntiAlias'
     $g.InterpolationMode = 'HighQualityBicubic'
     $g.TextRenderingHint = 'AntiAliasGridFit'
+    $g.ScaleTransform($Scale, $Scale)
     return $bmp, $g
 }
 
